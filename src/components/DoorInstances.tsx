@@ -1,21 +1,31 @@
-import { EXTRA_BLOCK_META, isMetalTrapdoor, isSmallTrapdoor, isTrapdoor } from '../game/extraBlocks';
+import { EXTRA_BLOCK_META, facingYaw, isMetalTrapdoor, isSmallTrapdoor, isTrapdoor } from '../game/extraBlocks';
 import type { ExtraBlockKind } from '../game/extraBlocks';
 import type { Voxel } from '../game/voxel';
+import { wallMount } from '../game/wallMount';
 import { PixelPart } from './ItemModel';
 
-export function DoorInstances({ blocks }: { blocks: Voxel[] }) {
+export function DoorInstances({ blocks, blockIndex }: { blocks: Voxel[]; blockIndex?: ReadonlyMap<string, Voxel> }) {
   return (
     <>
       {blocks.map((block) => {
         const trapdoor = isTrapdoor(block.kind);
         const color = EXTRA_BLOCK_META[block.kind as ExtraBlockKind].color;
-        const facing = block.facing === 'north' ? Math.PI : block.facing === 'east' ? -Math.PI / 2 : block.facing === 'west' ? Math.PI / 2 : 0;
+        const facing = trapdoor ? -facingYaw(block.facing) : facingYaw(block.facing);
         if (trapdoor) {
           const small = isSmallTrapdoor(block.kind);
           const handleColor = isMetalTrapdoor(block.kind) ? '#e3e9ec' : '#d8b85c';
+          let mount = blockIndex ? wallMount(blockIndex, block, facing) : { rotation: facing, offset: 0, mounted: false };
+          if (blockIndex && !mount.mounted) for (const rotation of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+            const candidate = wallMount(blockIndex, block, rotation);
+            if (!candidate.mounted) continue;
+            mount = candidate;
+            break;
+          }
+          const offset = small && mount.mounted ? 0.25 : 0;
+          const openAngle = (mount.mounted ? !block.open : block.open) ? Math.PI / 2 : 0;
           return (
-            <group key={`${block.x},${block.y},${block.z}`} position={[block.x, small ? block.y : block.y - 0.42, block.z]} rotation={[0, facing, 0]} scale={small ? 0.5 : 1}>
-              <group position={[0, 0, 0.43]} rotation={[block.open ? Math.PI / 2 : 0, 0, 0]}>
+            <group key={`${block.x},${block.y},${block.z}`} position={[block.x + Math.sin(mount.rotation) * offset, small ? block.y : block.y - 0.42, block.z + Math.cos(mount.rotation) * offset]} rotation={[0, mount.rotation, 0]} scale={small ? 0.5 : 1} userData={{ wallMounted: mount.mounted }}>
+              <group position={[0, 0, 0.43]} rotation={[openAngle, 0, 0]}>
                 <group position={[0, 0, -0.43]}>
                   <PixelPart position={[0, 0, 0]} size={[0.92, 0.14, 0.92]} color={color} />
                   <PixelPart position={[0, 0.08, -0.26]} size={[0.62, 0.035, 0.6]} color={color} />

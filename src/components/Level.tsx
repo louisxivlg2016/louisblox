@@ -206,7 +206,7 @@ const ChunkView = memo(function ChunkView({ entity }: { entity: Entity }) {
       <SignBlocks blocks={signBlocks} blockIndex={blockIndex} />
       <PaintingBlocks blocks={paintingBlocks} blockIndex={blockIndex} />
       <SpecialBlocks kind={BlockKind.Candle} blocks={candleBlocks} />
-      <DoorInstances blocks={doorBlocks} />
+      <DoorInstances blocks={doorBlocks} blockIndex={blockIndex} />
       {stairBlocks.map((block) => <StairModel key={`${block.x},${block.y},${block.z}`} kind={block.kind} facing={block.facing} upsideDown={isUpsideDownStair(block)} position={[block.x, block.y, block.z]} />)}
       {slabBlocks.map((block) => <SlabModel key={`${block.x},${block.y},${block.z}`} kind={block.kind} facing={block.facing} growth={block.growth} position={[block.x, block.y, block.z]} />)}
       {carpetBlocks.map((block) => <mesh key={`${block.x},${block.y},${block.z}`} name="carpet" args={[blockGeometry, blockMaterials[block.kind]]} position={[block.x, block.y - 0.47, block.z]} scale={[1, 0.06, 1]} />)}

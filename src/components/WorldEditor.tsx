@@ -26,6 +26,7 @@ const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowD
 type PreviewBlock = { block: Voxel; base: boolean };
 
 function BlockInstances({ blocks, erase, onInteract }: { blocks: PreviewBlock[]; erase: boolean; onInteract: (target: PreviewBlock, normal: { x: number; y: number; z: number }, remove: boolean) => void }) {
+  const blockIndex = useMemo(() => new Map(blocks.map(({ block }) => [voxelKey(block.x, block.y, block.z), block])), [blocks]);
   const groups = useMemo(() => {
     const result = new Map<BlockKind, PreviewBlock[]>();
     for (const target of blocks) {
@@ -35,10 +36,10 @@ function BlockInstances({ blocks, erase, onInteract }: { blocks: PreviewBlock[];
     }
     return [...result];
   }, [blocks]);
-  return groups.map(([kind, values]) => <BlockInstanceGroup key={kind} kind={kind} values={values} erase={erase} onInteract={onInteract} />);
+  return groups.map(([kind, values]) => <BlockInstanceGroup key={kind} kind={kind} values={values} blockIndex={blockIndex} erase={erase} onInteract={onInteract} />);
 }
 
-function BlockInstanceGroup({ kind, values, erase, onInteract }: { kind: BlockKind; values: PreviewBlock[]; erase: boolean; onInteract: (target: PreviewBlock, normal: { x: number; y: number; z: number }, remove: boolean) => void }) {
+function BlockInstanceGroup({ kind, values, blockIndex, erase, onInteract }: { kind: BlockKind; values: PreviewBlock[]; blockIndex: ReadonlyMap<string, Voxel>; erase: boolean; onInteract: (target: PreviewBlock, normal: { x: number; y: number; z: number }, remove: boolean) => void }) {
   const mesh = useRef<InstancedMesh>(null);
   useLayoutEffect(() => {
     if (!mesh.current) return;
@@ -51,7 +52,7 @@ function BlockInstanceGroup({ kind, values, erase, onInteract }: { kind: BlockKi
   }, [values]);
   if (isDoor(kind) || isTrapdoor(kind)) return values.map((target) => (
     <group key={`${target.block.x},${target.block.y},${target.block.z}`} onClick={(event) => { if (event.delta > 5) return; event.stopPropagation(); onInteract(target, event.face?.normal ?? { x: 0, y: 1, z: 0 }, erase); }} onPointerDown={(event) => { if (event.button !== 2) return; event.stopPropagation(); onInteract(target, event.face?.normal ?? { x: 0, y: 1, z: 0 }, true); }}>
-      <DoorInstances blocks={[target.block]} />
+      <DoorInstances blocks={[target.block]} blockIndex={blockIndex} />
     </group>
   ));
   if (isStair(kind) || isSlab(kind) || isCarpet(kind)) return values.map((target) => (

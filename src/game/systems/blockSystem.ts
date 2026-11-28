@@ -296,7 +296,7 @@ export function blockSystem(world: World, camera: Camera, dt: number, disabled =
       const uprightGlassSlab = isSlab(kind) && isGlass(slabSource(kind) ?? kind);
       const extendingWallSlab = isSlab(kind) && isSlab(hit.block.kind) && hit.block.growth === 2 && hit.normal.y !== 0;
       const facing = extendingWallSlab ? hit.block.facing
-        : isLadder(kind) || isSlab(kind)
+        : isLadder(kind) || isSlab(kind) || isTrapdoor(kind) && hit.normal.y === 0
           ? hit.normal.x === 1 ? 'east' : hit.normal.x === -1 ? 'west' : hit.normal.z === 1 ? 'south' : 'north'
         : isStair(kind) ? Math.abs(direction.x) > Math.abs(direction.z) ? direction.x > 0 ? 'east' : 'west' : direction.z > 0 ? 'north' : 'south'
         : isSign(kind) || isTrafficSign(kind) || isPainting(kind) ? signFacing(direction, hit.normal)

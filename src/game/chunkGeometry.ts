@@ -132,6 +132,7 @@ function visibleFace(block: Voxel, neighbor: Voxel | undefined) {
   if (!neighbor || neighbor.open || isGrassPlate(neighbor)) return true;
   if (neighbor.kind === BlockKind.JungleVine) return true;
   if (block.kind === BlockKind.JungleLeaves && neighbor.kind === block.kind) return false;
+  if (isGlass(block.kind) && isTrapdoor(neighbor.kind)) return true;
   if (usesSeparateModel(neighbor.kind)) return !isWaterBlock(block.kind) && !isGlass(block.kind);
   if (isGlass(block.kind)) return !isGlass(neighbor.kind);
   if (isWaterBlock(block.kind)) return neighbor.kind !== block.kind;
