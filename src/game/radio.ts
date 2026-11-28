@@ -110,7 +110,7 @@ if (typeof window !== 'undefined') {
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLElement && target.isContentEditable) return;
     if (event.code === 'KeyR') {
       event.preventDefault();
-      toggleVehicleRadio(event.ctrlKey);
+      toggleVehicleRadio(true);
       return;
     }
     if (!useRadioStore.getState().enabled) return;
