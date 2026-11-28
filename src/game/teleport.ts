@@ -2,7 +2,7 @@ import type { World } from 'koota';
 import { getBlockIndex, getWorldSeed, streamChunks } from './chunks';
 import { groundAt } from './vehicles';
 import { isCollidable } from './systems/collisionSystem';
-import { biomeAt, heightAt, safeSpawnAt } from './levels';
+import { biomeAt, heightAt, MAX_BUILD_Y, safeSpawnAt } from './levels';
 import { nearestVillageAt, tradeCityAt } from './villages';
 import { nearestFarmstead, nearestHamlet } from './countryside';
 import { saveWorld } from './save';
@@ -17,7 +17,7 @@ import { useGameStore } from './store';
 import type { Home } from './homes';
 import { playerIdentity } from './playerIdentity';
 
-function safeDestination(world: World, x: number, y: number, z: number) {
+function safeDestination(world: World, x: number, y: number, z: number, fromY = MAX_BUILD_Y) {
   const blocks = getBlockIndex(world);
   for (let radius = 0; radius <= 8; radius += 1) {
     for (let dx = -radius; dx <= radius; dx += 1) {
@@ -25,7 +25,7 @@ function safeDestination(world: World, x: number, y: number, z: number) {
         if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue;
         const nextX = Math.round(x + dx);
         const nextZ = Math.round(z + dz);
-        const ground = groundAt(world, nextX, nextZ);
+        const ground = groundAt(world, nextX, nextZ, fromY);
         const feet = Math.ceil(ground + 0.5);
         if (!isCollidable(blocks.get(`${nextX},${feet},${nextZ}`)) && !isCollidable(blocks.get(`${nextX},${feet + 1},${nextZ}`))) return { x: nextX, y: ground + 0.02, z: nextZ };
       }
@@ -33,10 +33,10 @@ function safeDestination(world: World, x: number, y: number, z: number) {
   }
   const nextX = Math.round(x);
   const nextZ = Math.round(z);
-  return { x: nextX, y: groundAt(world, nextX, nextZ) + 0.02, z: nextZ };
+  return { x: nextX, y: groundAt(world, nextX, nextZ, fromY) + 0.02, z: nextZ };
 }
 
-function bringTamedAnimals(world: World, x: number, y: number, z: number, yaw: number) {
+function bringTamedAnimals(world: World, x: number, y: number, z: number, yaw: number, fromY?: number) {
   let index = 0;
   const selfId = playerIdentity();
   for (const animal of world.query(AnimalTame, AnimalPosition, AnimalMotion)) {
@@ -44,7 +44,7 @@ function bringTamedAnimals(world: World, x: number, y: number, z: number, yaw: n
     if (!tame?.tamed || tame.ownerId !== selfId) continue;
     clearAnimalInterpolation(world, animal);
     const offset = 1.2 + index * 0.8;
-    const destination = safeDestination(world, x + offset, y, z);
+    const destination = safeDestination(world, x + offset, y, z, fromY);
     animal.get(AnimalPosition)!.set(destination.x, destination.y, destination.z);
     animal.set(AnimalMotion, { yaw, displayYaw: yaw, speed: 0, running: false, velocityY: 0, grounded: true });
     const mesh = animal.get(AnimalMesh)?.value;
@@ -221,13 +221,13 @@ export function teleportToHome(world: World, destination: Pick<Home, 'x' | 'y' |
   if (sleeping) sleeping.destroy();
   useGameStore.getState().setSleepProgress(null);
   for (let index = 0; index < 9; index += 1) streamChunks(world, destination.x, destination.z);
-  const safe = safeDestination(world, destination.x, destination.y, destination.z);
+  const safe = safeDestination(world, destination.x, destination.y, destination.z, destination.y + 0.2);
   streamChunks(world, safe.x, safe.z);
   position.set(safe.x, safe.y, safe.z);
   entity.get(PlayerBody)?.value?.setTranslation(safe, true);
   entity.get(PlayerVelocity)?.set(0, 0, 0);
   entity.set(PlayerState, { flying: false, grounded: false, yaw: destination.yaw, pitch: destination.pitch });
   useGameStore.getState().setFlying(false);
-  bringTamedAnimals(world, safe.x, safe.y, safe.z, destination.yaw);
+  bringTamedAnimals(world, safe.x, safe.y, safe.z, destination.yaw, destination.y + 0.2);
   return { x: safe.x, y: safe.y, z: safe.z };
 }
