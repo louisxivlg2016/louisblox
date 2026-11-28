@@ -231,7 +231,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
         <aside className="menu-sidebar">
           <div className="menu-brand"><img className="menu-brand-icon" src={gameIconUrl} alt="LouisBlox" /><div><strong>LOUISBLOX</strong><small>{translate('Joue, construis, partage.', 'Play, build, share.')}</small></div></div>
           <FriendsPanel onPlay={onPlay} />
-          {!['pirates', 'football', 'maze', 'battle'].includes(currentMode) && <button className="sidebar-shop" aria-label={translate('Ouvrir la boutique', 'Open shop')} onClick={onShop}><img src={translate(shopFrUrl, shopEnUrl, shopEsUrl)} alt="" /><span>{translate('Ouvrir la boutique', 'Open shop')}</span></button>}
+          <button className="sidebar-shop" aria-label={translate('Ouvrir la boutique', 'Open shop')} onClick={onShop}><img src={translate(shopFrUrl, shopEnUrl, shopEsUrl)} alt="" /><span>{translate('Ouvrir la boutique', 'Open shop')}</span></button>
         </aside>
         <main className="world-browser">
           <div className="world-browser-header">
