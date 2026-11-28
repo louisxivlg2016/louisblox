@@ -149,6 +149,7 @@ export function Game() {
     if (gameplayMode === 'battle' && outfit !== 'military') setOutfit('military');
     if (gameplayMode === 'pirates' && outfit !== 'pirate' && outfit !== 'corsair') setOutfit('pirate');
     if (gameplayMode === 'football' && outfit !== 'footballer') setOutfit('footballer');
+    if (gameplayMode === 'delivery' && outfit !== 'delivery') setOutfit('delivery');
   }, [gameplayMode, outfit, setOutfit]);
   if (!level) return null;
 

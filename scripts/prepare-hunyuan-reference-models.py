@@ -18,6 +18,7 @@ models = {
     'camel': (f'{LIVING}/camel.glb', 'animal', 1.85),
     'duck': (f'{LIVING}/duck.glb', 'bird', 0.65),
     'trader': (f'{LIVING}/trader.glb', 'human', TARGET_HEIGHT),
+    'delivery': (f'{ROOT}/assets/models/full-delivery.glb', 'human', TARGET_HEIGHT),
     'classic-girl': (f'{LIVING}/classic-girl.glb', 'human', TARGET_HEIGHT),
     'classic-boy': (f'{LIVING}/classic-boy.glb', 'human', TARGET_HEIGHT),
     'pirate': (f'{COSTUMES}/full-pirate.glb', 'human', TARGET_HEIGHT),

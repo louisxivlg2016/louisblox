@@ -19,5 +19,6 @@ export const fullCharacterHeights: Record<string, number> = {
   "referee": 1.9000003337860107,
   "miner": 1.9000003337860107,
   "thief": 1.9000003337860107,
-  "diver": 1.9000003337860107
+  "diver": 1.9000003337860107,
+  "delivery": 1.9000003337860107
 };

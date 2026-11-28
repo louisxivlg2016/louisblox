@@ -1,6 +1,6 @@
 import { translate } from './language';
 
-export const OUTFIT_ORDER = ['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver'] as const;
+export const OUTFIT_ORDER = ['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery'] as const;
 export type OutfitKind = (typeof OUTFIT_ORDER)[number];
 
 export const OUTFITS = (): Record<OutfitKind, { name: string; description: string; body: string; legs: string; color: string }> => ({
@@ -23,6 +23,7 @@ export const OUTFITS = (): Record<OutfitKind, { name: string; description: strin
   miner: { name: translate('Mineur', 'Miner'), description: translate('Casque jaune avec lampe et gilet réfléchissant pour descendre dans la mine.', 'Yellow helmet with headlamp and reflective vest for the mine.'), body: '#ed7d24', legs: '#30383c', color: '#f3ce35' },
   thief: { name: translate('Voleur', 'Thief'), description: translate('Chapeau noir, masque et haut rayé pour les cambriolages.', 'Black hat, mask, and striped shirt for heists.'), body: '#34353b', legs: '#252a33', color: '#34353b' },
   diver: { name: translate('Plongeur', 'Diver'), description: translate('Combinaison, masque et bouteille pour la chasse sous-marine.', 'Wetsuit, mask, and oxygen tank for underwater treasure hunting.'), body: '#17364f', legs: '#152c43', color: '#26a7b8' },
+  delivery: { name: translate('Livreur', 'Delivery Worker'), description: translate('Uniforme rouge et jaune avec casquette et sac de livraison.', 'Red and yellow uniform with cap and delivery backpack.'), body: '#b62f2f', legs: '#202733', color: '#e5bd27' },
 });
 
 export function isOutfitKind(value: unknown): value is OutfitKind {

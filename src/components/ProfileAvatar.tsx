@@ -32,6 +32,7 @@ import workerUrl from '../../assets/avatars/worker.webp';
 import minerUrl from '../../assets/avatars/outfits/miner.png';
 import thiefUrl from '../../assets/avatars/outfits/thief.png';
 import diverUrl from '../../assets/avatars/outfits/diver.png';
+import deliveryUrl from '../../assets/avatars/outfits/delivery.webp';
 import { translate } from '../game/language';
 
 export const PHOTO_AVATARS = () => ({
@@ -63,6 +64,7 @@ export const PHOTO_AVATARS = () => ({
   miner: { name: 'Miner', url: minerUrl },
   thief: { name: 'Thief', url: thiefUrl },
   diver: { name: 'Diver', url: diverUrl },
+  delivery: { name: 'Delivery Worker', url: deliveryUrl },
 });
 const photoKinds = Object.keys(PHOTO_AVATARS()) as Array<keyof ReturnType<typeof PHOTO_AVATARS>>;
 
