@@ -43,9 +43,21 @@ export function historicCapitalAt(x: number, z: number) {
   return nearest;
 }
 
+const DESTINATION_NAMES: Record<HistoricCapital['id'], () => string> = {
+  paris: () => `${translate('Paris', 'Paris', 'París')} · Notre-Dame`,
+  london: () => `${translate('Londres', 'London', 'Londres')} · Big Ben`,
+  berlin: () => `Berlin · ${translate('Porte de Brandebourg', 'Brandenburg Gate', 'Puerta de Brandeburgo')}`,
+  rome: () => `${translate('Rome', 'Rome', 'Roma')} · ${translate('Colisée', 'Colosseum', 'Coliseo')}`,
+  madrid: () => `Madrid · ${translate('Palais royal', 'Royal Palace', 'Palacio Real')}`,
+  vienna: () => `${translate('Vienne', 'Vienna', 'Viena')} · ${translate('Château de Schönbrunn', 'Schönbrunn Palace', 'Palacio de Schönbrunn')}`,
+  amsterdam: () => `Amsterdam · ${translate('Maisons des canaux', 'Canal houses', 'Casas de los canales')}`,
+  prague: () => `${translate('Prague', 'Prague', 'Praga')} · ${translate('Tour du pont Charles', 'Charles Bridge Tower', 'Torre del puente de Carlos')}`,
+  athens: () => `${translate('Athènes', 'Athens', 'Atenas')} · ${translate('Parthénon', 'Parthenon', 'Partenón')}`,
+};
+
 export function historicCityDestinations() {
   return HISTORIC_CAPITALS.map((capital) => ({
-    name: `${capital.name} · ${capital.landmark}`,
+    name: DESTINATION_NAMES[capital.id](),
     cityId: capital.id,
     x: capital.bx * 48 + 4,
     y: 5.51,

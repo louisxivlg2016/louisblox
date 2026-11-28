@@ -17,12 +17,12 @@ export type GeneratedChunk = { blocks: Voxel[]; water: WaterTile[] };
 export type LevelData = { spawn: { x: number; y: number; z: number } };
 
 export const BIOME_NAMES = (): Record<Biome, string> => ({
-  prairie: 'Prairie',
-  forest: translate('Forêt de sapins', 'Pine Forest'),
+  prairie: translate('Prairie', 'Prairie', 'Pradera'),
+  forest: translate('Forêt de sapins', 'Pine Forest', 'Bosque de pinos'),
   jungle: 'Jungle',
-  winter: translate('Montagnes enneigées', 'Snowy Mountains'),
-  desert: translate('Désert', 'Desert'),
-  autumn: translate('Automne', 'Autumn'),
+  winter: translate('Montagnes enneigées', 'Snowy Mountains', 'Montañas nevadas'),
+  desert: translate('Désert', 'Desert', 'Desierto'),
+  autumn: translate('Automne', 'Autumn', 'Otoño'),
 });
 
 function hash(x: number, z: number, seed: number) {
