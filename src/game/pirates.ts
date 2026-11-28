@@ -6,12 +6,15 @@ import type { SelectedKind } from './items';
 import type { BattleTeam } from './battleArena';
 import { addPirateShip, PIRATE_CHEST_OFFSETS } from './pirateShipGeometry';
 import { translate } from './language';
+import { activePirateTeams, PIRATE_OBJECTIVES, PIRATE_TEAMS } from './pirateTeams';
+import type { PirateTeam } from './pirateTeams';
+import { addPirateLobby, PIRATE_LOBBY_SPAWN } from './pirateLobby';
 
 export { PIRATE_CHEST_OFFSETS } from './pirateShipGeometry';
+export { PIRATE_OBJECTIVES } from './pirateTeams';
 
 export type PirateKit = 'defender' | 'gunner' | 'raider';
 export const PIRATE_WATER_Y = 4.5;
-export const PIRATE_OBJECTIVES = { red: { x: -16, y: 7, z: 0 }, blue: { x: 16, y: 7, z: 0 } } as const;
 
 export const PIRATE_KITS = (): Record<PirateKit, { name: string; description: string; hotbar: SelectedKind[] }> => ({
   defender: { name: translate('Défenseur', 'Defender'), description: translate('Épée, murs et nourriture pour protéger le trésor.', 'Sword, walls, and food to protect the treasure.'), hotbar: ['pistol_bomb', BlockKind.Tnt, BlockKind.OakPlanks, 'pickaxe_diamond'] },
@@ -32,28 +35,33 @@ export const PIRATE_SHOP = () => [
   { item: 'mystery', name: translate('Kit mystère', 'Mystery Kit'), cost: 500 },
 ];
 
-export function pirateSpawn(team: 'red' | 'blue') {
-  return { x: team === 'red' ? -16 : 16, y: 6.51, z: 3 };
+export function pirateSpawn(team: PirateTeam) {
+  return { x: PIRATE_OBJECTIVES[team].x, y: 6.51, z: 3 };
 }
 
-export function generatePirateChunk(cx: number, cz: number): GeneratedChunk {
+export function pirateLobbySpawn() {
+  return { ...PIRATE_LOBBY_SPAWN };
+}
+
+export function generatePirateChunk(cx: number, cz: number, teams: readonly PirateTeam[] = activePirateTeams()): GeneratedChunk {
   const blocks: Voxel[] = [];
   for (let x = cx * CHUNK_SIZE; x < (cx + 1) * CHUNK_SIZE; x += 1) {
     for (let z = cz * CHUNK_SIZE; z < (cz + 1) * CHUNK_SIZE; z += 1) {
-      if (Math.abs(x) > 48 || Math.abs(z) > 48) continue;
+      if (Math.abs(x) > 64 || Math.abs(z) > 48) continue;
       blocks.push({ x, y: 2, z, kind: BlockKind.Sand, protected: true });
       blocks.push({ x, y: 4, z, kind: BlockKind.Water });
     }
   }
-  if (Math.abs(cx * CHUNK_SIZE + 8 + 16) <= 16 || Math.abs(cx * CHUNK_SIZE + 8 - 16) <= 16) {
-    if (cx * CHUNK_SIZE <= -16 + 7 && cx * CHUNK_SIZE + CHUNK_SIZE - 1 >= -16 - 7) addPirateShip(blocks, -16, 'red');
-    if (cx * CHUNK_SIZE <= 16 + 7 && cx * CHUNK_SIZE + CHUNK_SIZE - 1 >= 16 - 7) addPirateShip(blocks, 16, 'blue');
+  for (const team of teams.length > 0 ? teams : PIRATE_TEAMS.slice(0, 2)) {
+    const center = PIRATE_OBJECTIVES[team].x;
+    if (Math.abs(cx * CHUNK_SIZE + 8 - center) <= 16 && cx * CHUNK_SIZE <= center + 7 && cx * CHUNK_SIZE + CHUNK_SIZE - 1 >= center - 7) addPirateShip(blocks, center, team);
   }
+  addPirateLobby(blocks, cx, cz, false);
   return { blocks, water: [] };
 }
 
 export function isPirateObjective(x: number, y: number, z: number) {
-  return (Object.keys(PIRATE_OBJECTIVES) as Array<'red' | 'blue'>).find((team) => {
+  return PIRATE_TEAMS.find((team) => {
     const objective = PIRATE_OBJECTIVES[team];
     return PIRATE_CHEST_OFFSETS.some(([dx, dy, dz]) => objective.x + dx === x && objective.y + dy === y && objective.z + dz === z);
   });

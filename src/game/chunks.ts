@@ -5,7 +5,7 @@ import { useEffectStore } from './effects';
 import { CHUNK_SIZE, MAX_BUILD_Y, MIN_WORLD_Y, VIEW_DISTANCE, biomeAt, generateChunk, generateChunkDepth, safeSpawnAt } from './levels';
 import type { GeneratedChunk, LevelData } from './levels';
 import { battleSpawn, generateBattleChunk } from './battleArena';
-import { generatePirateChunk, pirateSpawn } from './pirates';
+import { generatePirateChunk, pirateLobbySpawn, pirateSpawn } from './pirates';
 import { generatePirateFortressChunk, pirateFortressSpawn } from './pirateFortress';
 import { spawnPirateCannons } from './pirateCannons';
 import { footballSpawn, generateFootballChunk } from './footballArena';
@@ -41,6 +41,7 @@ import {
 import { createMeatInventory } from './meats';
 import { clearPaintSplashAt, normalizePaintballCounts, normalizePaintballGun, restorePaintStrokes } from './paintball';
 import { useGameStore } from './store';
+import { useMultiplayerStore } from './multiplayerStore';
 import { BlockKind, cleanPaintingSize, cleanSignTextSize, DEFAULT_SIGN_TEXT_SIZE, isWaterBlock, voxelKey } from './voxel';
 import { cleanPaintingImage } from './paintingImage';
 import type { Voxel, VoxelHit } from './voxel';
@@ -901,7 +902,7 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
   const legacyCitySignSpawn = city && restore !== null && Math.hypot(restore.player.x, restore.player.z) < 1;
   const spawn = gameplayMode === 'maze' ? mazePlaygroundSpawn(0) : restore && restorePosition && !legacyCitySignSpawn
     ? { x: restore.player.x, y: restore.player.y, z: restore.player.z }
-    : gameplayMode === 'heist' ? { ...HEIST_HIDEOUT } : gameplayMode === 'delivery' ? { ...DELIVERY_START } : gameplayMode === 'skyfall' ? { ...SKYFALL_SPAWN } : gameplayMode === 'planet' ? getPlanetUniverse() === 'zombie' ? { ...ZOMBIE_PLANET_SPAWN } : { ...PLANET_SPAWN } : gameplayMode === 'deep-dive' ? { ...DEEP_SPAWN } : gameplayMode === 'roleplay' ? { ...ROLEPLAY_SPAWN } : gameplayMode === 'pirates' ? worldTemplate === 'fortress' ? pirateFortressSpawn('red') : pirateSpawn('red') : gameplayMode === 'football' ? footballSpawn(null) : gameplayMode === 'battle' ? battleSpawn(null) : city ? { ...CITY_SPAWN } : worldTemplate === 'custom' ? customWorldSpawn(customWorld ?? createCustomWorld(DEFAULT_WORLD_SOURCE, seed), seed) : safeSpawnAt(0, 0, seed);
+    : gameplayMode === 'heist' ? { ...HEIST_HIDEOUT } : gameplayMode === 'delivery' ? { ...DELIVERY_START } : gameplayMode === 'skyfall' ? { ...SKYFALL_SPAWN } : gameplayMode === 'planet' ? getPlanetUniverse() === 'zombie' ? { ...ZOMBIE_PLANET_SPAWN } : { ...PLANET_SPAWN } : gameplayMode === 'deep-dive' ? { ...DEEP_SPAWN } : gameplayMode === 'roleplay' ? { ...ROLEPLAY_SPAWN } : gameplayMode === 'pirates' ? useMultiplayerStore.getState().enabled ? pirateLobbySpawn() : worldTemplate === 'fortress' ? pirateFortressSpawn('red') : pirateSpawn('red') : gameplayMode === 'football' ? footballSpawn(null) : gameplayMode === 'battle' ? battleSpawn(null) : city ? { ...CITY_SPAWN } : worldTemplate === 'custom' ? customWorldSpawn(customWorld ?? createCustomWorld(DEFAULT_WORLD_SOURCE, seed), seed) : safeSpawnAt(0, 0, seed);
   world.spawn(
     Player,
     PlayerBody(),

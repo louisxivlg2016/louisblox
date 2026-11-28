@@ -69,7 +69,7 @@ export function clearBattle() {
   useBattleStore.getState().clear();
 }
 
-export function respawnAtBase(world: World, team: BattleTeam | null, position = useGameStore.getState().gameplayMode === 'pirates' ? useGameStore.getState().worldTemplate === 'fortress' ? pirateFortressSpawn(team === 'blue' ? 'blue' : 'red') : pirateSpawn(team === 'blue' ? 'blue' : 'red') : useGameStore.getState().gameplayMode === 'football' ? footballSpawn(team === 'blue' ? 'blue' : 'red') : battleSpawn(team)) {
+export function respawnAtBase(world: World, team: BattleTeam | null, position = useGameStore.getState().gameplayMode === 'pirates' ? useGameStore.getState().worldTemplate === 'fortress' ? pirateFortressSpawn(team === 'blue' ? 'blue' : 'red') : pirateSpawn(team === 'blue' || team === 'green' || team === 'yellow' ? team : 'red') : useGameStore.getState().gameplayMode === 'football' ? footballSpawn(team === 'blue' ? 'blue' : 'red') : battleSpawn(team)) {
   const player = world.queryFirst(Player);
   if (!player) return;
   useEffectStore.getState().reset();
@@ -83,7 +83,7 @@ export function respawnAtBase(world: World, team: BattleTeam | null, position = 
   useGameStore.getState().setLives(10);
 }
 
-export function chooseBattleTeam(team: 'red' | 'blue' | 'solo' | 'auto') {
+export function chooseBattleTeam(team: 'red' | 'blue' | 'green' | 'yellow' | 'solo' | 'auto') {
   const { localPlayerId, ready, team: currentTeam } = useBattleStore.getState();
   if (socket?.readyState !== WebSocket.OPEN || !ready || (team === 'solo' && !localPlayerId)) return false;
   const nextTeam: BattleTeam = team === 'auto' ? 'red' : team === 'solo' ? `solo:${localPlayerId}` : team;

@@ -56,7 +56,7 @@ type VoxelEdit = number | {
 type EditEntry = [string, VoxelEdit];
 type GameplayMode = 'survival' | 'creative' | 'battle' | 'city-ancient' | 'city-modern' | 'pirates' | 'football' | 'maze' | 'heist' | 'delivery' | 'skyfall' | 'planet' | 'deep-dive' | 'roleplay';
 type WorldTemplate = 'nature' | 'city-ancient' | 'city-modern' | 'custom' | 'fortress';
-type BattleTeam = 'red' | 'blue' | `solo:${string}`;
+type BattleTeam = 'red' | 'blue' | 'green' | 'yellow' | `solo:${string}`;
 
 function soloSpawn() {
   const angle = Math.random() * Math.PI * 2;
@@ -917,7 +917,7 @@ export class GameRoom extends DurableObject<Env> {
     if (type === 'battle-team') {
       const attachment = this.attachment(ws);
       const requestedTeam = (data as { team?: unknown }).team;
-      if (!attachment || (this.gameplayMode !== 'battle' && this.gameplayMode !== 'pirates' && this.gameplayMode !== 'football') || (requestedTeam !== 'red' && requestedTeam !== 'blue' && requestedTeam !== 'solo' && requestedTeam !== 'auto')) return;
+      if (!attachment || (this.gameplayMode !== 'battle' && this.gameplayMode !== 'pirates' && this.gameplayMode !== 'football') || (requestedTeam !== 'red' && requestedTeam !== 'blue' && requestedTeam !== 'green' && requestedTeam !== 'yellow' && requestedTeam !== 'solo' && requestedTeam !== 'auto') || (this.gameplayMode !== 'pirates' && (requestedTeam === 'green' || requestedTeam === 'yellow'))) return;
       let team: BattleTeam;
       if (this.gameplayMode === 'pirates') {
         const selected = this.pirates.chooseTeam(attachment, requestedTeam);

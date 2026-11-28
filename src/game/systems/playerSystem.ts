@@ -190,7 +190,7 @@ export function playerSystem(world: World, dt: number, spawn: { x: number; y: nu
     next.x = Math.max(-BATTLE_LIMIT, Math.min(BATTLE_LIMIT, next.x));
     next.z = Math.max(-BATTLE_LIMIT, Math.min(BATTLE_LIMIT, next.z));
   } else if (gameplayMode === 'pirates') {
-    next.x = Math.max(-47.5, Math.min(47.5, next.x));
+    next.x = Math.max(-63.5, Math.min(63.5, next.x));
     next.z = Math.max(-47.5, Math.min(47.5, next.z));
   } else if (gameplayMode === 'football') {
     const bounds = footballBounds();

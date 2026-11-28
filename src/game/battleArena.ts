@@ -4,11 +4,11 @@ import type { GeneratedChunk } from './levels';
 import { BlockKind } from './voxel';
 import type { Voxel } from './voxel';
 
-export type BattleTeam = 'red' | 'blue' | 'solo' | `solo:${string}`;
+export type BattleTeam = 'red' | 'blue' | 'green' | 'yellow' | 'solo' | `solo:${string}`;
 export const BATTLE_LIMIT = 22.5;
 
 export function isBattleTeam(value: unknown): value is BattleTeam {
-  return value === 'red' || value === 'blue' || value === 'solo' || (typeof value === 'string' && /^solo:[0-9a-f-]{36}$/.test(value));
+  return value === 'red' || value === 'blue' || value === 'green' || value === 'yellow' || value === 'solo' || (typeof value === 'string' && /^solo:[0-9a-f-]{36}$/.test(value));
 }
 
 export function isIndividualBattleTeam(team: BattleTeam | null | undefined) {
@@ -18,6 +18,8 @@ export function isIndividualBattleTeam(team: BattleTeam | null | undefined) {
 export function battleTeamColor(team: BattleTeam) {
   if (team === 'red') return '#d64b43';
   if (team === 'blue') return '#4285d4';
+  if (team === 'green') return '#43a858';
+  if (team === 'yellow') return '#e0b43a';
   if (team === 'solo') return '#e0b43a';
   const hash = [...team].reduce((value, character) => (value * 31 + character.charCodeAt(0)) >>> 0, 0);
   return `hsl(${hash % 360}, 68%, ${60 + (hash >>> 10) % 12}%)`;

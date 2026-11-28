@@ -1,14 +1,15 @@
 import { BlockKind, voxelKey } from './voxel';
 import type { Voxel } from './voxel';
+import type { PirateTeam } from './pirateTeams';
 
 export const PIRATE_CHEST_OFFSETS = [[-1, 0, -2], [1, 0, -2], [-1, 0, 0], [1, 0, 0], [-1, 0, 2], [1, 0, 2]] as const;
 
-export function addPirateShip(blocks: Voxel[], center: number, team: 'red' | 'blue') {
+export function addPirateShip(blocks: Voxel[], center: number, team: PirateTeam) {
   const ship = new Map<string, Voxel>();
   const put = (x: number, y: number, z: number, kind: BlockKind, facing?: Voxel['facing']) => {
     ship.set(voxelKey(x, y, z), { x, y, z, kind, facing });
   };
-  const teamColor = team === 'red' ? BlockKind.ConcreteRed : BlockKind.ConcreteBlue;
+  const teamColor = team === 'red' ? BlockKind.ConcreteRed : team === 'blue' ? BlockKind.ConcreteBlue : team === 'green' ? BlockKind.ConcreteGreen : BlockKind.ConcreteYellow;
   const widthAt = (z: number) => Math.max(2, 6 - Math.floor(Math.max(0, Math.abs(z) - 10) * 0.6));
 
   for (let z = -16; z <= 16; z++) {

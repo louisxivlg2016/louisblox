@@ -41,6 +41,7 @@ import { tradeInteractionSystem } from '../game/trading';
 import { updateAmbientSounds } from '../game/audio';
 import { vehicleWeaponSystem } from '../game/systems/vehicleWeaponSystem';
 import { updateSirenAudibility } from '../game/vehicleControls';
+import { pirateTeamLobbySystem } from '../game/pirateTeamLobby';
 
 export function Systems({ spawn }: { spawn: { x: number; y: number; z: number } }) {
   const world = useWorld();
@@ -52,6 +53,7 @@ export function Systems({ spawn }: { spawn: { x: number; y: number; z: number } 
       const sleeping = world.queryFirst(Sleep) !== undefined;
       const actions = consumeActions();
       playerSystem(world, dt, spawn);
+      pirateTeamLobbySystem(world);
       vehicleMovementSystem(world, dt);
       cameraSystem(world, camera, dt);
       const footballHandled = footballControlSystem(world, camera, dt, actions.tap, actions) || mazeControlSystem(world);

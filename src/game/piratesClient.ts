@@ -1,26 +1,48 @@
 import { create } from 'zustand';
-import { PIRATE_KITS, PIRATE_LOADOUT, PIRATE_OBJECTIVES, teamObjective } from './pirates';
+import { PIRATE_KITS, PIRATE_LOADOUT, PIRATE_OBJECTIVES } from './pirates';
+import { activePirateTeams, DEFAULT_PIRATE_TEAMS, isPirateTeam, setActivePirateTeams } from './pirateTeams';
+import type { PirateTeam } from './pirateTeams';
 import type { PirateKit } from './pirates';
 import { useBattleStore, respawnAtBase } from './battle';
 import { useGameStore } from './store';
 import { world } from './world';
 import type { Vector3 } from 'three';
 import { translate } from './language';
+import { createWorldSave } from './save';
+import { loadLevel } from './chunks';
+import { useMultiplayerStore } from './multiplayerStore';
 
 type PirateState = {
   kit: PirateKit | null;
   kits: Record<string, PirateKit>;
   coins: Record<string, number>;
-  objectives: { red: number; blue: number };
+  objectives: Record<PirateTeam, number>;
+  activeTeams: PirateTeam[];
   eliminated: string[];
-  winner: 'red' | 'blue' | null;
+  winner: PirateTeam | null;
   prices: Record<string, number>;
 };
 
-const initial = { kit: null, kits: {}, coins: {}, objectives: { red: 6, blue: 6 }, eliminated: [], winner: null, prices: {} };
+const initial = { kit: null, kits: {}, coins: {}, objectives: { red: 6, blue: 6, green: 6, yellow: 6 }, activeTeams: [...DEFAULT_PIRATE_TEAMS], eliminated: [], winner: null, prices: {} };
 export const usePirateStore = create<PirateState>(() => ({ ...initial, kits: {}, coins: {}, eliminated: [], prices: {} }));
 let socket: WebSocket | null = null;
 let kitRequestPending = false;
+let activeTeamsRefreshTimer: number | undefined;
+
+function refreshActiveTeamsWhenReady() {
+  if (activeTeamsRefreshTimer !== undefined) return;
+  const refresh = () => {
+    activeTeamsRefreshTimer = undefined;
+    const game = useGameStore.getState();
+    if (!useMultiplayerStore.getState().worldReady || game.mode !== 'play' || !useBattleStore.getState().team || game.worldTemplate !== 'nature') {
+      activeTeamsRefreshTimer = window.setTimeout(refresh, 100);
+      return;
+    }
+    const saved = createWorldSave(world);
+    if (saved) loadLevel(world, game.generation, saved);
+  };
+  activeTeamsRefreshTimer = window.setTimeout(refresh, 0);
+}
 
 export function setPirateSocket(next: WebSocket | null) {
   socket = next;
@@ -29,6 +51,9 @@ export function setPirateSocket(next: WebSocket | null) {
 export function clearPirates() {
   socket = null;
   kitRequestPending = false;
+  if (activeTeamsRefreshTimer !== undefined) window.clearTimeout(activeTeamsRefreshTimer);
+  activeTeamsRefreshTimer = undefined;
+  setActivePirateTeams(DEFAULT_PIRATE_TEAMS);
   usePirateStore.setState({ ...initial, kits: {}, coins: {}, eliminated: [], prices: {} });
 }
 
@@ -76,9 +101,13 @@ export function receivePirateState(value: unknown) {
   const objectives = {
     red: typeof source.red === 'number' ? Math.max(0, source.red) : 6,
     blue: typeof source.blue === 'number' ? Math.max(0, source.blue) : 6,
+    green: typeof source.green === 'number' ? Math.max(0, source.green) : 6,
+    yellow: typeof source.yellow === 'number' ? Math.max(0, source.yellow) : 6,
   };
+  const nextActiveTeams = Array.isArray(data.activeTeams) ? data.activeTeams.filter(isPirateTeam) : [...DEFAULT_PIRATE_TEAMS];
+  const teamsChanged = nextActiveTeams.some((team) => !activePirateTeams().includes(team)) || activePirateTeams().some((team) => !nextActiveTeams.includes(team));
   const eliminated = Array.isArray(data.eliminated) ? data.eliminated.filter((id): id is string => typeof id === 'string') : [];
-  const winner = data.winner === 'red' || data.winner === 'blue' ? data.winner : null;
+  const winner = isPirateTeam(data.winner) ? data.winner : null;
   const prices = data.prices && typeof data.prices === 'object' ? data.prices as Record<string, number> : {};
   const localId = useBattleStore.getState().localPlayerId;
   const previousKit = usePirateStore.getState().kit;
@@ -88,7 +117,9 @@ export function receivePirateState(value: unknown) {
     const loadout = PIRATE_LOADOUT;
     useGameStore.setState({ hotbarSlots: [...loadout], selected: loadout[0], selectedSlot: 0 });
   }
-  usePirateStore.setState({ kits, coins, objectives, eliminated, winner, prices, kit });
+  setActivePirateTeams(nextActiveTeams);
+  usePirateStore.setState({ kits, coins, objectives, activeTeams: [...nextActiveTeams], eliminated, winner, prices, kit });
+  if (teamsChanged) refreshActiveTeamsWhenReady();
 }
 
 export function receivePirateInventory(value: unknown) {
@@ -112,9 +143,14 @@ export function receivePirateInventory(value: unknown) {
 
 export function damagePirateObjectivesInRadius(position: Vector3, radius: number) {
   if (useGameStore.getState().gameplayMode !== 'pirates') return;
-  const team = teamObjective(useBattleStore.getState().team);
-  const objective = PIRATE_OBJECTIVES[team];
-  if (Math.hypot(position.x - objective.x, position.y - objective.y, position.z - objective.z) <= radius) requestPirateObjectiveHit('cannon', position);
+  const ownTeam = useBattleStore.getState().team;
+  for (const team of activePirateTeams()) {
+    if (team === ownTeam) continue;
+    const objective = PIRATE_OBJECTIVES[team];
+    if (Math.hypot(position.x - objective.x, position.y - objective.y, position.z - objective.z) > radius) continue;
+    requestPirateObjectiveHit('cannon', position);
+    return;
+  }
 }
 
 export function isPirateEliminated() {

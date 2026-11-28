@@ -5,6 +5,7 @@ import type { Voxel } from './voxel';
 import { PIRATE_CHEST_OFFSETS } from './pirateShipGeometry';
 import { voxelKey } from './voxel';
 import type { World } from 'koota';
+import { addPirateLobby } from './pirateLobby';
 
 const wallHits = new WeakMap<World, Map<string, number>>();
 
@@ -23,7 +24,7 @@ export function damagePirateFortressWalls(world: World, blocks: Map<string, Voxe
   wallHits.set(world, hits);
 }
 
-export function pirateFortressSpawn(team: 'red' | 'blue' | null) {
+export function pirateFortressSpawn(team: 'red' | 'blue' | 'green' | 'yellow' | null) {
   return { x: team === 'red' ? -24 : 24, y: 8.51, z: 3 };
 }
 
@@ -101,5 +102,6 @@ export function generatePirateFortressChunk(cx: number, cz: number): GeneratedCh
   }
   fortress(blocks, cx, cz, -16, 'red');
   fortress(blocks, cx, cz, 16, 'blue');
+  addPirateLobby(blocks, cx, cz, true);
   return { blocks, water: [] };
 }

@@ -3,9 +3,11 @@ import { generatePirateFortressChunk, pirateFortressSpawn } from '../src/game/pi
 import { BlockKind } from '../src/game/voxel';
 import { PIRATE_CHEST_OFFSETS } from '../src/game/pirateShipGeometry';
 import type { PlayerAttachment } from './index';
+import { DEFAULT_PIRATE_TEAMS, PIRATE_OBJECTIVES, PIRATE_TEAMS, isPirateTeam } from '../src/game/pirateTeams';
+import type { PirateTeam } from '../src/game/pirateTeams';
 
 type PirateKit = 'defender' | 'gunner' | 'raider';
-type Team = 'red' | 'blue';
+type Team = PirateTeam;
 type HitKind = 'bullet' | 'rifle' | 'arrow' | 'bomb' | 'melee';
 type PlayerSocket = { socket: WebSocket; attachment: PlayerAttachment };
 
@@ -23,10 +25,7 @@ type PirateRoom = {
   save: () => Promise<void>;
 };
 
-const objectives: Record<Team, { x: number; y: number; z: number }> = {
-  red: { x: -16, y: 7, z: 0 },
-  blue: { x: 16, y: 7, z: 0 },
-};
+const objectives = PIRATE_OBJECTIVES;
 const prices: Record<string, number> = { sword_diamond: 12, bow: 6, pistol_bomb: 10, Tnt: 5, OakPlanks: 3, apple: 2, parachute: 20, mystery: 500 };
 const mysteryRewards = [
   { item: 'sword_diamond', amount: 1 },
@@ -41,7 +40,8 @@ const mysteryRewards = [
 export class PirateEngine {
   private kits = new Map<string, PirateKit>();
   private coins = new Map<string, number>();
-  private objectives: Record<Team, number> = { red: 6, blue: 6 };
+  private objectives: Record<Team, number> = { red: 6, blue: 6, green: 6, yellow: 6 };
+  private activeTeams = new Set<Team>(DEFAULT_PIRATE_TEAMS);
   private wallHits = new Map<string, number>();
   private eliminated = new Set<string>();
   private winner: Team | null = null;
@@ -52,7 +52,8 @@ export class PirateEngine {
   reset() {
     this.kits.clear();
     this.coins.clear();
-    this.objectives = { red: 6, blue: 6 };
+    this.objectives = { red: 6, blue: 6, green: 6, yellow: 6 };
+    this.activeTeams = new Set(DEFAULT_PIRATE_TEAMS);
     this.wallHits.clear();
     this.eliminated.clear();
     this.winner = null;
@@ -61,18 +62,20 @@ export class PirateEngine {
 
   restore(value: unknown) {
     if (!value || typeof value !== 'object') return;
-    const state = value as { kits?: Array<[string, PirateKit]>; coins?: Array<[string, number]>; objectives?: Record<Team, number>; eliminated?: string[]; winner?: Team; coinsAt?: number; wallHits?: Array<[string, number]> };
+    const state = value as { kits?: Array<[string, PirateKit]>; coins?: Array<[string, number]>; objectives?: Record<Team, number>; activeTeams?: unknown[]; eliminated?: string[]; winner?: Team; coinsAt?: number; wallHits?: Array<[string, number]> };
     this.wallHits = new Map(state.wallHits ?? []);
     this.kits = new Map(state.kits ?? []);
     this.coins = new Map(state.coins ?? []);
-    if (state.objectives) this.objectives = { red: Math.max(0, state.objectives.red ?? 6), blue: Math.max(0, state.objectives.blue ?? 6) };
+    if (state.objectives) this.objectives = { red: Math.max(0, state.objectives.red ?? 6), blue: Math.max(0, state.objectives.blue ?? 6), green: Math.max(0, state.objectives.green ?? 6), yellow: Math.max(0, state.objectives.yellow ?? 6) };
+    this.activeTeams = new Set(Array.isArray(state.activeTeams) ? state.activeTeams.filter(isPirateTeam) : DEFAULT_PIRATE_TEAMS);
+    if (this.activeTeams.size === 0) this.activeTeams = new Set(DEFAULT_PIRATE_TEAMS);
     this.eliminated = new Set(state.eliminated ?? []);
     this.winner = state.winner === 'red' || state.winner === 'blue' ? state.winner : null;
     this.coinsAt = state.coinsAt ?? 0;
   }
 
   snapshot() {
-    return { kits: [...this.kits], coins: [...this.coins], objectives: this.objectives, eliminated: [...this.eliminated], winner: this.winner, coinsAt: this.coinsAt, wallHits: [...this.wallHits] };
+    return { kits: [...this.kits], coins: [...this.coins], objectives: this.objectives, activeTeams: PIRATE_TEAMS.filter((team) => this.activeTeams.has(team)), eliminated: [...this.eliminated], winner: this.winner, coinsAt: this.coinsAt, wallHits: [...this.wallHits] };
   }
 
   message() {
@@ -85,13 +88,21 @@ export class PirateEngine {
 
   chooseTeam(player: PlayerAttachment, requested: unknown): Team | null {
     if (this.room.mode() !== 'pirates') return null;
-    if (requested === 'red' || requested === 'blue') return requested;
-    if (requested !== 'auto') return null;
-    const counts = { red: 0, blue: 0 };
-    for (const { attachment } of this.room.players()) {
-      if (attachment.playerId !== player.playerId && (attachment.team === 'red' || attachment.team === 'blue')) counts[attachment.team] += 1;
+    if (isPirateTeam(requested)) {
+      this.activeTeams.add(requested);
+      this.update();
+      void this.room.save();
+      return requested;
     }
-    return counts.red <= counts.blue ? 'red' : 'blue';
+    if (requested !== 'auto') return null;
+    const counts: Record<Team, number> = { red: 0, blue: 0, green: 0, yellow: 0 };
+    for (const { attachment } of this.room.players()) {
+      if (attachment.playerId !== player.playerId && isPirateTeam(attachment.team)) counts[attachment.team] += 1;
+    }
+    const selected = PIRATE_TEAMS.reduce((best, team) => counts[team] < counts[best] ? team : best, 'red' as Team);
+    this.activeTeams.add(selected);
+    this.update();
+    return selected;
   }
 
   private eliminate(target: PlayerSocket, killerName: string, killer?: PlayerAttachment) {
@@ -118,15 +129,15 @@ export class PirateEngine {
 
   private checkVictory() {
     if (this.winner) return;
-    for (const team of ['red', 'blue'] as const) {
-      if (this.objectives[team] > 0) continue;
-      const players = this.room.players().filter(({ attachment }) => attachment.team === team);
-      if (players.every(({ attachment }) => this.eliminated.has(attachment.playerId))) {
-        this.winner = team === 'red' ? 'blue' : 'red';
-        for (const { attachment } of this.room.players()) {
-          if (attachment.team === this.winner) this.coins.set(attachment.playerId, (this.coins.get(attachment.playerId) ?? 0) + 100);
-        }
-      }
+    const players = this.room.players();
+    const remaining = PIRATE_TEAMS.filter((team) => this.activeTeams.has(team)).filter((team) => {
+      if (this.objectives[team] > 0) return true;
+      return players.some(({ attachment }) => attachment.team === team && !this.eliminated.has(attachment.playerId));
+    });
+    if (remaining.length !== 1) return;
+    this.winner = remaining[0];
+    for (const { attachment } of players) {
+      if (attachment.team === this.winner) this.coins.set(attachment.playerId, (this.coins.get(attachment.playerId) ?? 0) + 100);
     }
   }
 
@@ -154,9 +165,9 @@ export class PirateEngine {
 
   damageObjective(attacker: PlayerAttachment, kind: unknown, impact?: { x: number; y: number; z: number }) {
     const point = impact ?? attacker.state;
-    if (this.room.mode() !== 'pirates' || !attacker.team || !point || (kind !== 'melee' && kind !== 'cannon')) return;
-    const team = attacker.team === 'red' ? 'blue' : 'red';
-    if (this.objectives[team] <= 0) return;
+    if (this.room.mode() !== 'pirates' || !isPirateTeam(attacker.team) || !point || (kind !== 'melee' && kind !== 'cannon')) return;
+    const team = PIRATE_TEAMS.filter((candidate) => this.activeTeams.has(candidate) && candidate !== attacker.team && this.objectives[candidate] > 0).sort((a, b) => Math.hypot(point.x - objectives[a].x, point.y - objectives[a].y, point.z - objectives[a].z) - Math.hypot(point.x - objectives[b].x, point.y - objectives[b].y, point.z - objectives[b].z))[0];
+    if (!team) return;
     const objective = objectives[team];
     const distance = Math.hypot(point.x - objective.x, point.y - objective.y, point.z - objective.z);
     if (distance > (impact ? 2 : kind === 'melee' ? 6 : 90)) return;
@@ -201,7 +212,7 @@ export class PirateEngine {
     const edits = new Map<string, null>();
     for (let cx = Math.floor((position.x - radius + 8) / 16); cx <= Math.floor((position.x + radius + 8) / 16); cx++) {
       for (let cz = Math.floor((position.z - radius + 8) / 16); cz <= Math.floor((position.z + radius + 8) / 16); cz++) {
-        for (const block of generatePirateChunk(cx, cz).blocks) {
+        for (const block of generatePirateChunk(cx, cz, [...this.activeTeams]).blocks) {
           if (block.kind === BlockKind.Sand || block.kind === BlockKind.Water || block.kind === BlockKind.Chest) continue;
           if (Math.hypot(block.x - position.x, block.y - position.y, block.z - position.z) > radius) continue;
           edits.set(`${block.x},${block.y},${block.z}`, null);

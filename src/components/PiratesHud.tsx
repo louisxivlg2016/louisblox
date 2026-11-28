@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { chooseBattleTeam, useBattleStore } from '../game/battle';
-import { buyPirateItem, choosePirateKit, isPirateEliminated, usePirateStore } from '../game/piratesClient';
+import { useBattleStore } from '../game/battle';
+import { battleTeamColor } from '../game/battleArena';
+import type { PirateTeam } from '../game/pirateTeams';
+import { buyPirateItem, isPirateEliminated, usePirateStore } from '../game/piratesClient';
 import { PIRATE_SHOP } from '../game/pirates';
-import { clearInput, releasePointerForOverlay, requestPlay } from '../game/input';
+import { releasePointerForOverlay, requestPlay } from '../game/input';
 import { useMultiplayerStore } from '../game/multiplayerStore';
 import { useGameStore } from '../game/store';
 import { MatchResultActions } from './MatchResultActions';
@@ -24,15 +26,10 @@ export function PiratesHud() {
   const localPlayerId = useBattleStore((state) => state.localPlayerId);
   const coins = usePirateStore((state) => state.coins);
   const objectives = usePirateStore((state) => state.objectives);
+  const activeTeams = usePirateStore((state) => state.activeTeams);
   const health = useBattleStore((state) => state.health);
   const winner = usePirateStore((state) => state.winner);
   const [shopOpen, setShopOpen] = useState(false);
-  useEffect(() => {
-    if (gameplayMode !== 'pirates' || mode !== 'play' || !enabled || status !== 'online' || !ready || team) return;
-    clearInput();
-    if (document.pointerLockElement) document.exitPointerLock();
-    useGameStore.getState().setMode('pause');
-  }, [gameplayMode, enabled, status, team, mode, ready]);
   useEffect(() => {
     if (gameplayMode !== 'pirates' || mode !== 'play' || !winner) return;
     setShopOpen(false);
@@ -57,26 +54,21 @@ export function PiratesHud() {
     return () => window.removeEventListener('louisblox:pirate-shop-toggle', toggle);
   }, [gameplayMode]);
   if (gameplayMode !== 'pirates' || !enabled) return null;
-  const selectTeam = (next: 'red' | 'blue' | 'auto') => {
-    if (!chooseBattleTeam(next)) return;
-    choosePirateKit();
-    void requestPlay();
-  };
   const money = localPlayerId ? coins[localPlayerId] ?? 0 : 0;
   const lives = localPlayerId ? health[localPlayerId] ?? 10 : 10;
   const defeated = Boolean(worldTemplate === 'fortress' && winner && team && winner !== team);
+  const teamNames: Record<PirateTeam, string> = { red: translate('rouge', 'red'), blue: translate('bleu', 'blue'), green: translate('vert', 'green'), yellow: translate('jaune', 'yellow') };
   return (
     <>
       <div className="battle-scoreboard pirate-scoreboard" aria-label={translate('Objectifs des bateaux', 'Ship objectives')}>
-        <span className="battle-red">{translate('Rouge', 'Red')} · {objectives.red}</span><strong>{translate('TRÉSORS', 'TREASURES')}</strong><span className="battle-blue">{translate('Bleu', 'Blue')} · {objectives.blue}</span><span className="pirate-coins">{translate('Or', 'Gold')} · {money}</span>{worldTemplate === 'fortress' && <span className="pirate-lives">{translate('Vies', 'Lives')} · {lives}/10</span>}
+        {activeTeams.map((activeTeam) => <span key={activeTeam} style={{ color: battleTeamColor(activeTeam) }}>{teamNames[activeTeam]} · {objectives[activeTeam]}</span>)}<strong>{translate('TRÉSORS', 'TREASURES')}</strong><span className="pirate-coins">{translate('Or', 'Gold')} · {money}</span>{worldTemplate === 'fortress' && <span className="pirate-lives">{translate('Vies', 'Lives')} · {lives}/10</span>}
       </div>
       {!team && (
-        <div className="battle-team-picker pirate-picker">
+        <div className="battle-team-picker pirate-picker pirate-platform-hint" role="status">
           {!ready ? <strong>{translate('Préparation des navires…', 'Preparing ships…')}</strong> : (
             <>
-              <strong>{translate('Choisis ton équipage', 'Choose your crew')}</strong><span>{translate('Le mode automatique équilibre les deux bateaux.', 'Automatic mode balances the two ships.')}</span>
-              <div><button className="battle-red" onClick={() => selectTeam('red')}>{translate('Rouge', 'Red')}</button><button className="battle-blue" onClick={() => selectTeam('blue')}>{translate('Bleu', 'Blue')}</button></div>
-              <button className="battle-solo" onClick={() => selectTeam('auto')}>{translate('Équipe automatique', 'Automatic team')}</button>
+              <strong>{translate('Choisis ton équipe dans la salle', 'Choose your team in the lobby')}</strong>
+              <span>{worldTemplate === 'fortress' ? translate('Marche sur la plateforme rouge ou bleue.', 'Walk onto the red or blue platform.') : translate('Marche sur une plateforme rouge, bleue, verte ou jaune.', 'Walk onto a red, blue, green, or yellow platform.')}</span>
             </>
           )}
         </div>
@@ -89,7 +81,7 @@ export function PiratesHud() {
           <button className="primary-button" onClick={() => { setShopOpen(false); void requestPlay(); }}>{translate('Retour au navire', 'Return to ship')}</button>
         </div>
       )}
-      {winner && (defeated ? <div className="pirate-defeat"><img src={translate(defaiteFrUrl, defeatEnUrl, derrotaEsUrl)} alt={translate('Défaite', 'Defeat', 'Derrota')} /><MatchResultActions /></div> : <div className="pirate-winner">{translate(`Victoire de l’équipage ${winner === 'red' ? 'rouge' : 'bleu'} !`, `The ${winner} crew wins!`, `¡La tripulación ${winner === 'red' ? 'roja' : 'azul'} gana!`)}<MatchResultActions /></div>)}
+      {winner && (defeated ? <div className="pirate-defeat"><img src={translate(defaiteFrUrl, defeatEnUrl, derrotaEsUrl)} alt={translate('Défaite', 'Defeat', 'Derrota')} /><MatchResultActions /></div> : <div className="pirate-winner">{translate(`Victoire de l’équipage ${teamNames[winner]} !`, `The ${winner} crew wins!`, `¡La tripulación ${teamNames[winner]} gana!`)}<MatchResultActions /></div>)}
       {isPirateEliminated() && !winner && <div className="battle-death">{translate('Élimination définitive', 'Permanent elimination')}<span>{translate('Le trésor de ton équipage est détruit.', 'Your crew’s treasure has been destroyed.')}</span></div>}
     </>
   );
