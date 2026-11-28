@@ -23,6 +23,7 @@ import { teleportToHome } from '../game/teleport';
 import { useMazeStore } from '../game/mazeClient';
 import { useFootballStore } from '../game/footballClient';
 import { useMazeCourseStore } from '../game/mazeCourses';
+import { RendererBoundary } from './RendererBoundary';
 
 function RendererRecovery() {
   const gl = useThree((state) => state.gl);
@@ -70,12 +71,13 @@ export function App() {
     <main className={`game-shell ${mode === 'play' && !matchFinished ? 'playing' : ''}`}>
       <WorldProvider world={world}>
         <MultiplayerConnection />
-        <Canvas
+        <RendererBoundary><Canvas
           id="game-canvas"
           frameloop={mode === 'play' ? 'always' : 'demand'}
-          dpr={1}
+          dpr={0.5}
           camera={{ fov: 72, near: 0.05, far: 280, position: [0, 10, 0] }}
-          gl={{ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }}
+          gl={{ antialias: false, powerPreference: 'default', preserveDrawingBuffer: true }}
+          fallback={null}
           onCreated={(r3f) => {
             const { gl, camera } = r3f;
             if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') Object.assign(window, {
@@ -107,7 +109,7 @@ export function App() {
         >
           <RendererRecovery />
           <Game />
-        </Canvas>
+        </Canvas></RendererBoundary>
         <Hud />
       </WorldProvider>
     </main>
