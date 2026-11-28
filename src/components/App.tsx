@@ -67,6 +67,10 @@ export function App() {
   const footballWinner = useFootballStore((state) => state.winner);
   const mazeResultOpen = mazeFinished && mode !== 'play';
   const matchFinished = Boolean(pirateWinner || mazeResultOpen || footballWinner);
+  useEffect(() => {
+    if (mode === 'play' && !matchFinished) return;
+    if (document.pointerLockElement) document.exitPointerLock();
+  }, [mode, matchFinished]);
   return (
     <main className={`game-shell ${mode === 'play' && !matchFinished ? 'playing' : ''}`}>
       <WorldProvider world={world}>
