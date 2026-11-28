@@ -6,9 +6,9 @@ import emotesButtonUrl from '../../assets/ui/emotes-button.webp';
 import { translate, useLanguageStore } from '../game/language';
 
 const ACTIONS = (): Array<{ kind: EmoteKind; label: string }> => [
-  { kind: 'sit', label: translate('S’asseoir', 'Sit') },
-  { kind: 'lie', label: translate('S’aplatir', 'Lie down') },
-  { kind: 'wave', label: translate('Dire bonjour', 'Wave') },
+  { kind: 'sit', label: translate('S’asseoir', 'Sit', 'Sentarse') },
+  { kind: 'lie', label: translate('S’aplatir', 'Lie down', 'Acostarse') },
+  { kind: 'wave', label: translate('Dire bonjour', 'Wave', 'Saludar') },
 ];
 
 export function EmotePanel() {
@@ -38,14 +38,14 @@ export function EmotePanel() {
   if (open) {
     return (
       <div className="emote-backdrop">
-        <section className="emote-panel" aria-label={translate('Choisir un geste', 'Choose emote')}>
-          <header><strong>{translate('Gestes', 'Emotes')}</strong><button onClick={closeMenu} aria-label={translate('Fermer les gestes', 'Close emotes')}>×</button></header>
+        <section className="emote-panel" aria-label={translate('Choisir un geste', 'Choose emote', 'Elegir un gesto')}>
+          <header><strong>{translate('Gestes', 'Emotes', 'Gestos')}</strong><button onClick={closeMenu} aria-label={translate('Fermer les gestes', 'Close emotes', 'Cerrar gestos')}>×</button></header>
           {ACTIONS().map((action) => <button key={action.kind} className={current === action.kind ? 'active' : ''} onClick={() => choose(action.kind)}>{action.label}</button>)}
-          {(current === 'sit' || current === 'lie') && <button onClick={stand}>{translate('Se relever', 'Stand up')}</button>}
+          {(current === 'sit' || current === 'lie') && <button onClick={stand}>{translate('Se relever', 'Stand up', 'Levantarse')}</button>}
         </section>
       </div>
     );
   }
   if (mode !== 'play') return null;
-  return <button className="emote-toggle" onClick={openMenu} aria-label={translate('Animations · Z', 'Emotes · Z', 'Animaciones · Z')}>{language === 'es' ? <span className="localized-button-text">ANIMACIONES · Z</span> : <img src={emotesButtonUrl} alt={translate('Animations · Z', 'Emotes · Z')} />}</button>;
+  return <button className="emote-toggle" onClick={openMenu} aria-label={translate('Animations · Z', 'Emotes · Z', 'Animaciones · Z')}>{language === 'es' ? <span className="localized-button-text">ANIMACIONES · Z</span> : <img src={emotesButtonUrl} alt={translate('Animations · Z', 'Emotes · Z', 'Animaciones · Z')} />}</button>;
 }
