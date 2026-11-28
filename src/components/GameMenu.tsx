@@ -202,14 +202,18 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
     const worldId = readWorldSave(requestedId) ? `${requestedId}-${crypto.randomUUID().slice(0, 8)}` : requestedId;
     setEnabled(shared);
     if (options) useProtectionStore.getState().setProtection({ ...newProtection(), canBreak: options.canBreak, canPlace: options.canPlace, allowDestructiveFire: options.allowDestructiveFire, allowCampfire: options.allowCampfire, allowFloodingWater: options.allowFloodingWater, allowCalmWater: options.allowCalmWater });
-    regenerate(gameplayMode, worldId, template, worldName, options?.customWorld);
-    if (shared) useGameStore.setState({ worldName });
     if (shared) {
+      regenerate(gameplayMode, worldId, template, worldName, options?.customWorld);
+      useGameStore.setState({ worldName });
       setPendingWorld(worldId);
       configure({ playerName: useMultiplayerStore.getState().playerName, room: worldId, server: options?.server ?? useMultiplayerStore.getState().server });
     } else {
+      setPendingWorld(worldId);
       setCreateOpen(false);
-      void onPlay();
+      window.setTimeout(() => {
+        regenerate(gameplayMode, worldId, template, worldName, options?.customWorld);
+        void Promise.resolve(onPlay()).finally(() => setPendingWorld(null));
+      }, 0);
     }
   };
   const openJoinMode = (mode: GameplayMode, card?: ModeCard) => {
@@ -265,7 +269,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
           {enabled && <PlayerWorlds onPlay={onPlay} />}
           <MenuActionBar multiplayer={enabled} onMultiplayer={() => setEnabled(true)} onCreate={() => { setCreateInitialMultiplayer(undefined); setCreateOpen(true); }} onProfile={() => setProfileOpen(true)} createDisabled={full} />
           {enabled && error && <p className="multiplayer-error" role="alert">{error}</p>}
-          {pendingWorld && <p className="multiplayer-hint" role="status">{translate('Création du monde et connexion au salon…', 'Creating the world and connecting to the room…')}</p>}
+          {pendingWorld && <p className="multiplayer-hint" role="status">{enabled ? translate('Création du monde et connexion au salon…', 'Creating the world and connecting to the room…') : translate('Chargement du monde…', 'Loading the world…', 'Cargando el mundo…')}</p>}
           {full && <div className="world-limit-notice" role="alert"><strong>{translate(`Limite de ${MAX_WORLDS} mondes atteinte`, `${MAX_WORLDS}-world limit reached`)}</strong><span>{translate('Ouvre « Mes mondes » et supprimes-en un avant de créer ou de rejouer une partie.', 'Open “My worlds” and delete one before creating or replaying a game.')}</span></div>}
           {createOpen && <CreateWorldDialog initialMultiplayer={createInitialMultiplayer} onClose={() => setCreateOpen(false)} onCreate={(options) => create(options.mode, options.multiplayer, options)} onPlay={onPlay} />}
           {profileOpen && <ProfileDialog onClose={() => setProfileOpen(false)} />}

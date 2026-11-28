@@ -37,6 +37,7 @@ import { Chunk } from '../game/traits';
 import { ConstructionGuide } from './ConstructionGuide';
 import { CustomWorldObjects } from './CustomWorldObjects';
 import { HeistLoot } from './HeistModels';
+import { HeistCityLife } from './HeistCityLife';
 import { SkyfallBlocks } from './SkyfallBlocks';
 import { PlanetPeople } from './PlanetPeople';
 import { pendingPlanetTravelSave } from '../game/planetClient';
@@ -172,7 +173,7 @@ export function Game() {
       <Explosions key={`explosions-${generation}`} />
       <Physics gravity={[0, 0, 0]} paused={mode !== 'play'}>
         <Level key={`level-${generation}`} />
-        {gameplayMode === 'heist' && <HeistLoot />}
+        {gameplayMode === 'heist' && <><HeistLoot /><HeistCityLife /></>}
         {gameplayMode === 'skyfall' && <SkyfallBlocks />}
         {gameplayMode === 'planet' && <PlanetPeople />}
         {gameplayMode === 'roleplay' && <><RoleplayPeople /><RoleplayPoliceLight /></>}
