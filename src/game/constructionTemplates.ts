@@ -1,6 +1,8 @@
 import { BlockKind, voxelKey } from './voxel';
 import { cathedralBlocks } from './cathedral';
 import { writeModernTower } from './modernTower';
+import { writeModernVilla } from './modernVilla';
+import { writeFrenchPalace } from './frenchPalace';
 import { pirateFortressBlocks } from './pirateFortress';
 import type { Voxel } from './voxel';
 
@@ -141,40 +143,7 @@ export function writeSkyscraper(put: ConstructionWriter, centerX: number, ground
 }
 
 export function writeVilla(put: ConstructionWriter, centerX: number, ground: number, centerZ: number) {
-  for (let floor = 0; floor < 3; floor += 1) for (let y = ground + 1 + floor * 4; y <= ground + 4 + floor * 4; y += 1) {
-    for (let dx = -7; dx <= 7; dx += 1) for (let dz = -5; dz <= 5; dz += 1) {
-      if (Math.abs(dx) !== 7 && Math.abs(dz) !== 5) continue;
-      if (floor === 1 && dx === 0 && dz === -5 && y === ground + 7) continue;
-      const frame = Math.abs(dx) === 7 && Math.abs(dz) === 5 || (y - ground) % 4 === 0;
-      put(centerX + dx, y, centerZ + dz, frame ? BlockKind.ConcreteWhite : (dx + dz) % 3 === 0 ? BlockKind.ConcreteWhite : BlockKind.GlassBlue);
-    }
-  }
-  for (let dx = -7; dx <= 7; dx += 1) for (let dz = -5; dz <= 5; dz += 1) put(centerX + dx, ground + 1, centerZ + dz, BlockKind.OakPlanks);
-  for (const floorY of [ground + 5, ground + 9]) for (let dx = -6; dx <= 6; dx += 1) for (let dz = -4; dz <= 4; dz += 1) {
-    const stairwell = floorY === ground + 5 && dx === -3 && dz >= 0 && dz <= 3 || floorY === ground + 9 && dx === 3 && dz >= 0 && dz <= 3;
-    if (!stairwell) put(centerX + dx, floorY, centerZ + dz, BlockKind.OakPlanks);
-  }
-  for (let step = 0; step < 4; step += 1) {
-    put(centerX - 3, ground + 2 + step, centerZ + 3 - step, BlockKind.StairOak, { facing: 'south' });
-    put(centerX + 3, ground + 6 + step, centerZ + step, BlockKind.StairOak, { facing: 'north' });
-  }
-  for (let tier = 0; tier < 4; tier += 1) for (let dx = -7 + tier; dx <= 7 - tier; dx += 1) for (let dz = -5 + tier; dz <= 5 - tier; dz += 1) {
-    if (tier === 3 || Math.abs(dx) === 7 - tier || Math.abs(dz) === 5 - tier) put(centerX + dx, ground + 13 + tier, centerZ + dz, BlockKind.ConcreteRed);
-  }
-  for (let dx = -4; dx <= 4; dx += 1) {
-    put(centerX + dx, ground + 5, centerZ - 6, BlockKind.OakPlanks);
-    if (dx !== 0) put(centerX + dx, ground + 6, centerZ - 6, BlockKind.GlassBlue);
-  }
-  for (const dx of [-5, 5]) for (let y = ground + 2; y <= ground + 5; y += 1) put(centerX + dx, y, centerZ - 6, BlockKind.ConcreteWhite);
-  put(centerX, ground + 2, centerZ - 5, BlockKind.DoorWhite, { facing: 'south' });
-  put(centerX, ground + 6, centerZ - 5, BlockKind.DoorWhite, { facing: 'south' });
-  for (let dx = -4; dx <= 4; dx += 1) for (let dz = 8; dz <= 13; dz += 1) put(centerX + dx, ground, centerZ + dz, BlockKind.CalmWater);
-  for (const side of [-1, 1]) {
-    for (let y = ground + 1; y <= ground + 5; y += 1) put(centerX + side * 10, y, centerZ + 4, BlockKind.Wood);
-    for (let dx = -2; dx <= 2; dx += 1) for (let dz = -2; dz <= 2; dz += 1) if (Math.abs(dx) + Math.abs(dz) <= 2) put(centerX + side * 10 + dx, ground + 6, centerZ + 4 + dz, BlockKind.Leaves);
-    put(centerX + side * 7, ground + 1, centerZ + 10, BlockKind.OakPlanks);
-    put(centerX + side * 7, ground + 2, centerZ + 10, BlockKind.ConcreteWhite);
-  }
+  writeModernVilla(put, centerX, ground, centerZ);
 }
 
 export function writeVillageChurch(put: ConstructionWriter, centerX: number, ground: number, centerZ: number) {
@@ -271,7 +240,7 @@ export function writeRuinedChurch(put: ConstructionWriter, centerX: number, grou
   }
 }
 
-export function constructionTemplate(kind: 'church' | 'farm' | 'paris' | 'skyscraper' | 'villa' | 'fortress') {
+export function constructionTemplate(kind: 'church' | 'farm' | 'paris' | 'skyscraper' | 'villa' | 'fortress' | 'palace') {
   const blocks = new Map<string, Voxel>();
   const put: ConstructionWriter = (x, y, z, blockKind, options = {}) => blocks.set(voxelKey(x, y, z), { x, y, z, kind: blockKind, ...options });
   if (kind === 'church') writeChurch(put, 0, 0, 0);
@@ -279,6 +248,7 @@ export function constructionTemplate(kind: 'church' | 'farm' | 'paris' | 'skyscr
   else if (kind === 'paris') writeParisBuilding(put, 0, 0, 0);
   else if (kind === 'skyscraper') writeSkyscraper(put, 0, 0, 0);
   else if (kind === 'fortress') return pirateFortressBlocks(0, 0, 'red').map((block) => ({ ...block, protected: undefined }));
+  else if (kind === 'palace') writeFrenchPalace(put, 0, 0, 0);
   else writeVilla(put, 0, 0, 0);
   return [...blocks.values()];
 }

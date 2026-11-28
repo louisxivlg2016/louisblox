@@ -11,7 +11,7 @@ import type { Voxel } from './voxel';
 import { world } from './world';
 import { allowsConstruction } from './worldMode';
 
-export type BlueprintKind = 'church' | 'farm' | 'paris' | 'skyscraper' | 'villa' | 'fortress';
+export type BlueprintKind = 'church' | 'farm' | 'paris' | 'skyscraper' | 'villa' | 'fortress' | 'palace';
 type Blueprint = { kind: BlueprintKind; worldId: string; anchorX: number; anchorZ: number; ground: number; quarter: number; blocks: Voxel[]; index: number };
 
 export const useBlueprintStore = create<{ active: Blueprint | null; autoBuilding: boolean; setActive: (active: Blueprint | null) => void }>((set) => ({ active: null, autoBuilding: false, setActive: (active) => set({ active }) }));
@@ -32,7 +32,7 @@ function computePlacement(world: World, kind: BlueprintKind) {
   const position = entity?.get(PlayerPosition);
   const state = entity?.get(PlayerState);
   if (!position || !state) return null;
-  const distance = kind === 'church' ? 27 : kind === 'fortress' ? 45 : 35;
+  const distance = kind === 'church' ? 27 : kind === 'fortress' ? 45 : kind === 'palace' ? 50 : 35;
   return {
     anchorX: Math.round(position.x - Math.sin(state.yaw) * distance),
     anchorZ: Math.round(position.z - Math.cos(state.yaw) * distance),
@@ -91,7 +91,7 @@ export function resumeBlueprint(world: World) {
   stopAutoBuild();
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey(worldId)) ?? 'null');
-    if (!saved || (!['church', 'farm', 'paris', 'skyscraper', 'villa', 'fortress'].includes(saved.kind)) || ![saved.anchorX, saved.anchorZ, saved.ground, saved.quarter, saved.index].every(Number.isFinite)) return;
+    if (!saved || (!['church', 'farm', 'paris', 'skyscraper', 'villa', 'fortress', 'palace'].includes(saved.kind)) || ![saved.anchorX, saved.anchorZ, saved.ground, saved.quarter, saved.index].every(Number.isFinite)) return;
     const blocks = positionedBlocks(saved.kind, saved.anchorX, saved.anchorZ, saved.ground, saved.quarter);
     ensureBlueprintChunks(blocks);
     useBlueprintStore.setState({ active: { kind: saved.kind, worldId, anchorX: saved.anchorX, anchorZ: saved.anchorZ, ground: saved.ground, quarter: saved.quarter, blocks, index: Math.max(0, Math.min(blocks.length, saved.index)) } });

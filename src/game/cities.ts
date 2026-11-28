@@ -8,6 +8,8 @@ import { writeChurch } from './constructionTemplates';
 import { HISTORIC_CAPITALS, historicCapitalAt, writeHistoricLandmark } from './historicCapitals';
 import { writeParisBuilding, writeParisMetro } from './parisArchitecture';
 import { writeModernTower } from './modernTower';
+import { writeModernVilla } from './modernVilla';
+import { writeFrenchPalace } from './frenchPalace';
 
 const GROUND = 5;
 const BLOCK_SIZE = 48;
@@ -101,68 +103,7 @@ export function generateCityChunk(cx: number, cz: number, seed: number, modern: 
         continue;
       }
       if (modern && centerZ >= 96) {
-        if (centerZ === 124 || centerZ === 172) {
-          const halfX = 7;
-          const halfZ = 5;
-          for (let x = centerX - halfX; x <= centerX + halfX; x++) {
-            for (let z = centerZ - halfZ; z <= centerZ + halfZ; z++) {
-              put(x, GROUND + 1, z, BlockKind.OakPlanks);
-              put(x, GROUND + 6, z, BlockKind.ConcreteLightGray);
-              put(x, GROUND + 10, z, BlockKind.ConcreteLightGray);
-              const edgeX = Math.abs(x - centerX) === halfX;
-              const edgeZ = Math.abs(z - centerZ) === halfZ;
-              if (!edgeX && !edgeZ) continue;
-              for (let y = GROUND + 2; y <= GROUND + 9; y++) {
-                const doorway = z === centerZ + halfZ && x === centerX && y <= GROUND + 3;
-                if (doorway) continue;
-                const frame = edgeX && edgeZ || y === GROUND + 6 || y === GROUND + 9;
-                const window = (edgeX ? z : x) % 3 !== 0;
-                put(x, y, z, frame ? BlockKind.ConcreteWhite : window ? BlockKind.Glass : BlockKind.ConcreteWhite);
-              }
-            }
-          }
-          put(centerX, GROUND + 2, centerZ + halfZ, BlockKind.DoorWhite, 'north', false);
-          for (let x = centerX - 4; x <= centerX + 4; x++) {
-            for (let z = centerZ + 9; z <= centerZ + 14; z++) {
-              put(x, GROUND - 1, z, BlockKind.CalmWater);
-              put(x, GROUND, z, BlockKind.CalmWater);
-              addWater(x, z);
-            }
-          }
-          for (let x = centerX - 5; x <= centerX + 5; x++) {
-            for (const z of [centerZ + 8, centerZ + 15]) for (const y of [GROUND - 1, GROUND]) put(x, y, z, BlockKind.ConcreteWhite);
-          }
-          for (let z = centerZ + 9; z <= centerZ + 14; z++) {
-            for (const x of [centerX - 5, centerX + 5]) for (const y of [GROUND - 1, GROUND]) put(x, y, z, BlockKind.ConcreteWhite);
-          }
-          for (const side of [-1, 1]) {
-            const palmX = centerX + side * 10;
-            const palmZ = centerZ + 5;
-            for (let y = GROUND + 1; y <= GROUND + 5; y++) put(palmX, y, palmZ, BlockKind.Wood);
-            for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (Math.abs(dx) + Math.abs(dz) <= 2) put(palmX + dx, GROUND + 6, palmZ + dz, BlockKind.Leaves);
-          }
-          for (let tier = 0; tier < 4; tier++) {
-            for (let x = centerX - halfX + tier; x <= centerX + halfX - tier; x++) for (let z = centerZ - halfZ + tier; z <= centerZ + halfZ - tier; z++) {
-              if (tier === 3 || Math.abs(x - centerX) === halfX - tier || Math.abs(z - centerZ) === halfZ - tier) put(x, GROUND + 11 + tier, z, BlockKind.ConcreteRed);
-            }
-          }
-          for (let x = centerX - 4; x <= centerX + 4; x++) {
-            put(x, GROUND + 6, centerZ - halfZ - 1, BlockKind.ConcreteWhite);
-            put(x, GROUND + 7, centerZ - halfZ - 1, BlockKind.GlassBlue);
-          }
-          for (const x of [centerX - 5, centerX + 5]) for (let y = GROUND + 2; y <= GROUND + 5; y++) put(x, y, centerZ - halfZ - 1, BlockKind.ConcreteWhite);
-          for (let x = centerX - 8; x <= centerX + 8; x++) {
-            if (Math.abs(x - centerX) <= 1) continue;
-            put(x, GROUND + 1, centerZ - halfZ - 3, BlockKind.Leaves);
-            if (x % 2 === 0) put(x, GROUND + 2, centerZ - halfZ - 3, BlockKind.Leaves);
-          }
-          for (const side of [-1, 1]) {
-            put(centerX + side * 7, GROUND + 1, centerZ + 10, BlockKind.OakPlanks);
-            put(centerX + side * 7, GROUND + 2, centerZ + 10, BlockKind.ConcreteWhite);
-            put(centerX + side * 7, GROUND + 1, centerZ + 11, BlockKind.OakPlanks);
-          }
-          for (let z = centerZ - halfZ - 5; z <= centerZ - halfZ; z++) for (let x = centerX - 1; x <= centerX + 1; x++) put(x, GROUND, z, BlockKind.GrayBrick);
-        }
+        writeModernVilla(put, centerX, GROUND, centerZ);
         continue;
       }
       const variation = hash(bx, bz, seed);
@@ -174,6 +115,10 @@ export function generateCityChunk(cx: number, cz: number, seed: number, modern: 
       const accent = modern ? BlockKind.Glass : capital?.window ?? BlockKind.Glass;
       if (modern) {
         writeModernTower(put, centerX, GROUND, centerZ);
+        continue;
+      }
+      if (!modern && bx === 1 && bz === 1) {
+        writeFrenchPalace(put, centerX, GROUND, centerZ);
         continue;
       }
       if (!modern && capital?.id === 'paris') {
