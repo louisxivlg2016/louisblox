@@ -28,78 +28,190 @@ export function pirateFortressSpawn(team: 'red' | 'blue' | 'green' | 'yellow' | 
   return { x: team === 'red' ? -24 : 24, y: 8.51, z: 3 };
 }
 
-function put(blocks: Voxel[], cx: number, cz: number, x: number, y: number, z: number, kind: BlockKind, protectedBlock = true, facing?: Voxel['facing']) {
+type Put = (x: number, y: number, z: number, kind: BlockKind, protectedBlock?: boolean, facing?: Voxel['facing'], growth?: number) => Voxel | undefined;
+
+function put(blocks: Voxel[], cx: number, cz: number, x: number, y: number, z: number, kind: BlockKind, protectedBlock = true, facing?: Voxel['facing'], growth?: number) {
   if (Math.floor(x / CHUNK_SIZE) !== cx || Math.floor(z / CHUNK_SIZE) !== cz) return;
-  const block: Voxel = { x, y, z, kind, ...(protectedBlock ? { protected: true } : {}), ...(facing ? { facing } : {}) };
+  const block: Voxel = { x, y, z, kind, ...(protectedBlock ? { protected: true } : {}), ...(facing ? { facing } : {}), ...(growth !== undefined ? { growth } : {}) };
   blocks.push(block);
   return block;
 }
 
-function fortress(blocks: Voxel[], cx: number, cz: number, centerX: number, team: 'red' | 'blue') {
-  const color = team === 'red' ? BlockKind.ConcreteRed : BlockKind.ConcreteBlue;
-  const gateX = team === 'red' ? centerX + 10 : centerX - 10;
-  const inward = team === 'red' ? 1 : -1;
-  for (let x = centerX - 10; x <= centerX + 10; x += 1) for (let z = -10; z <= 10; z += 1) {
-    put(blocks, cx, cz, x, 7, z, Math.abs(x - centerX) <= 6 && Math.abs(z) <= 6 ? BlockKind.Stone : BlockKind.Grass);
-    const edge = x === centerX - 10 || x === centerX + 10 || z === -10 || z === 10;
-    if (edge) {
-      for (let y = 8; y <= 14; y += 1) {
-        const gate = x === gateX && Math.abs(z) <= 1 && y <= 10;
-        const window = y === 12 && (x + z) % 4 === 0;
-        if (!gate) put(blocks, cx, cz, x, y, z, window ? BlockKind.Glass : BlockKind.GrayBrick);
-      }
-      if ((x + z) % 2 === 0) put(blocks, cx, cz, x, 15, z, BlockKind.Stone);
-    }
+function ring(blocks: Voxel[], cx: number, cz: number, centerX: number, centerZ: number, y: number, radius: number, kind: BlockKind, growth?: number) {
+  for (let dx = -radius; dx <= radius; dx += 1) for (let dz = -radius; dz <= radius; dz += 1) {
+    if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue;
+    put(blocks, cx, cz, centerX + dx, y, centerZ + dz, kind, true, undefined, growth);
   }
-  for (const towerX of [centerX - 10, centerX + 10]) for (const towerZ of [-10, 10]) {
-    for (let dx = -2; dx <= 2; dx += 1) for (let dz = -2; dz <= 2; dz += 1) {
-      for (let y = 8; y <= 17; y += 1) {
-        const edge = dx === -2 || dx === 2 || dz === -2 || dz === 2;
-        const window = edge && (y === 12 || y === 15) && (dx === 0 || dz === 0);
-        if (edge) put(blocks, cx, cz, towerX + dx, y, towerZ + dz, window ? BlockKind.Glass : BlockKind.GrayBrick);
-      }
-      put(blocks, cx, cz, towerX + dx, 18, towerZ + dz, BlockKind.Stone);
-      if ((dx + dz) % 2 === 0 && (dx === -2 || dx === 2 || dz === -2 || dz === 2)) put(blocks, cx, cz, towerX + dx, 19, towerZ + dz, BlockKind.Stone);
+}
+
+function filledSquare(blocks: Voxel[], cx: number, cz: number, centerX: number, centerZ: number, y: number, radius: number, kind: BlockKind) {
+  for (let dx = -radius; dx <= radius; dx += 1) for (let dz = -radius; dz <= radius; dz += 1) put(blocks, cx, cz, centerX + dx, y, centerZ + dz, kind);
+}
+
+function centralKeep(blocks: Voxel[], cx: number, cz: number, centerX: number, team: 'red' | 'blue') {
+  const spiral = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]] as const;
+  for (let layer = 1; layer <= 18; layer += 1) {
+    const y = 7 + layer;
+    for (let dx = -3; dx <= 3; dx += 1) for (let dz = -3; dz <= 3; dz += 1) {
+      const edge = Math.max(Math.abs(dx), Math.abs(dz)) === 3;
+      const entrance = dx === 0 && dz === 3 && layer <= 3;
+      const window = (layer === 8 || layer === 9 || layer === 14 || layer === 15) && ((Math.abs(dx) === 3 && dz === 0) || (Math.abs(dz) === 3 && dx === 0));
+      if (edge && !entrance) put(blocks, cx, cz, centerX + dx, y, dz, window ? BlockKind.Stone : BlockKind.GrayBrick);
+      if (entrance) put(blocks, cx, cz, centerX, y, dz, BlockKind.DoorBlack, true, 'south');
+      if ((layer === 6 || layer === 12 || layer === 18) && Math.max(Math.abs(dx), Math.abs(dz)) <= 1 && (dx !== 0 || dz !== 0)) put(blocks, cx, cz, centerX + dx, y, dz, BlockKind.PinePlanks);
     }
-    put(blocks, cx, cz, towerX, 20, towerZ, color);
-    put(blocks, cx, cz, towerX, 21, towerZ, color);
+    put(blocks, cx, cz, centerX, y, 0, BlockKind.Stone);
+    const [dx, dz] = spiral[(layer - 1) % spiral.length];
+    put(blocks, cx, cz, centerX + dx, y, dz, BlockKind.StairPine, true, layer % 2 === 0 ? 'east' : 'west');
   }
-  for (let dx = -3; dx <= 3; dx += 1) for (let dz = -3; dz <= 3; dz += 1) {
-    put(blocks, cx, cz, centerX + dx, 7, dz, BlockKind.Stone);
-    put(blocks, cx, cz, centerX + dx, 18, dz, BlockKind.Stone);
-    const edge = dx === -3 || dx === 3 || dz === -3 || dz === 3;
-    if (edge) {
-      for (let y = 8; y <= 17; y += 1) {
-        const door = dx === inward * 3 && dz === 0 && y <= 10;
-        const window = (y === 12 || y === 16) && (dx === 0 || dz === 0);
-        if (!door) put(blocks, cx, cz, centerX + dx, y, dz, window ? BlockKind.Glass : BlockKind.Stone);
-      }
-      if ((dx + dz) % 2 === 0) put(blocks, cx, cz, centerX + dx, 19, dz, BlockKind.GrayBrick);
-    }
+  ring(blocks, cx, cz, centerX, 0, 26, 3, BlockKind.StairStone);
+  filledSquare(blocks, cx, cz, centerX, 0, 26, 2, BlockKind.GrayBrick);
+  for (let y = 27; y <= 29; y += 1) for (let dx = -2; dx <= 2; dx += 1) for (let dz = -2; dz <= 2; dz += 1) {
+    if (Math.max(Math.abs(dx), Math.abs(dz)) !== 2) continue;
+    const window = (dx === 0 && Math.abs(dz) === 2) || (dz === 0 && Math.abs(dx) === 2);
+    put(blocks, cx, cz, centerX + dx, y, dz, window ? BlockKind.Glass : BlockKind.GrayBrick);
   }
-  put(blocks, cx, cz, centerX, 20, 0, color);
-  put(blocks, cx, cz, centerX, 21, 0, color);
-  put(blocks, cx, cz, centerX, 22, 0, color);
-  for (let y = 8; y <= 19; y += 1) put(blocks, cx, cz, centerX + inward * 4, y, 0, BlockKind.Ladder, true, inward > 0 ? 'east' : 'west');
-  for (let z = -1; z <= 1; z += 1) for (let y = 8; y <= 10; y += 1) put(blocks, cx, cz, gateX, y, z, BlockKind.DoorBlack, true, team === 'red' ? 'west' : 'east');
-  const sign = put(blocks, cx, cz, gateX, 12, 0, BlockKind.Sign, true, team === 'red' ? 'west' : 'east');
-  if (sign) sign.text = team === 'red' ? 'FORT ROUGE' : 'FORT BLEU';
+  filledSquare(blocks, cx, cz, centerX, 0, 30, 2, BlockKind.GrayBrick);
+  ring(blocks, cx, cz, centerX, 0, 30, 3, BlockKind.StairStone, 1);
+  ring(blocks, cx, cz, centerX, 0, 31, 3, BlockKind.StairPine);
+  ring(blocks, cx, cz, centerX, 0, 32, 2, BlockKind.StairPine);
+  ring(blocks, cx, cz, centerX, 0, 33, 2, BlockKind.StairPine);
+  filledSquare(blocks, cx, cz, centerX, 0, 34, 1, BlockKind.StairPine);
+  filledSquare(blocks, cx, cz, centerX, 0, 35, 1, BlockKind.StairPine);
+  put(blocks, cx, cz, centerX, 36, 0, BlockKind.PinePlanks);
+  put(blocks, cx, cz, centerX, 37, 0, BlockKind.PinePlanks);
+  put(blocks, cx, cz, centerX, 38, 0, BlockKind.Stone);
+  put(blocks, cx, cz, centerX, 39, 0, BlockKind.Stone);
+  put(blocks, cx, cz, centerX, 40, 0, team === 'red' ? BlockKind.ConcreteRed : BlockKind.ConcreteBlue);
   for (const [dx, dy, dz] of PIRATE_CHEST_OFFSETS) {
     put(blocks, cx, cz, centerX + dx, 6 + dy, dz, BlockKind.Stone);
     put(blocks, cx, cz, centerX + dx, 7 + dy, dz, BlockKind.Chest, true, 'south');
   }
-  for (const z of [-6, 6]) for (const x of [centerX - 6, centerX + 6]) {
-    put(blocks, cx, cz, x, 8, z, BlockKind.Wood);
-    put(blocks, cx, cz, x, 9, z, BlockKind.Wood);
+}
+
+function outerWalls(blocks: Voxel[], cx: number, cz: number, centerX: number, team: 'red' | 'blue') {
+  const color = team === 'red' ? BlockKind.ConcreteRed : BlockKind.ConcreteBlue;
+  for (let dx = -12; dx <= 12; dx += 1) for (let dz = -12; dz <= 12; dz += 1) {
+    const edge = Math.abs(dx) === 12 || Math.abs(dz) === 12;
+    const path = Math.abs(dx) <= 1 || Math.abs(dz) <= 1;
+    const pathKind = Math.abs(dx * 13 + dz * 17) % 5 === 0 ? BlockKind.Stone : Math.abs(dx * 13 + dz * 17) % 3 === 0 ? BlockKind.GrayBrick : BlockKind.Dirt;
+    put(blocks, cx, cz, centerX + dx, 7, dz, path ? pathKind : BlockKind.Grass);
+    if (!edge) continue;
+    const gate = dz === 12 && Math.abs(dx) <= 1;
+    for (let y = 8; y <= 17; y += 1) {
+      if (gate && y <= 10) put(blocks, cx, cz, centerX + dx, y, dz, BlockKind.DoorBlack, true, 'north');
+      else put(blocks, cx, cz, centerX + dx, y, dz, y === 12 && (dx + dz) % 4 === 0 ? BlockKind.Glass : BlockKind.GrayBrick);
+    }
+    if ((dx + dz) % 2 === 0) put(blocks, cx, cz, centerX + dx, 18, dz, BlockKind.Stone);
   }
+  for (const towerX of [centerX - 12, centerX + 12]) for (const towerZ of [-12, 12]) {
+    for (let dx = -2; dx <= 2; dx += 1) for (let dz = -2; dz <= 2; dz += 1) {
+      for (let y = 8; y <= 20; y += 1) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) === 2) put(blocks, cx, cz, towerX + dx, y, towerZ + dz, BlockKind.GrayBrick);
+      }
+      put(blocks, cx, cz, towerX + dx, 21, towerZ + dz, BlockKind.Stone);
+      if ((dx + dz) % 2 === 0 && Math.max(Math.abs(dx), Math.abs(dz)) === 2) put(blocks, cx, cz, towerX + dx, 22, towerZ + dz, BlockKind.Stone);
+    }
+    put(blocks, cx, cz, towerX, 23, towerZ, color);
+    put(blocks, cx, cz, towerX, 24, towerZ, color);
+  }
+}
+
+function logis(blocks: Voxel[], cx: number, cz: number, centerX: number) {
+  for (let dx = -5; dx <= 5; dx += 1) for (let dz = -12; dz <= -4; dz += 1) {
+    put(blocks, cx, cz, centerX + dx, 7, dz, BlockKind.PinePlanks);
+    const edge = Math.abs(dx) === 5 || dz === -12 || dz === -4;
+    for (let y = 8; y <= 12; y += 1) {
+      if (!edge) continue;
+      const door = dz === -4 && dx === 0 && y <= 10;
+      const window = y === 10 && (dx === 0 || dz === -12 || dz === -4) && (dx + dz) % 3 === 0;
+      if (door) put(blocks, cx, cz, centerX + dx, y, dz, BlockKind.DoorBrown, true, 'south');
+      else put(blocks, cx, cz, centerX + dx, y, dz, window ? BlockKind.Glass : BlockKind.GrayBrick);
+    }
+  }
+  for (let layer = 0; layer < 5; layer += 1) {
+    for (let dx = -5 + layer; dx <= 5 - layer; dx += 1) for (let dz = -12 + layer; dz <= -4 - layer; dz += 1) {
+      const edge = dx === -5 + layer || dx === 5 - layer || dz === -12 + layer || dz === -4 - layer;
+      put(blocks, cx, cz, centerX + dx, 13 + layer, dz, edge ? BlockKind.StairPine : BlockKind.PinePlanks);
+    }
+  }
+}
+
+function stable(blocks: Voxel[], cx: number, cz: number, centerX: number) {
+  const centerZ = 7;
+  for (const dx of [-3, 2]) for (const dz of [-2, 2]) for (let y = 8; y <= 11; y += 1) put(blocks, cx, cz, centerX - 9 + dx, y, centerZ + dz, BlockKind.Wood);
+  for (let dx = -3; dx <= 2; dx += 1) for (let dz = -2; dz <= 2; dz += 1) put(blocks, cx, cz, centerX - 9 + dx, 12, centerZ + dz, BlockKind.SlabPine);
+  for (const [dx, dz] of [[-2, -1], [-1, -1], [1, 0], [-2, 1], [1, 1], [0, -1], [-1, 1], [1, -1], [0, 1], [-2, 0]] as const) put(blocks, cx, cz, centerX - 9 + dx, 8, centerZ + dz, BlockKind.ConcreteYellow);
+  put(blocks, cx, cz, centerX - 9, 7, centerZ, BlockKind.GrayBrick);
+  put(blocks, cx, cz, centerX - 9, 8, centerZ, BlockKind.CalmWater);
+}
+
+function forge(blocks: Voxel[], cx: number, cz: number, centerX: number) {
+  const centerZ = 7;
+  for (const dx of [-3, 2]) for (const dz of [-2, 2]) for (let y = 8; y <= 11; y += 1) put(blocks, cx, cz, centerX + 9 + dx, y, centerZ + dz, BlockKind.Wood);
+  for (let dx = -3; dx <= 2; dx += 1) for (let dz = -2; dz <= 2; dz += 1) put(blocks, cx, cz, centerX + 9 + dx, 12, centerZ + dz, BlockKind.SlabPine);
+  put(blocks, cx, cz, centerX + 8, 8, centerZ - 1, BlockKind.Furnace);
+  put(blocks, cx, cz, centerX + 10, 8, centerZ - 1, BlockKind.Furnace);
+  put(blocks, cx, cz, centerX + 8, 8, centerZ + 1, BlockKind.IronOre);
+  put(blocks, cx, cz, centerX + 10, 8, centerZ + 1, BlockKind.Stone);
+  put(blocks, cx, cz, centerX + 9, 8, centerZ, BlockKind.Campfire);
+  for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) put(blocks, cx, cz, centerX + 9 + dx, 8, centerZ + dz, BlockKind.Glass);
+  for (const [dx, dz] of [[-2, 1], [2, -1], [2, 1], [-2, -1]] as const) put(blocks, cx, cz, centerX + 9 + dx, 8, centerZ + dz, BlockKind.Wood);
+}
+
+function well(blocks: Voxel[], cx: number, cz: number, centerX: number) {
+  const centerZ = 6;
+  for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) put(blocks, cx, cz, centerX + dx, 6, centerZ + dz, BlockKind.GrayBrick);
+  put(blocks, cx, cz, centerX, 6, centerZ, BlockKind.CalmWater);
+  for (const dx of [-1, 1]) for (const dz of [-1, 1]) for (let y = 7; y <= 8; y += 1) put(blocks, cx, cz, centerX + dx, y, centerZ + dz, BlockKind.Wood);
+  for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) put(blocks, cx, cz, centerX + dx, 9, centerZ + dz, BlockKind.SlabPine);
+  put(blocks, cx, cz, centerX, 8, centerZ, BlockKind.Lantern);
+}
+
+function rampartStairs(blocks: Voxel[], cx: number, cz: number, centerX: number) {
+  for (const side of [-1, 1]) for (let step = 0; step < 10; step += 1) put(blocks, cx, cz, centerX + side * 9, 8 + step, 3 + step, BlockKind.StairStone, true, 'south');
+}
+
+function courtyardDetails(blocks: Voxel[], cx: number, cz: number, centerX: number) {
+  const lamps: Array<[number, number]> = [];
+  for (const x of [-10, 10]) for (const z of [-8, -4, 0, 4, 8]) lamps.push([x, z]);
+  for (const z of [-10, 10]) for (const x of [-8, -4, 4, 8]) lamps.push([x, z]);
+  lamps.push([-2, 4], [2, 4]);
+  for (const [dx, dz] of lamps) {
+    for (let y = 8; y <= 10; y += 1) put(blocks, cx, cz, centerX + dx, y, dz, BlockKind.Wood);
+    put(blocks, cx, cz, centerX + dx, 11, dz, BlockKind.Lantern);
+  }
+  for (let index = 0; index < 15; index += 1) {
+    const x = ((index * 7) % 21) - 10;
+    const z = ((index * 11) % 19) - 9;
+    put(blocks, cx, cz, centerX + x, 8, z, index % 2 === 0 ? BlockKind.Wood : BlockKind.ConcreteYellow);
+  }
+  for (let index = 0; index < 24; index += 1) {
+    const side = index % 4;
+    const x = side === 0 ? -11 : side === 1 ? 11 : ((index * 5) % 19) - 9;
+    const z = side === 2 ? -11 : side === 3 ? 11 : ((index * 7) % 19) - 9;
+    put(blocks, cx, cz, centerX + x, 8 + index % 3, z, BlockKind.Leaves);
+  }
+  for (let index = 0; index < 18; index += 1) {
+    const x = ((index * 9) % 19) - 9;
+    const z = ((index * 5) % 17) - 8;
+    put(blocks, cx, cz, centerX + x, 8, z, index % 3 === 0 ? BlockKind.Corn : index % 3 === 1 ? BlockKind.Wheat : BlockKind.Tomato);
+  }
+}
+
+function fortress(blocks: Voxel[], cx: number, cz: number, centerX: number, team: 'red' | 'blue') {
+  outerWalls(blocks, cx, cz, centerX, team);
+  centralKeep(blocks, cx, cz, centerX, team);
+  logis(blocks, cx, cz, centerX);
+  stable(blocks, cx, cz, centerX);
+  forge(blocks, cx, cz, centerX);
+  well(blocks, cx, cz, centerX);
+  rampartStairs(blocks, cx, cz, centerX);
+  courtyardDetails(blocks, cx, cz, centerX);
 }
 
 export function generatePirateFortressChunk(cx: number, cz: number): GeneratedChunk {
   const blocks: Voxel[] = [];
-  for (let x = cx * CHUNK_SIZE; x < (cx + 1) * CHUNK_SIZE; x += 1) for (let z = cz * CHUNK_SIZE; z < (cz + 1) * CHUNK_SIZE; z += 1) {
-    if (Math.abs(x) > 48 || Math.abs(z) > 48) continue;
-    put(blocks, cx, cz, x, 7, z, Math.abs(x) <= 3 ? BlockKind.ConcreteGray : BlockKind.Grass);
-  }
   fortress(blocks, cx, cz, -16, 'red');
   fortress(blocks, cx, cz, 16, 'blue');
   addPirateLobby(blocks, cx, cz, true);
