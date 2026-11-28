@@ -3,6 +3,7 @@ import type { EmoteKind } from '../game/emotes';
 import { clearInput, requestPlay } from '../game/input';
 import { useGameStore } from '../game/store';
 import emotesButtonUrl from '../../assets/ui/emotes-button.webp';
+import emotesButtonEsUrl from '../../assets/ui/spanish/animaciones.webp';
 import { translate, useLanguageStore } from '../game/language';
 
 const ACTIONS = (): Array<{ kind: EmoteKind; label: string }> => [
@@ -12,7 +13,7 @@ const ACTIONS = (): Array<{ kind: EmoteKind; label: string }> => [
 ];
 
 export function EmotePanel() {
-  const language = useLanguageStore((state) => state.language);
+  useLanguageStore((state) => state.language);
   const mode = useGameStore((state) => state.mode);
   const open = useEmoteStore((state) => state.open);
   const current = useEmoteStore((state) => state.current);
@@ -47,5 +48,5 @@ export function EmotePanel() {
     );
   }
   if (mode !== 'play') return null;
-  return <button className="emote-toggle" onClick={openMenu} aria-label={translate('Animations · Z', 'Emotes · Z', 'Animaciones · Z')}>{language === 'es' ? <span className="localized-button-text">ANIMACIONES · Z</span> : <img src={emotesButtonUrl} alt={translate('Animations · Z', 'Emotes · Z', 'Animaciones · Z')} />}</button>;
+  return <button className="emote-toggle" onClick={openMenu} aria-label={translate('Animations · Z', 'Emotes · Z', 'Animaciones · Z')}><img src={translate(emotesButtonUrl, emotesButtonUrl, emotesButtonEsUrl)} alt={translate('Animations · Z', 'Emotes · Z', 'Animaciones · Z')} /></button>;
 }
