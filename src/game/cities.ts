@@ -6,6 +6,7 @@ import { CITY_CENTER_LIMIT, CITY_LIMIT } from './worldMode';
 import { generateCountrysideChunk } from './countryside';
 import { writeChurch } from './constructionTemplates';
 import { HISTORIC_CAPITALS, historicCapitalAt, writeHistoricLandmark } from './historicCapitals';
+import { writeParisBuilding, writeParisMetro } from './parisArchitecture';
 
 const GROUND = 5;
 const BLOCK_SIZE = 48;
@@ -24,10 +25,10 @@ export function generateCityChunk(cx: number, cz: number, seed: number, modern: 
   const water: Array<{ x: number; z: number }> = [];
   const minX = cx * 16;
   const minZ = cz * 16;
-  const put = (x: number, y: number, z: number, kind: BlockKind, facing?: Voxel['facing'], open?: boolean) => {
+  const put = (x: number, y: number, z: number, kind: BlockKind, facing?: Voxel['facing'], open?: boolean, growth?: number, text?: string) => {
     if (x < minX || x >= minX + 16 || z < minZ || z >= minZ + 16) return;
     if (Math.abs(x) > CITY_LIMIT || Math.abs(z) > CITY_LIMIT) return;
-    blocks.set(voxelKey(x, y, z), { x, y, z, kind, ...(facing ? { facing } : {}), ...(open !== undefined ? { open } : {}) });
+    blocks.set(voxelKey(x, y, z), { x, y, z, kind, ...(facing ? { facing } : {}), ...(open !== undefined ? { open } : {}), ...(growth !== undefined ? { growth } : {}), ...(text !== undefined ? { text } : {}) });
   };
   const addWater = (x: number, z: number) => {
     if (x >= minX && x < minX + 16 && z >= minZ && z < minZ + 16 && Math.abs(x) <= CITY_LIMIT && Math.abs(z) <= CITY_LIMIT) water.push({ x, z });
@@ -170,6 +171,11 @@ export function generateCityChunk(cx: number, cz: number, seed: number, modern: 
       const height = GROUND + floors * 4;
       const wall = modern ? BlockKind.Glass : variation < 0.5 ? capital?.wall ?? BlockKind.BeigeBrick : capital?.secondWall ?? BlockKind.WhiteBrick;
       const accent = modern ? BlockKind.Glass : capital?.window ?? BlockKind.Glass;
+      if (!modern && capital?.id === 'paris') {
+        writeParisBuilding(put, centerX, GROUND, centerZ, half);
+        if (bx === 0 && bz === 0) writeParisMetro(put, (x, y, z) => blocks.delete(voxelKey(x, y, z)), centerX, GROUND, centerZ + half + 3);
+        continue;
+      }
       for (let x = centerX - half; x <= centerX + half; x++) {
         for (let z = centerZ - half; z <= centerZ + half; z++) {
           const edgeX = Math.abs(x - centerX) === half;
