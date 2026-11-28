@@ -5,6 +5,7 @@ import { clearInput, requestPlay } from '../game/input';
 import { useMultiplayerStore } from '../game/multiplayerStore';
 import { useGameStore } from '../game/store';
 import { MatchResultActions } from './MatchResultActions';
+import { MultiplayerWaitNotice } from './MultiplayerWaitNotice';
 import { translate } from '../game/language';
 
 export function BattleHud() {
@@ -12,6 +13,7 @@ export function BattleHud() {
   const mode = useGameStore((state) => state.mode);
   const enabled = useMultiplayerStore((state) => state.enabled);
   const status = useMultiplayerStore((state) => state.status);
+  const players = useMultiplayerStore((state) => state.players);
   const team = useBattleStore((state) => state.team);
   const ready = useBattleStore((state) => state.ready);
   const teams = useBattleStore((state) => state.teams);
@@ -65,7 +67,7 @@ export function BattleHud() {
           </ol>
         )}
       </div>
-      {!team && (
+      {!team && (players.length < 2 ? <MultiplayerWaitNotice active={!team && players.length < 2} /> : (
         <div className="battle-team-picker">
           {ready ? (
             <>
@@ -78,7 +80,7 @@ export function BattleHud() {
             </>
           ) : <strong role="status">{translate('Préparation de l’arène…', 'Preparing arena…')}</strong>}
         </div>
-      )}
+      ))}
       <div className="battle-events" aria-live="polite">
         {events.map((event) => <p key={event.id}><strong>{event.killerName}</strong>{translate(' a éliminé ', ' eliminated ')}<strong>{event.victimName}</strong></p>)}
       </div>

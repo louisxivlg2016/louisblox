@@ -25,6 +25,7 @@ export function pirateTeamLobbySystem(world: World) {
       player.set(PlayerState, { flying: false, grounded: false });
     }
   }
+  if (multiplayer.players.length < 2) return;
   for (const platform of PIRATE_LOBBY_PLATFORMS) {
     if (game.worldTemplate === 'fortress' && platform.team !== 'red' && platform.team !== 'blue') continue;
     if (position.y < 8 || Math.abs(position.x - platform.x) > 1.5 || Math.abs(position.z - platform.z) > 1.5) continue;

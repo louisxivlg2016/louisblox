@@ -8,6 +8,7 @@ import { releasePointerForOverlay, requestPlay } from '../game/input';
 import { useMultiplayerStore } from '../game/multiplayerStore';
 import { useGameStore } from '../game/store';
 import { MatchResultActions } from './MatchResultActions';
+import { MultiplayerWaitNotice } from './MultiplayerWaitNotice';
 import { translate, useLanguageStore } from '../game/language';
 import pirateShopButtonUrl from '../../assets/menu/pirate-shop-button.webp';
 import defeatEnUrl from '../../assets/menu/english/defeat.jpeg';
@@ -21,6 +22,7 @@ export function PiratesHud() {
   const worldTemplate = useGameStore((state) => state.worldTemplate);
   const enabled = useMultiplayerStore((state) => state.enabled);
   const status = useMultiplayerStore((state) => state.status);
+  const players = useMultiplayerStore((state) => state.players);
   const team = useBattleStore((state) => state.team);
   const ready = useBattleStore((state) => state.ready);
   const localPlayerId = useBattleStore((state) => state.localPlayerId);
@@ -63,16 +65,14 @@ export function PiratesHud() {
       <div className="battle-scoreboard pirate-scoreboard" aria-label={translate('Objectifs des bateaux', 'Ship objectives')}>
         {activeTeams.map((activeTeam) => <span key={activeTeam} style={{ color: battleTeamColor(activeTeam) }}>{teamNames[activeTeam]} · {objectives[activeTeam]}</span>)}<strong>{translate('TRÉSORS', 'TREASURES')}</strong><span className="pirate-coins">{translate('Or', 'Gold')} · {money}</span>{worldTemplate === 'fortress' && <span className="pirate-lives">{translate('Vies', 'Lives')} · {lives}/10</span>}
       </div>
-      {!team && (
+      {!team && (!ready ? (
+        <div className="battle-team-picker pirate-picker pirate-platform-hint" role="status"><strong>{translate('Préparation des navires…', 'Preparing ships…')}</strong></div>
+      ) : players.length < 2 ? <MultiplayerWaitNotice active={!team && players.length < 2} /> : (
         <div className="battle-team-picker pirate-picker pirate-platform-hint" role="status">
-          {!ready ? <strong>{translate('Préparation des navires…', 'Preparing ships…')}</strong> : (
-            <>
-              <strong>{translate('Choisis ton équipe dans la salle', 'Choose your team in the lobby')}</strong>
-              <span>{worldTemplate === 'fortress' ? translate('Marche sur la plateforme rouge ou bleue.', 'Walk onto the red or blue platform.') : translate('Marche sur une plateforme rouge, bleue, verte ou jaune.', 'Walk onto a red, blue, green, or yellow platform.')}</span>
-            </>
-          )}
+          <strong>{translate('Choisis ton équipe dans la salle', 'Choose your team in the lobby')}</strong>
+          <span>{worldTemplate === 'fortress' ? translate('Marche sur la plateforme rouge ou bleue.', 'Walk onto the red or blue platform.') : translate('Marche sur une plateforme rouge, bleue, verte ou jaune.', 'Walk onto a red, blue, green, or yellow platform.')}</span>
         </div>
-      )}
+      ))}
       {team && !winner && <button className="pirate-shop-toggle" aria-label={translate('Boutique pirate', 'Pirate shop')} onClick={() => { releasePointerForOverlay(); useGameStore.getState().setMode('pause'); setShopOpen(true); }}>{language === 'es' ? <span className="localized-button-text">TIENDA PIRATA</span> : <img src={pirateShopButtonUrl} alt="" />}</button>}
       {shopOpen && (
         <div className="pirate-shop-panel">

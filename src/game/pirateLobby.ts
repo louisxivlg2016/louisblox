@@ -24,7 +24,7 @@ export function addPirateLobby(blocks: Voxel[], cx: number, cz: number, fortress
     merged.set(voxelKey(x, y, z), { x, y, z, kind, protected: true });
   };
   for (let x = -12; x <= 12; x += 1) for (let z = 26; z <= 46; z += 1) {
-    put(x, 7, z, BlockKind.GrayBrick);
+    put(x, 7, z, BlockKind.ConcreteWhite);
     if (x === -12 || x === 12 || z === 26 || z === 46) for (let y = 8; y <= 10; y += 1) put(x, y, z, BlockKind.GrayBrick);
   }
   for (const platform of PIRATE_LOBBY_PLATFORMS) {

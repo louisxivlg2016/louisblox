@@ -5,6 +5,7 @@ import { clearInput, releasePointerForOverlay, requestPlay } from '../game/input
 import { useMultiplayerStore } from '../game/multiplayerStore';
 import { useGameStore } from '../game/store';
 import { MatchResultActions } from './MatchResultActions';
+import { MultiplayerWaitNotice } from './MultiplayerWaitNotice';
 import { translate } from '../game/language';
 
 export function FootballHud() {
@@ -12,6 +13,7 @@ export function FootballHud() {
   const mode = useGameStore((state) => state.mode);
   const enabled = useMultiplayerStore((state) => state.enabled);
   const status = useMultiplayerStore((state) => state.status);
+  const players = useMultiplayerStore((state) => state.players);
   const team = useBattleStore((state) => state.team);
   const ready = useBattleStore((state) => state.ready);
   const phase = useFootballStore((state) => state.phase);
@@ -49,13 +51,13 @@ export function FootballHud() {
         <strong>{winner ? translate('MATCH TERMINÉ', 'FULL TIME') : overtime ? translate('BUT EN OR', 'GOLDEN GOAL') : `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`}</strong>
         <span className="battle-blue">{translate('Bleu', 'Blue')} · {score.blue}</span>
       </div>
-      {!team && <div className="battle-team-picker football-picker">
+      {!team && (players.length < 2 ? <MultiplayerWaitNotice active={!team && players.length < 2} /> : <div className="battle-team-picker football-picker">
         {!ready ? <strong>{translate('Préparation du stade…', 'Preparing stadium…')}</strong> : <>
           <strong>{translate('Choisis ton équipe de football', 'Choose your football team')}</strong><span>{translate('5 minutes · rouge contre bleu', '5 minutes · red versus blue')}</span>
           <div><button className="battle-red" onClick={() => selectTeam('red')}>{translate('Rouge', 'Red')}</button><button className="battle-blue" onClick={() => selectTeam('blue')}>{translate('Bleu', 'Blue')}</button></div>
           <button className="battle-solo" onClick={() => selectTeam('auto')}>{translate('Équipe automatique', 'Automatic team')}</button>
         </>}
-      </div>}
+      </div>)}
       {team && mode === 'play' && <div className="football-notice" role="status">
         <strong>{notice}</strong>
         {phase === 'countdown' && <span>Kickoff in {Math.max(0, Math.ceil((phaseUntil - Date.now()) / 1000))}</span>}
