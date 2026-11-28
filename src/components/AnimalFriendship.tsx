@@ -71,11 +71,11 @@ export function AnimalFriendship({ entity }: { entity: Entity }) {
     if (!particles.current) return;
     particles.current.visible = time > 0;
     if (time <= 0) return;
-    const progress = 2.4 - time;
+    const progress = Math.max(0, 3 - time);
     hearts.current.forEach((heart, index) => {
       if (!heart) return;
-      heart.position.set((index - 1) * 0.7 + Math.sin(progress * 4 + index) * 0.15, 3 + progress * 0.9 + index * 0.12, 0);
-      heart.scale.setScalar(0.48 + Math.sin(progress * 7 + index) * 0.08);
+      heart.position.set((index - 1) * 0.7 + Math.sin(progress * 4 + index) * 0.15, 2.6 + progress * 0.35 + index * 0.12, 0);
+      heart.scale.setScalar(0.56 + Math.sin(progress * 7 + index) * 0.08);
     });
   });
 

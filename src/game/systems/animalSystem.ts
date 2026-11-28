@@ -354,6 +354,8 @@ export function animalSystem(world: World, dt: number) {
   const claimedDefenseTargets = new Set<Entity>();
 
   world.query(Animal, AnimalHealth, AnimalHit, AnimalPosition, AnimalMotion, AnimalMesh).updateEach(([animal, animalHealth, hit, position, motion, mesh], entity) => {
+    const love = entity.get(AnimalLove);
+    if (love) entity.set(AnimalLove, { time: Math.max(0, love.time - dt) });
     keepZombieOnNaturalGround(world, animal.kind, position, motion);
     const tamed = isTamedAnimal(entity);
     const ownTamed = isOwnTamedAnimal(entity);
@@ -447,8 +449,6 @@ export function animalSystem(world: World, dt: number) {
     hit.time = Math.max(0, hit.time - stepDt);
     hit.panic = Math.max(0, hit.panic - stepDt);
     hit.attackIn = Math.max(0, hit.attackIn - stepDt);
-    const love = entity.get(AnimalLove);
-    if (love) love.time = Math.max(0, love.time - stepDt);
     const foodTarget = foundFoodFor(world, entity);
     if (foodTarget && !fire) {
       const distance = position.distanceTo(foodTarget.position);

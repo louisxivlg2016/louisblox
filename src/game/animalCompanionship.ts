@@ -25,8 +25,8 @@ export function petAnimal(world: World, entity: Entity) {
   if (entity.has(AnimalCompanionship)) entity.set(AnimalCompanionship, companionship);
   else entity.add(AnimalCompanionship(companionship));
   entity.set(AnimalMotion, { yaw: Math.atan2(player.x - position.x, player.z - position.z), turnIn: Math.max(animal.turnIn, 1), hunting: false, speed: 0 });
-  if (entity.has(AnimalLove)) entity.set(AnimalLove, { time: 2 });
-  else entity.add(AnimalLove({ time: 2 }));
+  if (entity.has(AnimalLove)) entity.set(AnimalLove, { time: 3 });
+  else entity.add(AnimalLove({ time: 3 }));
   const phrases = [
     ['Merci, c’est gentil !', 'Thank you, that is kind!'],
     ['J’aime beaucoup tes caresses.', 'I really like your pets.'],
