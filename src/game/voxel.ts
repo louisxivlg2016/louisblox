@@ -238,7 +238,7 @@ export function raycastVoxel(
 
   for (let steps = 0; steps < 128 && distance <= maxDistance; steps += 1) {
     const direct = blocks.get(voxelKey(x, y, z));
-    const block = direct ?? [y - 1, y + 1].map((height) => blocks.get(voxelKey(x, height, z))).find((candidate) => candidate && isDoor(candidate.kind));
+    const block = direct ?? [y - 2, y - 1, y + 1, y + 2].map((height) => blocks.get(voxelKey(x, height, z))).find((candidate) => candidate && isDoor(candidate.kind));
     if (block !== undefined && (includeWater || !isWaterBlock(block.kind)) && (!block.open || isDoor(block.kind) || isTrapdoor(block.kind))) {
       const exit = Math.min(maxX, maxY, maxZ, maxDistance);
       if (isDoor(block.kind)) {
