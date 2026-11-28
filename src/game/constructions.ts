@@ -5,7 +5,7 @@ import { translate } from './language';
 import { useGameStore } from './store';
 import { allowsConstruction } from './worldMode';
 
-export type ConstructionKind = 'church' | 'farm' | 'paris' | 'skyscraper' | 'villa';
+export type ConstructionKind = 'church' | 'farm' | 'paris' | 'skyscraper' | 'villa' | 'fortress';
 
 export const useConstructionStore = create<{ open: boolean; setOpen: (open: boolean) => void }>((set) => ({ open: false, setOpen: (open) => set({ open }) }));
 
@@ -15,6 +15,7 @@ export const CONSTRUCTION_INFO = () => ({
   paris: { name: translate('Immeuble parisien', 'Parisian building'), description: translate('Cinq étages haussmanniens, balcons, boutiques et toit mansardé.', 'Five Haussmann floors, balconies, shops, and mansard roof.'), cost: 350 },
   skyscraper: { name: translate('Gratte-ciel', 'Skyscraper'), description: translate('Douze étages de verre, balcons, trois retraits et antenne.', 'Twelve glass floors, balconies, three setbacks, and antenna.'), cost: 650 },
   villa: { name: translate('Villa avec piscine', 'Villa with pool'), description: translate('Trois étages, terrasse, toit rouge, piscine et palmiers.', 'Three floors, terrace, red roof, pool, and palm trees.'), cost: 350 },
+  fortress: { name: translate('Forteresse médiévale', 'Medieval fortress'), description: translate('Enceinte de 35 blocs, donjon de 32 couches, châtelet, tour ronde et cour complète.', '35-block walls, 32-layer keep, gatehouse, round tower, and full courtyard.'), cost: 750 },
 });
 
 export function purchaseConstruction(world: World, kind: ConstructionKind) {

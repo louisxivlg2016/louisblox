@@ -317,6 +317,30 @@ function fortress(blocks: Voxel[], cx: number, cz: number, centerX: number, team
   courtyardDetails(blocks, cx, cz, centerX);
 }
 
+export function pirateFortressBlocks(centerX: number, centerZ: number, team: 'red' | 'blue'): Voxel[] {
+  const blocks = new Map<string, Voxel>();
+  const minCx = Math.floor((centerX - 23) / CHUNK_SIZE);
+  const maxCx = Math.floor((centerX + 23) / CHUNK_SIZE);
+  const minCz = Math.floor((centerZ - 23) / CHUNK_SIZE);
+  const maxCz = Math.floor((centerZ + 23) / CHUNK_SIZE);
+  for (let cx = minCx; cx <= maxCx; cx += 1) for (let cz = minCz; cz <= maxCz; cz += 1) {
+    const generated: Voxel[] = [];
+    hill(generated, cx, cz, centerX);
+    outerWalls(generated, cx, cz, centerX, team);
+    gatehouse(generated, cx, cz, centerX, team);
+    roundTower(generated, cx, cz, centerX + 14, team);
+    centralKeep(generated, cx, cz, centerX, team);
+    logis(generated, cx, cz, centerX);
+    stable(generated, cx, cz, centerX);
+    forge(generated, cx, cz, centerX);
+    well(generated, cx, cz, centerX);
+    rampartStairs(generated, cx, cz, centerX);
+    courtyardDetails(generated, cx, cz, centerX);
+    for (const block of generated) blocks.set(voxelKey(block.x, block.y, block.z), block);
+  }
+  return [...blocks.values()];
+}
+
 export function generatePirateFortressChunk(cx: number, cz: number): GeneratedChunk {
   const blocks: Voxel[] = [];
   fortress(blocks, cx, cz, -16, 'red');

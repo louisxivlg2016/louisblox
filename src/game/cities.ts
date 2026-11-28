@@ -7,6 +7,7 @@ import { generateCountrysideChunk } from './countryside';
 import { writeChurch } from './constructionTemplates';
 import { HISTORIC_CAPITALS, historicCapitalAt, writeHistoricLandmark } from './historicCapitals';
 import { writeParisBuilding, writeParisMetro } from './parisArchitecture';
+import { writeModernTower } from './modernTower';
 
 const GROUND = 5;
 const BLOCK_SIZE = 48;
@@ -171,6 +172,10 @@ export function generateCityChunk(cx: number, cz: number, seed: number, modern: 
       const height = GROUND + floors * 4;
       const wall = modern ? BlockKind.Glass : variation < 0.5 ? capital?.wall ?? BlockKind.BeigeBrick : capital?.secondWall ?? BlockKind.WhiteBrick;
       const accent = modern ? BlockKind.Glass : capital?.window ?? BlockKind.Glass;
+      if (modern) {
+        writeModernTower(put, centerX, GROUND, centerZ);
+        continue;
+      }
       if (!modern && capital?.id === 'paris') {
         writeParisBuilding(put, centerX, GROUND, centerZ, half);
         if (bx === 0 && bz === 0) writeParisMetro(put, (x, y, z) => blocks.delete(voxelKey(x, y, z)), centerX, GROUND, centerZ + half + 3);
