@@ -1,7 +1,7 @@
 import { memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useQuery, useTrait, useWorld } from 'koota/react';
 import type { Entity } from 'koota';
-import { InstancedMesh, Matrix4 } from 'three';
+import { InstancedMesh, Matrix4, Vector3 } from 'three';
 import { getBlockIndex } from '../game/chunks';
 import { buildChunkGeometry, createChunkLookup } from '../game/chunkGeometry';
 import { blockGeometry, blockMaterials } from '../game/textures';
@@ -9,20 +9,21 @@ import { Chunk, ChunkData } from '../game/traits';
 import { SpecialBlocks } from './SpecialBlocks';
 import { FoodBlocks } from './FoodBlocks';
 import { DoorInstances } from './DoorInstances';
-import { StairModel } from './StairModel';
 import { SlabModel } from './SlabModel';
+import { DecorationCulling } from './DecorationCulling';
 import { CropInstances } from './CropInstances';
 import { HunyuanCropInstances } from './HunyuanCropInstances';
 import { UtilityBlocks } from './UtilityBlocks';
 import { SignBlocks } from './SignBlocks';
 import { PaintingBlocks } from './PaintingBlocks';
-import { isCarpet, isCrop, isDoor, isGlass, isGrassPlate, isPainting, isSapling, isSign, isSlab, isStair, isTrapdoor, isUpsideDownStair, isUtilityBlock } from '../game/extraBlocks';
+import { facingYaw, isCarpet, isCrop, isDoor, isGlass, isGrassPlate, isPainting, isSapling, isSign, isSlab, isStair, isTrapdoor, isUpsideDownStair, isUtilityBlock, stairSource } from '../game/extraBlocks';
 import { isPirateObjective } from '../game/pirates';
 import { AppleInstances } from './AppleInstances';
 import { BlockKind, isWaterBlock } from '../game/voxel';
 import type { Voxel } from '../game/voxel';
 
 const matrix = new Matrix4();
+const instanceScale = new Vector3();
 const neighborOffsets = [
   [1, 0, 0],
   [-1, 0, 0],
@@ -100,6 +101,48 @@ function VineInstances({ blocks }: { blocks: Voxel[] }) {
       <instancedMesh ref={crossed} args={[blockGeometry, blockMaterials[BlockKind.JungleVine], blocks.length]} />
     </>
   );
+}
+
+function StairInstanceGroup({ kind, blocks }: { kind: BlockKind; blocks: Voxel[] }) {
+  const lower = useRef<InstancedMesh>(null);
+  const upper = useRef<InstancedMesh>(null);
+  useLayoutEffect(() => {
+    blocks.forEach((block, index) => {
+      const upsideDown = isUpsideDownStair(block);
+      const yaw = facingYaw(block.facing);
+      matrix.makeRotationY(yaw);
+      matrix.scale(instanceScale.set(1, 0.5, 1));
+      matrix.setPosition(block.x, block.y + (upsideDown ? 0.25 : -0.25), block.z);
+      lower.current!.setMatrixAt(index, matrix);
+      matrix.makeRotationY(yaw);
+      matrix.scale(instanceScale.set(1, 0.5, 0.5));
+      matrix.setPosition(block.x - Math.sin(yaw) * 0.25, block.y + (upsideDown ? -0.25 : 0.25), block.z - Math.cos(yaw) * 0.25);
+      upper.current!.setMatrixAt(index, matrix);
+    });
+    for (const ref of [lower, upper]) {
+      if (!ref.current) continue;
+      ref.current.instanceMatrix.needsUpdate = true;
+      ref.current.computeBoundingSphere();
+    }
+  }, [blocks]);
+  const source = (stairSource(kind) ?? BlockKind.OakPlanks) as BlockKind;
+  return <group name="stair-instances">
+    <instancedMesh ref={lower} args={[blockGeometry, blockMaterials[source], blocks.length]} />
+    <instancedMesh ref={upper} args={[blockGeometry, blockMaterials[source], blocks.length]} />
+  </group>;
+}
+
+function StairInstances({ blocks }: { blocks: Voxel[] }) {
+  const groups = useMemo(() => {
+    const result = new Map<BlockKind, Voxel[]>();
+    for (const block of blocks) {
+      const group = result.get(block.kind) ?? [];
+      group.push(block);
+      result.set(block.kind, group);
+    }
+    return [...result];
+  }, [blocks]);
+  return groups.map(([kind, values]) => <StairInstanceGroup key={kind} kind={kind} blocks={values} />);
 }
 
 const ChunkView = memo(function ChunkView({ entity }: { entity: Entity }) {
@@ -206,11 +249,13 @@ const ChunkView = memo(function ChunkView({ entity }: { entity: Entity }) {
       <SignBlocks blocks={signBlocks} blockIndex={blockIndex} />
       <PaintingBlocks blocks={paintingBlocks} blockIndex={blockIndex} />
       <SpecialBlocks kind={BlockKind.Candle} blocks={candleBlocks} />
-      <DoorInstances blocks={doorBlocks} blockIndex={blockIndex} />
-      {stairBlocks.map((block) => <StairModel key={`${block.x},${block.y},${block.z}`} kind={block.kind} facing={block.facing} upsideDown={isUpsideDownStair(block)} position={[block.x, block.y, block.z]} />)}
-      {slabBlocks.map((block) => <SlabModel key={`${block.x},${block.y},${block.z}`} kind={block.kind} facing={block.facing} growth={block.growth} position={[block.x, block.y, block.z]} />)}
-      {carpetBlocks.map((block) => <mesh key={`${block.x},${block.y},${block.z}`} name="carpet" args={[blockGeometry, blockMaterials[block.kind]]} position={[block.x, block.y - 0.47, block.z]} scale={[1, 0.06, 1]} />)}
-      {grassPlateBlocks.map((block) => <mesh key={`${block.x},${block.y},${block.z}`} name="grass-plate" args={[blockGeometry, blockMaterials[block.kind]]} position={[block.x, block.y - 0.46, block.z]} scale={[1, 0.08, 1]} />)}
+      <DecorationCulling distance={60}>
+        <DoorInstances blocks={doorBlocks} blockIndex={blockIndex} />
+        {slabBlocks.map((block) => <SlabModel key={`${block.x},${block.y},${block.z}`} kind={block.kind} facing={block.facing} growth={block.growth} position={[block.x, block.y, block.z]} />)}
+        {carpetBlocks.map((block) => <mesh key={`${block.x},${block.y},${block.z}`} name="carpet" args={[blockGeometry, blockMaterials[block.kind]]} position={[block.x, block.y - 0.47, block.z]} scale={[1, 0.06, 1]} />)}
+        {grassPlateBlocks.map((block) => <mesh key={`${block.x},${block.y},${block.z}`} name="grass-plate" args={[blockGeometry, blockMaterials[block.kind]]} position={[block.x, block.y - 0.46, block.z]} scale={[1, 0.08, 1]} />)}
+      </DecorationCulling>
+      <StairInstances blocks={stairBlocks} />
     </group>
   );
 });
