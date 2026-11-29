@@ -217,26 +217,27 @@ export function writeRuinedChurch(put: ConstructionWriter, centerX: number, grou
   for (const block of blocks.values()) {
     const { x, y, z, kind } = block;
     const hole = ((x - 6) / 3) ** 2 + ((z + 2) / 3) ** 2 < 1 && y >= 3;
-    const brokenSpire = x >= 4 && z >= 5 && y >= 29 + Math.floor(ruinDamage(x, 0, z) * 3);
-    const brokenGlass = ([BlockKind.Glass, BlockKind.GlassBlue, BlockKind.GlassRed, BlockKind.GlassYellow, BlockKind.GlassLightBlue] as BlockKind[]).includes(kind) && ruinDamage(x, y, z) > 0.62;
-    const chippedWall = y > 5 && ([BlockKind.ConcreteRed, BlockKind.BeigeBrick, BlockKind.ConcreteBlack, BlockKind.WhiteBrick] as BlockKind[]).includes(kind) && ruinDamage(x, y, z) > 0.965;
-    const brokenBench = kind === BlockKind.OakPlanks && y === 2 && ruinDamage(x, y, z) > 0.7;
-    if (hole || brokenSpire || brokenGlass || chippedWall || brokenBench || kind === BlockKind.DoorBrown) continue;
+    const brokenGlass = ([BlockKind.Glass, BlockKind.GlassBlue, BlockKind.GlassRed, BlockKind.GlassYellow, BlockKind.GlassLightBlue] as BlockKind[]).includes(kind);
+    const missingRoof = kind === BlockKind.ConcreteBlack;
+    const collapsedUpperWalls = y >= 12 && ruinDamage(x, y, z) < 0.94;
+    const crumblingWalls = y > 4 && ([BlockKind.ConcreteRed, BlockKind.BeigeBrick, BlockKind.WhiteBrick] as BlockKind[]).includes(kind) && ruinDamage(x, y, z) < 0.58;
+    const brokenBench = kind === BlockKind.OakPlanks && y === 2 && ruinDamage(x, y, z) > 0.45;
+    if (hole || brokenGlass || missingRoof || collapsedUpperWalls || crumblingWalls || brokenBench || kind === BlockKind.DoorBrown) continue;
     put(centerX + x, y + ground, centerZ + z, kind, block);
   }
   for (let x = -5; x <= 5; x += 1) for (let z = -17; z <= 7; z += 1) {
-    if (ruinDamage(x, 2, z) > 0.6) put(centerX + x, ground + 2, centerZ + z, BlockKind.Grass, { growth: 0 });
+    if (ruinDamage(x, 2, z) > 0.35) put(centerX + x, ground + 2, centerZ + z, BlockKind.Grass, { growth: 0 });
   }
   for (let z = -17; z <= 7; z += 1) for (let y = ground + 2; y <= ground + 7; y += 1) {
-    if (ruinDamage(-7, y, z) > 0.77) put(centerX - 7, y, centerZ + z, BlockKind.JungleVine);
-    if (ruinDamage(9, y, z) > 0.82) put(centerX + 9, y, centerZ + z, BlockKind.JungleVine);
+    if (ruinDamage(-7, y, z) > 0.55) put(centerX - 7, y, centerZ + z, BlockKind.JungleVine);
+    if (ruinDamage(9, y, z) > 0.6) put(centerX + 9, y, centerZ + z, BlockKind.JungleVine);
   }
   for (let x = 3; x <= 9; x += 1) for (let z = -5; z <= 2; z += 1) {
     const damage = ruinDamage(x, ground + 2, z);
-    if (damage > 0.56) put(centerX + x, ground + 2, centerZ + z, damage > 0.84 ? BlockKind.ConcreteBlack : damage > 0.7 ? BlockKind.ConcreteRed : BlockKind.GrayBrick);
+    if (damage > 0.35) put(centerX + x, ground + 2, centerZ + z, damage > 0.84 ? BlockKind.ConcreteBlack : damage > 0.7 ? BlockKind.ConcreteRed : BlockKind.GrayBrick);
   }
   for (let x = 6; x <= 11; x += 1) for (let z = 10; z <= 13; z += 1) {
-    if (ruinDamage(x, ground + 2, z) > 0.58) put(centerX + x, ground + 2, centerZ + z, ruinDamage(x, 4, z) > 0.5 ? BlockKind.ConcreteRed : BlockKind.ConcreteBlack);
+    if (ruinDamage(x, ground + 2, z) > 0.4) put(centerX + x, ground + 2, centerZ + z, ruinDamage(x, 4, z) > 0.5 ? BlockKind.ConcreteRed : BlockKind.ConcreteBlack);
   }
 }
 
