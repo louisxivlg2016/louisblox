@@ -4,7 +4,7 @@ import { PixelPart } from './ItemModel';
 import { PARIS_STREET_SIGN_TEXT } from '../game/extraBlocks';
 import { cleanSignTextSize, DEFAULT_SIGN_TEXT_SIZE } from '../game/voxel';
 
-function parisSignTexture(text: string, textSize: number) {
+function createParisSignTexture(text: string, textSize: number) {
   const scale = cleanSignTextSize(textSize) / DEFAULT_SIGN_TEXT_SIZE;
   const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
   const district = (lines.length > 1 ? lines[0] : '4th arrondissement').toLocaleUpperCase('en-US');
@@ -43,9 +43,30 @@ function parisSignTexture(text: string, textSize: number) {
   return texture;
 }
 
+const parisSignTextures = new Map<string, { texture: CanvasTexture; references: number }>();
+
+function useParisSignTexture(text: string, textSize: number) {
+  const size = cleanSignTextSize(textSize);
+  const key = `${size}:${text}`;
+  const cached = useMemo(() => {
+    const value = parisSignTextures.get(key) ?? { texture: createParisSignTexture(text, size), references: 0 };
+    value.references += 1;
+    parisSignTextures.set(key, value);
+    return value;
+  }, [key]);
+  useEffect(() => () => {
+    const current = parisSignTextures.get(key);
+    if (!current) return;
+    current.references -= 1;
+    if (current.references > 0) return;
+    current.texture.dispose();
+    parisSignTextures.delete(key);
+  }, [key]);
+  return cached.texture;
+}
+
 export function ParisStreetSignModel({ text = PARIS_STREET_SIGN_TEXT, textSize = DEFAULT_SIGN_TEXT_SIZE, held = false }: { text?: string; textSize?: number; held?: boolean }) {
-  const texture = useMemo(() => parisSignTexture(text, textSize), [text, textSize]);
-  useEffect(() => () => texture.dispose(), [texture]);
+  const texture = useParisSignTexture(text, textSize);
   return (
     <group name="paris-street-sign" scale={held ? 0.65 : 1}>
       <PixelPart position={[0, 0.5, 0]} size={[1, 0.7, 0.06]} color="#183e32" />

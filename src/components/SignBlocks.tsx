@@ -8,7 +8,7 @@ import { PixelPart } from './ItemModel';
 import { ParisStreetSignModel } from './ParisStreetSign';
 import { DecorationCulling } from './DecorationCulling';
 
-function signTexture(text: string, textSize: number) {
+function createSignTexture(text: string, textSize: number) {
   const size = cleanSignTextSize(textSize);
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -42,9 +42,30 @@ function signTexture(text: string, textSize: number) {
   return texture;
 }
 
+const signTextures = new Map<string, { texture: CanvasTexture; references: number }>();
+
+function useSignTexture(text: string, textSize: number) {
+  const size = cleanSignTextSize(textSize);
+  const key = `${size}:${text}`;
+  const cached = useMemo(() => {
+    const value = signTextures.get(key) ?? { texture: createSignTexture(text, size), references: 0 };
+    value.references += 1;
+    signTextures.set(key, value);
+    return value;
+  }, [key]);
+  useEffect(() => () => {
+    const current = signTextures.get(key);
+    if (!current) return;
+    current.references -= 1;
+    if (current.references > 0) return;
+    current.texture.dispose();
+    signTextures.delete(key);
+  }, [key]);
+  return cached.texture;
+}
+
 export function SignModel({ text = '', textSize = DEFAULT_SIGN_TEXT_SIZE, wallMounted = false }: { text?: string; textSize?: number; wallMounted?: boolean }) {
-  const texture = useMemo(() => signTexture(text, textSize), [text, textSize]);
-  useEffect(() => () => texture.dispose(), [texture]);
+  const texture = useSignTexture(text, textSize);
   return (
     <group>
       {!wallMounted && <PixelPart position={[0, -0.17, 0]} size={[0.13, 0.66, 0.13]} color="#765035" />}
@@ -58,7 +79,7 @@ export function SignModel({ text = '', textSize = DEFAULT_SIGN_TEXT_SIZE, wallMo
 }
 
 export function SignBlocks({ blocks, blockIndex }: { blocks: Voxel[]; blockIndex: ReadonlyMap<string, Voxel> }) {
-  return <DecorationCulling distance={55}>{blocks.map((block) => {
+  return <DecorationCulling distance={45}>{blocks.map((block) => {
     const mount = wallMount(blockIndex, block, facingYaw(block.facing));
     const scale = 0.6 * cleanSignTextSize(block.textSize) / DEFAULT_SIGN_TEXT_SIZE;
     return <group key={`${block.x},${block.y},${block.z}`} position={[block.x - Math.sin(mount.rotation) * mount.offset, block.y - 0.5, block.z - Math.cos(mount.rotation) * mount.offset]} rotation={[0, mount.rotation, 0]} scale={scale} userData={{ wallMounted: mount.mounted }}>{block.kind === BlockKind.ParisStreetSign ? <ParisStreetSignModel text={block.text} textSize={block.textSize} /> : <SignModel text={block.text ?? ''} textSize={block.textSize} wallMounted={mount.mounted} />}</group>;

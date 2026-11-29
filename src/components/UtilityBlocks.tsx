@@ -4,7 +4,7 @@ import { BlockKind, voxelKey } from '../game/voxel';
 import type { Voxel } from '../game/voxel';
 import { PixelPart } from './ItemModel';
 import { NormalStreetLampModel, ParisStreetLampModel } from './StreetLights';
-import { EXTRA_BLOCK_META, facingYaw, isBed, isRail, isTrafficSign } from '../game/extraBlocks';
+import { EXTRA_BLOCK_META, facingYaw, isBed, isCeilingLight, isRail, isTrafficSign } from '../game/extraBlocks';
 import { TrafficSignModel } from './TrafficSigns';
 import { DecorationCulling } from './DecorationCulling';
 import { wallMount } from '../game/wallMount';
@@ -150,7 +150,8 @@ export function UtilityBlockModel({ kind, withLight = true, held = false, wallMo
 }
 
 export function UtilityBlocks({ blocks, blockIndex }: { blocks: Voxel[]; blockIndex: ReadonlyMap<string, Voxel> }) {
-  return <DecorationCulling distance={60}>{blocks.map((block) => {
+  let lightCount = 0;
+  return <DecorationCulling distance={45}>{blocks.map((block) => {
     const rail = isRail(block.kind);
     const oriented = block.kind === BlockKind.Ladder || block.kind === BlockKind.Radio || block.kind === BlockKind.TrafficLight || isTrafficSign(block.kind) || isBed(block.kind) || rail;
     const rotation = rail
@@ -159,6 +160,8 @@ export function UtilityBlocks({ blocks, blockIndex }: { blocks: Voxel[]; blockIn
       : oriented ? facingYaw(block.facing) : 0;
     const mount = isTrafficSign(block.kind) ? wallMount(blockIndex, block, rotation) : { rotation, offset: 0, mounted: false };
     const floor = block.kind === BlockKind.Lantern && blockIndex.has(voxelKey(block.x, block.y - 1, block.z));
-    return <group key={`${block.x},${block.y},${block.z}`} position={[block.x - Math.sin(mount.rotation) * mount.offset, block.y - 0.5, block.z - Math.cos(mount.rotation) * mount.offset]} rotation={[0, mount.rotation, 0]} scale={isTrafficSign(block.kind) ? 0.6 : 1} userData={{ wallMounted: mount.mounted }}><UtilityBlockModel kind={block.kind} wallMounted={mount.mounted} floor={floor} variant={block.kind === BlockKind.Furnace ? Math.abs(block.x + block.y + block.z) % 3 : block.kind === BlockKind.Chest ? Math.abs(block.x + block.y + block.z) % 2 : 0} /></group>;
+    const lamp = isCeilingLight(block.kind) || block.kind === BlockKind.StreetLamp || block.kind === BlockKind.ParisStreetLamp;
+    const withLight = lamp && lightCount++ < 1;
+    return <group key={`${block.x},${block.y},${block.z}`} position={[block.x - Math.sin(mount.rotation) * mount.offset, block.y - 0.5, block.z - Math.cos(mount.rotation) * mount.offset]} rotation={[0, mount.rotation, 0]} scale={isTrafficSign(block.kind) ? 0.6 : 1} userData={{ wallMounted: mount.mounted }}><UtilityBlockModel kind={block.kind} withLight={withLight} wallMounted={mount.mounted} floor={floor} variant={block.kind === BlockKind.Furnace ? Math.abs(block.x + block.y + block.z) % 3 : block.kind === BlockKind.Chest ? Math.abs(block.x + block.y + block.z) % 2 : 0} /></group>;
   })}</DecorationCulling>;
 }

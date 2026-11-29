@@ -529,9 +529,8 @@ function unloadChunk(world: World, entity: Entity) {
   touchNeighbors(state, chunk.x, chunk.z);
 }
 
-export function streamChunks(world: World, x: number, z: number, requestedRadius = VIEW_DISTANCE) {
+export function streamChunks(world: World, x: number, z: number, radius = VIEW_DISTANCE) {
   const state = stateFor(world);
-  const radius = useGameStore.getState().worldTemplate === 'city-ancient' ? Math.min(requestedRadius, 4) : requestedRadius;
   const centerX = chunkCoordinate(x);
   const centerZ = chunkCoordinate(z);
   const center = `${centerX},${centerZ}:${radius}`;
