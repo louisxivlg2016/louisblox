@@ -1,7 +1,7 @@
 import { BlockKind } from './voxel';
 import type { Voxel } from './voxel';
 
-type Put = (x: number, y: number, z: number, kind: BlockKind, ...args: any[]) => void;
+type Put = (x: number, y: number, z: number, kind: BlockKind, facing?: Voxel['facing'], open?: boolean, growth?: number) => void;
 
 const white = BlockKind.ConcreteWhite;
 const quartz = BlockKind.SlabWhiteBrick;
@@ -27,15 +27,24 @@ export function writeModernVilla(put: Put, centerX: number, ground: number, cent
   }
 
   for (let dx = -5; dx <= 5; dx += 1) for (let y = ground; y <= ground + 6; y += 1) for (let dz = -9; dz <= -2; dz += 1) {
-    if (Math.abs(dx) !== 5 && dz !== -9 && dz !== -2) continue;
+    if (Math.abs(dx) !== 5 && dz !== -9 && dz !== -2 || dx === 0 && dz === -2 && y === ground + 1) continue;
     put(centerX - 10 + dx, y, centerZ + dz, (dx + dz + y) % 4 === 0 ? dark : clear);
   }
   for (let dx = -6; dx <= 6; dx += 1) for (let y = ground; y <= ground + 6; y += 1) for (let dz = -9; dz <= 0; dz += 1) {
     if (Math.abs(dx) !== 6 && dz !== -9 && dz !== 0) continue;
     put(centerX + 8 + dx, y, centerZ + dz, (dx + dz + y) % 4 === 0 ? white : clear);
   }
-
-  for (let step = 0; step < 7; step += 1) for (let dx = -1; dx <= 1; dx += 1) put(centerX + dx, ground + 1 + step, centerZ + 6 - step, quartzStairs, 'north');
+  for (let dx = -5; dx <= 5; dx += 1) for (let dz = -9; dz <= -2; dz += 1) {
+    if (Math.abs(dx) === 5 || dz === -9 || dz === -2) put(centerX - 10 + dx, ground + 7, centerZ + dz, white);
+  }
+  for (let dx = -6; dx <= 6; dx += 1) for (let dz = -9; dz <= 0; dz += 1) {
+    if (Math.abs(dx) === 6 || dz === -9 || dz === 0) put(centerX + 8 + dx, ground + 7, centerZ + dz, white);
+  }
+  for (let dx = -1; dx <= 1; dx += 1) for (let dz = 12; dz <= 15; dz += 1) put(centerX + dx, ground - 1, centerZ + dz, white);
+  for (let step = 0; step < 8; step += 1) for (let dx = -1; dx <= 1; dx += 1) for (let depth = 0; depth < 2; depth += 1) {
+    put(centerX + dx, ground + step, centerZ + 14 - step * 2 - depth, dx === 1 ? BlockKind.Ladder : white);
+  }
+  for (let dx = -1; dx <= 1; dx += 1) put(centerX + dx, ground + 8, centerZ - 2, quartz);
 
   for (const [wingX, wingZ, sizeX, sizeZ] of [[-10, -5, 5, 4], [8, -4, 6, 5]] as const) {
     for (let dx = -sizeX; dx <= sizeX; dx += 1) for (let dz = -sizeZ; dz <= sizeZ; dz += 1) {
@@ -47,7 +56,7 @@ export function writeModernVilla(put: Put, centerX: number, ground: number, cent
   }
 
   for (let y = ground + 9; y <= ground + 13; y += 1) for (let dx = -5; dx <= 5; dx += 1) for (let dz = -9; dz <= -2; dz += 1) {
-    if (Math.abs(dx) !== 5 && dz !== -9 && dz !== -2) continue;
+    if (Math.abs(dx) !== 5 && dz !== -9 && dz !== -2 || dx === 0 && dz === -2 && y === ground + 10) continue;
     const frame = Math.abs(dx) === 5 || dz === -9 || dz === -2 || y === ground + 13;
     put(centerX - 10 + dx, y, centerZ + dz, frame ? white : (dx + dz) % 3 === 0 ? dark : clear);
   }
@@ -56,11 +65,13 @@ export function writeModernVilla(put: Put, centerX: number, ground: number, cent
     const frame = Math.abs(dx) === 6 || dz === -9 || dz === 0 || y === ground + 13;
     put(centerX + 8 + dx, y, centerZ + dz, frame ? white : (dx + dz) % 3 === 0 ? dark : clear);
   }
+  put(centerX - 10, ground, centerZ - 2, BlockKind.DoorBlack, 'north');
+  put(centerX - 10, ground + 9, centerZ - 2, BlockKind.DoorWhite, 'north');
   for (let dx = -15; dx <= 16; dx += 1) for (let dz = -10; dz <= 0; dz += 1) put(centerX + dx, ground + 14, centerZ + dz, quartz);
 
   for (let y = ground + 7; y <= ground + 11; y += 1) {
-    put(centerX, y, centerZ - 1, dark);
-    put(centerX + 1, y, centerZ - 1, clear);
+    put(centerX, y, centerZ - 3, dark);
+    put(centerX + 1, y, centerZ - 3, clear);
   }
 
   for (let dz = -1; dz <= 5; dz += 1) {

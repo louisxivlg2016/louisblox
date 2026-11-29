@@ -143,7 +143,7 @@ export function writeSkyscraper(put: ConstructionWriter, centerX: number, ground
 }
 
 export function writeVilla(put: ConstructionWriter, centerX: number, ground: number, centerZ: number) {
-  writeModernVilla(put, centerX, ground, centerZ);
+  writeModernVilla((x, y, z, kind, facing, _open, growth) => put(x, y, z, kind, { facing, growth }), centerX, ground, centerZ);
 }
 
 export function writeVillageChurch(put: ConstructionWriter, centerX: number, ground: number, centerZ: number) {
