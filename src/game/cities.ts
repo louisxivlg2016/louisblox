@@ -102,7 +102,7 @@ export function generateCityChunk(cx: number, cz: number, seed: number, modern: 
         else writeChurch((x, y, z, kind, options) => put(x, y, z, kind, options?.facing), centerX, GROUND, centerZ);
         continue;
       }
-      if (modern && centerZ >= 96) {
+      if (modern && centerZ >= 76 && centerZ < 144) {
         writeModernVilla(put, centerX, GROUND, centerZ);
         continue;
       }
