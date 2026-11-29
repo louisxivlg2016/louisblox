@@ -216,13 +216,16 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
       }, 0);
     }
   };
-  const openJoinMode = (mode: GameplayMode, card?: ModeCard) => {
-    if (card?.template && !enabled) {
+  const openSoloMode = (mode: GameplayMode, card?: ModeCard) => {
+    if (card?.template) {
       create(mode, false, { name: card.name, mode, template: card.template, multiplayer: false, canBreak: true, canPlace: true, allowDestructiveFire: true, allowCampfire: true, allowFloodingWater: true, allowCalmWater: true });
       return;
     }
+    create(mode, false);
+  };
+  const openJoinMode = (mode: GameplayMode, card?: ModeCard) => {
     if (!enabled) {
-      create(mode, false);
+      openSoloMode(mode, card);
       return;
     }
     if (mode === 'pirates') useGameStore.setState({ worldTemplate: card?.template ?? 'nature' });
@@ -262,6 +265,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
                       <span className="world-mode-player-count" aria-label={`${playerCount} ${translate('joueur', 'player')}${playerCount > 1 ? 's' : ''} ${translate('en', 'in')} ${card.name}`}>{playerCount} {translate('joueur', 'player')}{playerCount > 1 ? 's' : ''}</span>
                     </span>}
                   </button>
+                  <button type="button" className="world-card-solo" data-solo-world-mode={card.mode} data-world-template={card.template} aria-label={translate(`Jouer à ${card.name} en solo`, `Play ${card.name} solo`, `Jugar a ${card.name} en solitario`)} onClick={() => openSoloMode(card.mode, card)} disabled={pendingWorld !== null}>Solo</button>
                 </div>
               );
             })}
