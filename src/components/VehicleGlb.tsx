@@ -40,8 +40,8 @@ bluePixelTexture.repeat.set(2, 2);
 bluePixelTexture.needsUpdate = true;
 
 function pixelCarTexture(source: Texture) {
-  const image = source.image as { width?: number; height?: number } | undefined;
-  if (!image?.width || !image.height) return source;
+  const image = source.image as { width?: number; height?: number; data?: ArrayBufferView } | undefined;
+  if (!image?.width || !image.height || image.data) return source;
   const canvas = document.createElement('canvas');
   canvas.width = 32;
   canvas.height = 32;
