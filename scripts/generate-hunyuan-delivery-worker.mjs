@@ -13,13 +13,12 @@ const statePath = `${directory}/job.json`;
 await mkdir(directory, { recursive: true });
 const state = await Bun.file(statePath).exists() ? await Bun.file(statePath).json() : {};
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-let jobId = process.env.RESUME || state.jobId;
+let jobId = process.env.RESUME || (process.env.NEW ? null : state.jobId);
 if (!jobId) {
   for (let attempt = 0; attempt < 60; attempt += 1) {
     try {
       const submitted = await client.request('SubmitHunyuanTo3DRapidJob', {
-        ...(process.env.DELIVERY_IMAGE_URL ? { ImageUrl: process.env.DELIVERY_IMAGE_URL } : {}),
-        Prompt: 'Voxel delivery worker, red and yellow cap and uniform, brown-black delivery backpack, dark pants, full body in T-pose, one face.',
+        ...(process.env.DELIVERY_IMAGE_URL ? { ImageUrl: process.env.DELIVERY_IMAGE_URL } : { Prompt: 'Voxel delivery worker from the reference, red-yellow cap and uniform, dark delivery backpack, dark pants, full body head to toe, T-pose with arms straight out to the sides, one face.' }),
         ResultFormat: 'GLB',
         EnablePBR: false,
       });
