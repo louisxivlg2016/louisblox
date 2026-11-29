@@ -122,7 +122,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
     if (launchTimer.current !== null) return;
     const finish = () => {
       const ready = world.queryFirst(Player) && world.query(Chunk).length > 0;
-      if (Date.now() - loadingStartedAt.current < 3000 || !ready) {
+      if (Date.now() - loadingStartedAt.current < 5000 || !ready) {
         launchTimer.current = window.setTimeout(finish, 100);
         return;
       }
