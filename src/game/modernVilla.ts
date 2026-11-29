@@ -42,7 +42,7 @@ export function writeModernVilla(put: Put, centerX: number, ground: number, cent
   }
   for (let dx = -1; dx <= 1; dx += 1) for (let dz = 12; dz <= 15; dz += 1) put(centerX + dx, ground - 1, centerZ + dz, white);
   for (let step = 0; step < 8; step += 1) for (let dx = -1; dx <= 1; dx += 1) for (let depth = 0; depth < 2; depth += 1) {
-    put(centerX + dx, ground + step, centerZ + 14 - step * 2 - depth, dx === 1 ? BlockKind.Ladder : white);
+    put(centerX + dx, ground + step, centerZ + 14 - step * 2 - depth, dx === 1 ? BlockKind.Ladder : quartzStairs, 'north');
   }
   for (let dx = -1; dx <= 1; dx += 1) put(centerX + dx, ground + 8, centerZ - 2, quartz);
 
