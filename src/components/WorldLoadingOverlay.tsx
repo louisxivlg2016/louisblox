@@ -9,7 +9,7 @@ const images = [royalsUrl, jobsUrl, charactersUrl];
 export function WorldLoadingOverlay({ multiplayer }: { multiplayer: boolean }) {
   const [index, setIndex] = useState(0);
   useEffect(() => {
-    const timer = window.setInterval(() => setIndex((current) => (current + 1) % images.length), 800);
+    const timer = window.setInterval(() => setIndex((current) => (current + 1) % images.length), 5000);
     return () => window.clearInterval(timer);
   }, []);
   return (

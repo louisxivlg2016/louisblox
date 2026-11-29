@@ -8,7 +8,7 @@ type Put = (x: number, y: number, z: number, kind: BlockKind, overwrite?: boolea
 type Remove = (x: number, y: number, z: number) => void;
 
 const layouts = {
-  church: { width: 23, depth: 39, height: 16, ox: 50, oz: 50 },
+  church: { width: 35, depth: 65, height: 44, ox: 50, oz: 50 },
   palace: { width: 25, depth: 23, height: 10, ox: 150, oz: 150 },
   fort: { width: 29, depth: 29, height: 11, ox: 150, oz: 50 },
 } as const;
