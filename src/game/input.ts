@@ -26,6 +26,7 @@ let lastSpacePress = 0;
 let flightToggles = 0;
 let initialized = false;
 let pointerLockFallback = false;
+let keepPlayingOnPointerUnlock = false;
 let touchLookPointer: number | null = null;
 let touchLookX = 0;
 let touchLookY = 0;
@@ -446,7 +447,11 @@ export function initInput() {
     const state = useGameStore.getState();
     if (document.pointerLockElement !== null) {
       pointerLockFallback = false;
+      keepPlayingOnPointerUnlock = false;
       state.setMode('play');
+    } else if (keepPlayingOnPointerUnlock) {
+      keepPlayingOnPointerUnlock = false;
+      clearInput();
     } else if (!pointerLockFallback) {
       clearInput();
       if (state.mode === 'play') state.setMode('pause');
@@ -455,12 +460,21 @@ export function initInput() {
 }
 
 export function releasePointerForOverlay() {
+  keepPlayingOnPointerUnlock = false;
+  pointerLockFallback = false;
+  clearInput(true);
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+
+export function releasePointerForGameplayControls() {
+  keepPlayingOnPointerUnlock = document.pointerLockElement !== null;
   pointerLockFallback = false;
   clearInput(true);
   if (document.pointerLockElement) document.exitPointerLock();
 }
 
 export async function requestPlay() {
+  keepPlayingOnPointerUnlock = false;
   const multiplayer = useMultiplayerStore.getState();
   const game = useGameStore.getState();
   if (isMultiplayerOnlyMode(game.gameplayMode) && multiplayer.enabled && (multiplayer.status !== 'online' || !multiplayer.worldReady)) return;
