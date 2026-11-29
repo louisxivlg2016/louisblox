@@ -7,7 +7,7 @@ import { DEFAULT_ITEM_COUNTS, storedAnimalIdFromSelection } from './items';
 import type { Biome } from './levels';
 import { createMeatInventory } from './meats';
 import { BlockKind, HOTBAR_BLOCKS } from './voxel';
-import { allowsBackpack } from './worldMode';
+import { allowsBackpack, isGameplayMode } from './worldMode';
 import type { GameplayMode } from './worldMode';
 import { PIRATE_KITS } from './pirates';
 import { normalizePaintballGun } from './paintball';
@@ -104,6 +104,17 @@ export function rememberWorld(worldId: string) {
   }
 }
 
+function currentGameplayMode(): GameplayMode {
+  const worldId = currentWorldId();
+  try {
+    const raw = localStorage.getItem(`louisblox-world-${worldId}`) ?? (worldId === 'main-room' ? localStorage.getItem('louisblox-save-v1') : null);
+    const save = raw ? JSON.parse(raw) as { gameplayMode?: unknown } : null;
+    if (isGameplayMode(save?.gameplayMode)) return save.gameplayMode;
+  } catch {
+  }
+  return 'creative';
+}
+
 function currentWorldName() {
   const worldId = currentWorldId();
   try {
@@ -121,7 +132,7 @@ export const useGameStore = create<GameStore>((set) => ({
   mode: 'menu',
   worldId: currentWorldId(),
   worldName: currentWorldName(),
-  gameplayMode: 'creative',
+  gameplayMode: currentGameplayMode(),
   worldTemplate: 'nature',
   customWorld: null,
   worldThumbnail: undefined,

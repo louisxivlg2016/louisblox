@@ -15,6 +15,7 @@ import { isMultiplayerOnlyMode } from './worldMode';
 const LEGACY_SAVE_KEY = 'louisblox-save-v1';
 const WORLDS_KEY = 'louisblox-worlds-v1';
 const DEFAULT_WORLD_ID = 'main-room';
+const worldMultiplayers = new Map<string, boolean>();
 
 function validThumbnail(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 2000000 && /^data:image\/(?:png|jpeg);base64,[a-z0-9+/=]+$/i.test(value);
@@ -44,6 +45,8 @@ export function readWorldSave(worldId = DEFAULT_WORLD_ID, forLoad = false): Worl
     }
     const save = JSON.parse(raw) as WorldSave;
     const result = save.version === 1 || save.version === 2 || save.version === 3 || save.version === 4 || save.version === 5 ? { ...save, worldId: save.worldId ?? worldId, customWorld: sanitizeCustomWorld(save.customWorld) ?? undefined, thumbnail: validThumbnail(save.thumbnail) ? save.thumbnail : undefined, revision: revisionOf(save.revision), savedAt: typeof save.savedAt === 'number' ? save.savedAt : 0 } : null;
+    if (result) worldMultiplayers.set(worldId, result.multiplayer ?? isMultiplayerWorld({ id: worldId, gameplayMode: result.gameplayMode ?? 'creative' }));
+    else worldMultiplayers.delete(worldId);
     if (forLoad) {
       worldRevisions.set(worldId, result?.revision ?? 0);
       revisionWarningShown = false;
@@ -122,6 +125,7 @@ export function writeWorldSave(worldId: string, save: WorldSave, name = worldId)
   try {
     localStorage.setItem(worldKey(worldId), JSON.stringify({ ...save, worldId, worldName: metadata.name, revision, savedAt }));
     worldRevisions.set(worldId, revision);
+    worldMultiplayers.set(worldId, isMultiplayerWorld(metadata));
     const worlds = listWorlds().filter((world) => world.id !== worldId);
     worlds.unshift(metadata);
     localStorage.setItem(WORLDS_KEY, JSON.stringify(worlds));
@@ -141,6 +145,7 @@ export function deleteWorldSave(worldId: string) {
   try {
     localStorage.removeItem(worldKey(worldId));
     worldRevisions.delete(worldId);
+    worldMultiplayers.delete(worldId);
     if (worldId === DEFAULT_WORLD_ID) localStorage.removeItem(LEGACY_SAVE_KEY);
     localStorage.setItem(WORLDS_KEY, JSON.stringify(listWorlds().filter((world) => world.id !== worldId)));
     return true;
@@ -162,7 +167,7 @@ export function createWorldSave(world: World, store: GameSnapshot = useGameStore
   const storedSave = switchingWorld ? readWorldSave(store.worldId) : null;
   const multiplayer = switchingWorld
     ? isMultiplayerWorld({ id: store.worldId, gameplayMode: store.gameplayMode, multiplayer: storedSave?.multiplayer })
-    : useMultiplayerStore.getState().enabled;
+    : useMultiplayerStore.getState().enabled || (worldMultiplayers.get(store.worldId) ?? isMultiplayerWorld({ id: store.worldId, gameplayMode: store.gameplayMode }));
   return {
     version: 5,
     worldId: store.worldId,
