@@ -3,7 +3,6 @@ import type { EmoteKind } from '../game/emotes';
 import { clearInput, requestPlay } from '../game/input';
 import { useGameStore } from '../game/store';
 import emotesButtonUrl from '../../assets/ui/emotes-button.webp';
-import emotesButtonEsUrl from '../../assets/ui/spanish/animaciones.webp';
 import { translate, useLanguageStore } from '../game/language';
 
 const ACTIONS = (): Array<{ kind: EmoteKind; label: string }> => [
@@ -48,5 +47,5 @@ export function EmotePanel() {
     );
   }
   if (mode !== 'play') return null;
-  return <button className="emote-toggle" onClick={openMenu} aria-label={translate('Animations · Z', 'Emotes · Z', 'Animaciones · Z')}><img src={translate(emotesButtonUrl, emotesButtonUrl, emotesButtonEsUrl)} alt={translate('Animations · Z', 'Emotes · Z', 'Animaciones · Z')} /></button>;
+  return <button className="emote-toggle" onClick={openMenu} aria-label={translate('Animations · Z', 'Emotes · Z', 'Animaciones · Z')}><img src={emotesButtonUrl} alt={translate('Animations · Z', 'Emotes · Z', 'Animaciones · Z')} /></button>;
 }
