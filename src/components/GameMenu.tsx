@@ -67,6 +67,8 @@ import { PlayerWorlds } from './PlayerWorlds';
 import { clearBattle } from '../game/battle';
 import { clearMinigames } from '../game/minigameSync';
 import { WorldLoadingOverlay } from './WorldLoadingOverlay';
+import { world } from '../game/world';
+import { Chunk, Player } from '../game/traits';
 
 type ModeCard = {
   id?: string;
@@ -118,13 +120,16 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const launchTimer = useRef<number | null>(null);
   const launchWorld = () => {
     if (launchTimer.current !== null) return;
-    const remaining = Math.max(0, 3000 - (Date.now() - loadingStartedAt.current));
-    launchTimer.current = window.setTimeout(() => {
-      void Promise.resolve(onPlay()).finally(() => {
-        launchTimer.current = null;
-        setPendingWorld(null);
-      });
-    }, remaining);
+    const finish = () => {
+      const ready = world.queryFirst(Player) && world.query(Chunk).length > 0;
+      if (Date.now() - loadingStartedAt.current < 3000 || !ready) {
+        launchTimer.current = window.setTimeout(finish, 100);
+        return;
+      }
+      launchTimer.current = null;
+      void Promise.resolve(onPlay()).finally(() => setPendingWorld(null));
+    };
+    launchTimer.current = window.setTimeout(finish, 100);
   };
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
