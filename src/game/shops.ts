@@ -21,14 +21,14 @@ import { allowsConstruction } from './worldMode';
 export function selectedItemPrice(kind: SelectedKind) {
   if (kind === 'hand') return 0;
   if (typeof kind === 'number') {
-    if (kind === BlockKind.DiamondOre) return 25;
-    if (kind === BlockKind.GoldOre) return 12;
-    if (kind === BlockKind.IronOre) return 8;
-    if (kind === BlockKind.CoalOre) return 4;
-    return kind === BlockKind.Bedrock || kind === BlockKind.Water || kind === BlockKind.CalmWater ? 0 : 1;
+    if (kind === BlockKind.DiamondOre) return 50;
+    if (kind === BlockKind.GoldOre) return 24;
+    if (kind === BlockKind.IronOre) return 16;
+    if (kind === BlockKind.CoalOre) return 8;
+    return kind === BlockKind.Bedrock || kind === BlockKind.Water || kind === BlockKind.CalmWater ? 0 : 2;
   }
   const category = getItemMeta(kind).category;
-  return category === 'vehicle' ? 50 : category === 'armor' ? 25 : category === 'gun' || category === 'bow' ? 15 : category === 'sword' || category === 'pickaxe' || category === 'shovel' ? 8 : category === 'food' ? 3 : 2;
+  return category === 'vehicle' ? 100 : category === 'armor' ? 50 : category === 'gun' || category === 'bow' ? 30 : category === 'sword' || category === 'pickaxe' || category === 'shovel' ? 16 : category === 'food' ? 6 : 4;
 }
 
 let lastCreativeSale = 0;
