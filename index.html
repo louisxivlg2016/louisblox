@@ -1442,6 +1442,23 @@
       .world-loading-dots i { width: 10px; height: 10px; border-radius: 50%; background: #ffffff66; transition: background .15s, transform .15s; }
       .world-loading-dots i.active { background: #ffc13c; transform: scale(1.35); }
       @keyframes world-loading-fade { from { opacity: .35; } to { opacity: 1; } }
+      @media (pointer: coarse) {
+        .touch-button { min-width: 84px; min-height: 52px; padding: 8px 10px; font-size: 13px; }
+        .touch-actions, .plane-touch-actions { right: 14px; bottom: 104px; gap: 8px; }
+        .touch-joystick { left: 150px; bottom: 100px; width: 124px; height: 124px; }
+        .touch-knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
+        .slot-number { font-size: 12px; }
+        .slot-count { font-size: 14px; }
+      }
+      @media (pointer: coarse) and (max-width: 650px) {
+        .touch-button { min-width: 70px; min-height: 48px; padding: 7px 8px; font-size: 12px; }
+        .touch-actions, .plane-touch-actions { right: 10px; bottom: 108px; }
+        .touch-joystick { left: 12px; bottom: 108px; width: 112px; height: 112px; }
+      }
+      @media (pointer: coarse) and (max-height: 450px) {
+        .touch-joystick { bottom: 92px; }
+        .touch-actions, .plane-touch-actions { bottom: 96px; }
+      }
     </style>
   </head>
   <body>
