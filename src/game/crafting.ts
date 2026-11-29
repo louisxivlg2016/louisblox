@@ -73,6 +73,11 @@ export function recipeFor(kind: SelectedKind): Recipe | null {
   if (kind === 'bucket' || kind === 'empty_bucket') return recipe(kind, 1, [[BlockKind.IronOre, 3]]);
   if (kind === 'paint_cleaning_bucket') return recipe(kind, 1, [[BlockKind.IronOre, 1], ['wool', 1]]);
   if (kind === 'shears') return recipe(kind, 1, [[BlockKind.IronOre, 2]]);
+  if (kind === 'rubber') return recipe(kind, 2, [[BlockKind.JungleLeaves, 2], [BlockKind.CoalOre, 1]]);
+  if (kind === 'circuit') return recipe(kind, 1, [[BlockKind.GoldOre, 1], [BlockKind.IronOre, 1], [BlockKind.CoalOre, 1]]);
+  if (kind === 'engine') return recipe(kind, 1, [[BlockKind.IronOre, 6], ['circuit', 1], [BlockKind.CoalOre, 2]]);
+  if (kind === 'wheel') return recipe(kind, 1, [['rubber', 2], [BlockKind.IronOre, 1]]);
+  if (kind === 'battery') return recipe(kind, 1, [[BlockKind.GoldOre, 1], [BlockKind.IronOre, 1], [BlockKind.CoalOre, 2]]);
   if (kind === 'stick') return recipe('stick', 4, [[BlockKind.OakPlanks, 2]]);
   if (kind === 'bread') return recipe('bread', 1, [[BlockKind.Wheat, 3]]);
   if (kind === 'cake') return recipe('cake', 1, [['bread', 2]]);
@@ -97,10 +102,12 @@ export function recipeFor(kind: SelectedKind): Recipe | null {
   if (meta.category === 'saddle') return recipe(kind, 1, [['wool', 3], [BlockKind.IronOre, 1]]);
   if (meta.category === 'vehicle') {
     if (kind === 'boat' || shape === 'boat') return recipe(kind, 1, [[BlockKind.OakPlanks, 5]]);
-    if (kind === 'plane') return recipe(kind, 1, [[BlockKind.IronOre, 16], [BlockKind.OakPlanks, 8]]);
-    if (kind === 'train' || kind === 'metro') return recipe(kind, 1, [[BlockKind.IronOre, 20], [BlockKind.OakPlanks, 12], [BlockKind.Rail, 12]]);
-    if (shape === 'hovercraft') return recipe(kind, 1, [[BlockKind.IronOre, 8], [BlockKind.OakPlanks, 4]]);
-    return recipe(kind, 1, [[BlockKind.IronOre, 6], [BlockKind.OakPlanks, 4]]);
+    if (kind === 'plane') return recipe(kind, 1, [['engine', 2], ['wheel', 3], ['battery', 1], [BlockKind.IronOre, 16], [BlockKind.Glass, 4], ['rubber', 2]]);
+    if (kind === 'train' || kind === 'metro') return recipe(kind, 1, [['engine', 2], ['wheel', 4], ['battery', 2], [BlockKind.IronOre, 20], [BlockKind.Rail, 12]]);
+    if (shape === 'hovercraft') return recipe(kind, 1, [['engine', 1], ['rubber', 4], [BlockKind.IronOre, 6], [BlockKind.OakPlanks, 4]]);
+    if (kind === 'carriage') return recipe(kind, 1, [['wheel', 4], [BlockKind.OakPlanks, 8], [BlockKind.IronOre, 2]]);
+    if (kind === 'cannon') return recipe(kind, 1, [['wheel', 2], [BlockKind.IronOre, 8], [BlockKind.OakPlanks, 4]]);
+    return recipe(kind, 1, [['engine', 1], ['wheel', 4], ['battery', 1], [BlockKind.IronOre, 10], [BlockKind.Glass, 2], ['rubber', 2]]);
   }
   if (!isGalleryItem(kind)) return null;
   if (shape === 'hoe') return recipe(kind, 1, [[material, 2], ['stick', 2]]);

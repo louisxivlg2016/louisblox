@@ -1100,5 +1100,10 @@ export const SPANISH_TEMPLATES: Record<string, string> = {
   "`“${world.name}” has been deleted.`": "“__LB0__” ha sido eliminado.",
   "`${count} world${count > 1 ? 's' : ''} exported. Keep this file to restore your worlds.`": "__LB0__ mundo__LB1__ exportado. Conserva este archivo para restaurar tus mundos.",
   "`${result.imported.length} world${result.imported.length > 1 ? 's' : ''} imported.${result.skipped > 0 ? `": "`__LB0__ mundo__LB1__ importado.${resultado.omitido> 0? `",
-  "`No players online in ${GAMEPLAY_MODE_LABELS()[mode]} right now. Choose a world from the list or create your own.`": "No hay jugadores en línea en __LB0__ en este momento. Elige un mundo de la lista o crea el tuyo propio."
+  "`No players online in ${GAMEPLAY_MODE_LABELS()[mode]} right now. Choose a world from the list or create your own.`": "No hay jugadores en línea en __LB0__ en este momento. Elige un mundo de la lista o crea el tuyo propio.",
+  "Rubber": "Caucho",
+  "Electronic Circuit": "Circuito electrónico",
+  "Engine": "Motor",
+  "Wheel": "Rueda",
+  "Battery": "Batería"
 };
