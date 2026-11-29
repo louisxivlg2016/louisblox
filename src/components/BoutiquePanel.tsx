@@ -30,7 +30,7 @@ import traderAvatarUrl from '../../assets/avatars/outfits/trader.webp';
 import minerAvatarUrl from '../../assets/avatars/outfits/miner.png';
 import thiefAvatarUrl from '../../assets/avatars/outfits/thief.png';
 import diverAvatarUrl from '../../assets/avatars/outfits/diver.png';
-import deliveryAvatarUrl from '../../assets/avatars/outfits/delivery.webp';
+import deliveryAvatarUrl from '../../assets/avatars/outfits/delivery-model.webp';
 import { translate, useLanguageStore } from '../game/language';
 import { saveWorld } from '../game/save';
 import { world } from '../game/world';
