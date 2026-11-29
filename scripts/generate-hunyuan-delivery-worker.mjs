@@ -14,11 +14,19 @@ await mkdir(directory, { recursive: true });
 const state = await Bun.file(statePath).exists() ? await Bun.file(statePath).json() : {};
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let jobId = process.env.RESUME || (process.env.NEW ? null : state.jobId);
+const imageBase64 = process.env.DELIVERY_IMAGE_FILE ? Buffer.from(await Bun.file(process.env.DELIVERY_IMAGE_FILE).arrayBuffer()).toString('base64') : null;
+const pro = Boolean(process.env.DELIVERY_PRO);
 if (!jobId) {
   for (let attempt = 0; attempt < 60; attempt += 1) {
     try {
-      const submitted = await client.request('SubmitHunyuanTo3DRapidJob', {
-        ...(process.env.DELIVERY_IMAGE_URL ? { ImageUrl: process.env.DELIVERY_IMAGE_URL } : { Prompt: 'Voxel delivery worker from the reference, red-yellow cap and uniform, dark delivery backpack, dark pants, full body head to toe, T-pose with arms straight out to the sides, one face.' }),
+      const submitted = await client.request(pro ? 'SubmitHunyuanTo3DProJob' : 'SubmitHunyuanTo3DRapidJob', pro ? {
+        Model: '3.0',
+        GenerateType: 'LowPoly',
+        ...(imageBase64 ? { ImageBase64: imageBase64 } : { ImageUrl: process.env.DELIVERY_IMAGE_URL }),
+        FaceCount: 8000,
+        EnablePBR: false,
+      } : {
+        ...(imageBase64 ? { ImageBase64: imageBase64 } : process.env.DELIVERY_IMAGE_URL ? { ImageUrl: process.env.DELIVERY_IMAGE_URL } : { Prompt: 'Voxel delivery worker from the reference, red-yellow cap and uniform, dark delivery backpack, dark pants, full body head to toe, T-pose with arms straight out to the sides, one face.' }),
         ResultFormat: 'GLB',
         EnablePBR: false,
       });
@@ -35,7 +43,7 @@ await Bun.write(statePath, JSON.stringify({ jobId }));
 console.log(`Livreur: job ${jobId}`);
 let files;
 for (let attempt = 0; attempt < 120; attempt += 1) {
-  const result = await client.request('QueryHunyuanTo3DRapidJob', { JobId: jobId });
+  const result = await client.request(pro ? 'QueryHunyuanTo3DProJob' : 'QueryHunyuanTo3DRapidJob', { JobId: jobId });
   if (result.Status === 'DONE') { files = result.ResultFile3Ds; break; }
   if (result.Status === 'FAIL') throw new Error(result.ErrorMessage || 'Génération refusée');
   if (attempt % 6 === 0) console.log(`Livreur: ${result.Status}`);
