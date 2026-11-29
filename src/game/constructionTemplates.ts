@@ -114,11 +114,16 @@ export function writeParisBuilding(put: ConstructionWriter, centerX: number, gro
       const window = (y - ground) % 4 >= 2 && (dx + dz) % 3 !== 0;
       put(centerX + dx, y, centerZ + dz, y === ground + 1 || (y - ground) % 4 === 0 ? BlockKind.WhiteBrick : window ? BlockKind.GlassBlue : BlockKind.BeigeBrick);
     }
-    if (floor > 0) for (let dx = -7; dx <= 7; dx += 3) {
-      put(centerX + dx, ground + 1 + floor * 4, centerZ - 8, BlockKind.ConcreteLightGray);
-      put(centerX + dx, ground + 2 + floor * 4, centerZ - 8, BlockKind.ConcreteBlack);
-      put(centerX + dx - 1, ground + 2 + floor * 4, centerZ - 8, BlockKind.ConcreteBlack);
-      put(centerX + dx + 1, ground + 2 + floor * 4, centerZ - 8, BlockKind.ConcreteBlack);
+    if (floor > 0) {
+      const balconyY = ground + 1 + floor * 4;
+      for (let dx = -half; dx <= half; dx += 1) for (const side of [-1, 1]) {
+        put(centerX + dx, balconyY, centerZ + side * 8, BlockKind.SlabBeigeBrick);
+        put(centerX + dx, balconyY + 1, centerZ + side * 8, BlockKind.TrapdoorBlack);
+      }
+      for (let dz = -6; dz <= 6; dz += 1) for (const side of [-1, 1]) {
+        put(centerX + side * 10, balconyY, centerZ + dz, BlockKind.SlabBeigeBrick);
+        put(centerX + side * 10, balconyY + 1, centerZ + dz, BlockKind.TrapdoorBlack);
+      }
     }
   }
   for (let dx = -half; dx <= half; dx += 1) for (let dz = -7; dz <= 7; dz += 1) put(centerX + dx, ground + 1, centerZ + dz, BlockKind.OakPlanks);
