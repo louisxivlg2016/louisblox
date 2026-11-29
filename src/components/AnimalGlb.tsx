@@ -6,7 +6,8 @@ import type { AnimalKind } from '../game/animals';
 import type { Entity } from 'koota';
 import { PixelPart } from './ItemModel';
 import { matteAnimalMaterial, ReferenceAnimal } from './ReferenceAnimals';
-import { AnimalMesh, AnimalMotion, AnimalPosition } from '../game/traits';
+import { AnimalMesh, AnimalMotion, AnimalPosition, RuinMonster } from '../game/traits';
+import { RuinMonsterModel } from './RuinMonster';
 import zombieUrl from '../../assets/models/zombie.glb';
 
 useGLTF.preload(zombieUrl);
@@ -72,6 +73,7 @@ function ZombieModel({ entity }: { entity: Entity }) {
 }
 
 export function AnimalGlb({ entity, kind }: { entity: Entity; kind: AnimalKind }) {
+  if (entity.has(RuinMonster)) return <RuinMonsterModel entity={entity} />;
   if (kind === 'zombie') return <ZombieModel entity={entity} />;
   return <ReferenceAnimal entity={entity} kind={kind} />;
 }

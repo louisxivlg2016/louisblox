@@ -8,7 +8,7 @@ import { groundAt } from '../vehicles';
 import { isWaterBlock, voxelKey } from '../voxel';
 import type { AnimalKind } from '../animals';
 import { spawnChunkZombies } from '../animals';
-import { Animal, AnimalCompanionship, AnimalHealth, AnimalHit, AnimalHome, AnimalLove, AnimalMesh, AnimalMotion, AnimalPosition, AnimalRest, AnimalTame, CamelLeash, Chunk, Environment, HorseRider, Player, PlayerHealth, PlayerPosition, Sleep } from '../traits';
+import { Animal, AnimalCompanionship, AnimalHealth, AnimalHit, AnimalHome, AnimalLove, AnimalMesh, AnimalMotion, AnimalPosition, AnimalRest, AnimalTame, CamelLeash, Chunk, Environment, HorseRider, Player, PlayerHealth, PlayerPosition, RuinMonster, Sleep } from '../traits';
 import { damageAnimal, damagePlayer, killAnimal, removeAnimal } from '../combat';
 import { isNight } from '../dayNight';
 import { useGameStore } from '../store';
@@ -399,7 +399,7 @@ export function animalSystem(world: World, dt: number) {
       return;
     }
     if (mesh.value) mesh.value.visible = true;
-    if (animal.kind === 'zombie' && survival && !night && animalHealth.value > 0) {
+    if (animal.kind === 'zombie' && survival && !night && !entity.has(RuinMonster) && animalHealth.value > 0) {
       killAnimal(world, entity, false);
       animalHealth.value = 0;
       hit.time = 0.45;
@@ -492,9 +492,10 @@ export function animalSystem(world: World, dt: number) {
       motion.turnIn = Math.max(motion.turnIn, 0.5);
       hit.panic = Math.max(hit.panic, 0.2);
     } else {
-      if (aggressive && distanceSquared > 6 * 6) motion.hunting = false;
+      const detectionRange = entity.has(RuinMonster) ? 14 : 6;
+      if (aggressive && distanceSquared > detectionRange * detectionRange) motion.hunting = false;
       else if (aggressive && !tamed && player && !hasEffect('invisibility') && motion.sightIn <= 0) {
-        motion.hunting = canSeePlayer(world, position, player, 6);
+        motion.hunting = entity.has(RuinMonster) || canSeePlayer(world, position, player, detectionRange);
         motion.sightIn = 0.35;
       }
       if (!aggressive || tamed || !player || hasEffect('invisibility')) motion.hunting = false;

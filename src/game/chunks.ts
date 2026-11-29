@@ -15,6 +15,7 @@ import { DELIVERY_START, generateDeliveryChunk } from './deliveryCity';
 import { generateSkyfallChunk, SKYFALL_SPAWN } from './skyfallArena';
 import { generatePlanetChunk, PLANET_SPAWN } from './planetArena';
 import { generateZombiePlanetChunk, ZOMBIE_PLANET_SPAWN } from './zombiePlanetArena';
+import { spawnRuinMonsters } from './ruinMonsters';
 import { ensurePlanetUniverse, getPlanetUniverse } from './planetUniverse';
 import { generateDeepChunk, DEEP_SPAWN } from './deepArena';
 import { generateRoleplayChunk, ROLEPLAY_SPAWN } from './roleplayCity';
@@ -436,6 +437,7 @@ export function loadChunk(world: World, cx: number, cz: number) {
   }
   const countryside = template === 'city-ancient' && Math.max(Math.abs(cx * 16 + 8), Math.abs(cz * 16 + 8)) > CITY_CENTER_LIMIT;
   data.animals = countryside ? spawnCountrysideAnimals(world, cx, cz, state.seed) : isMinigameMode(mode) || isCityMode(mode) || template === 'custom' && customWorld?.terrain === 'flat' ? [] : spawnChunkAnimals(world, cx, cz, generated.water, state.seed);
+  data.animals.push(...spawnRuinMonsters(world, cx, cz, state.seed));
   for (const animal of data.animals) {
     const trader = animal.get(Trader);
     if (!trader?.villager) continue;
