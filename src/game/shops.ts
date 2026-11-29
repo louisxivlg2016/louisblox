@@ -42,7 +42,7 @@ export function sellSelectedItem() {
     store.setNotice(translate('Sélectionne un objet dans la barre rapide pour le vendre.', 'Select an item in the hotbar to sell it.'));
     return false;
   }
-  if (store.gameplayMode !== 'survival') {
+  if (store.gameplayMode !== 'planet') {
     const now = Date.now();
     if (now - lastCreativeSale < 500) {
       store.setNotice(translate('Attends un instant avant de vendre un autre objet.', 'Wait a moment before selling another item.'));

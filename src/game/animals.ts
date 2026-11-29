@@ -128,6 +128,7 @@ export function spawnAnimal(world: World, kind: AnimalKind, x: number, y: number
 }
 
 export function spawnTrader(world: World, x: number, z: number, seed: number, destinationSeed = seed) {
+  if (useGameStore.getState().gameplayMode === 'survival') return [];
   const site = safeRoamSpawn(x, z, seed);
   if (isTraderDead(site.x, site.z)) return [];
   const existing = world.query(Trader).find((entity) => {
