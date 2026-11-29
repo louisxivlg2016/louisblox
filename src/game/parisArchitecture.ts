@@ -62,6 +62,15 @@ function dome(put: Put, centerX: number, centerZ: number) {
 }
 
 export function writeParisBuilding(put: Put, centerX: number, ground: number, centerZ: number, half = 11) {
+  const roofExtents = [half + 1, half, half, half - 1, half - 2, half - 3, half - 4];
+  for (let tier = 0; tier < roofExtents.length; tier += 1) {
+    const extent = roofExtents[tier];
+    const nextExtent = roofExtents[tier + 1];
+    for (let dx = -extent; dx <= extent; dx += 1) for (let dz = -extent; dz <= extent; dz += 1) {
+      if (nextExtent !== undefined && Math.abs(dx) <= nextExtent && Math.abs(dz) <= nextExtent) continue;
+      put(centerX + dx, ground + 25 + tier, centerZ + dz, darkSlate);
+    }
+  }
   const sides: Side[] = ['north', 'south', 'east', 'west'];
   const place = (side: Side, offset: number, y: number, kind: BlockKind, protrusion = 0, growth?: number) => {
     const facing = side === 'north' ? 'south' : side === 'south' ? 'north' : side === 'east' ? 'west' : 'east';
@@ -99,13 +108,6 @@ export function writeParisBuilding(put: Put, centerX: number, ground: number, ce
       else if (layer === 29) place(side, offset, y, darkSlate, -1);
       else if (module === 1 || module === 2) place(side, offset, y, iron, -1);
     }
-  }
-  for (const side of sides) for (let offset = -half + 1; offset <= half - 1; offset += 4) {
-    place(side, offset, ground + 10, BlockKind.Grass, 1);
-    place(side, offset, ground + 11, offset % 3 === 0 ? BlockKind.Tomato : BlockKind.Wheat, 1);
-    place(side, offset, ground + 21, BlockKind.Grass, 1);
-    place(side, offset, ground + 22, offset % 3 === 0 ? BlockKind.Corn : BlockKind.Tomato, 1);
-    place(side, offset, ground + 16, BlockKind.Leaves, 1);
   }
   dome(put, centerX - half + 3, centerZ - half + 3);
 }
