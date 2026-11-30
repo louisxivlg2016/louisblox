@@ -497,7 +497,8 @@ export function animalSystem(world: World, dt: number) {
     if (defenseTarget) claimedDefenseTargets.add(defenseTarget);
     const targetPosition = defenseTarget?.get(AnimalPosition);
     const targetDistanceSquared = targetPosition ? position.distanceToSquared(targetPosition) : Infinity;
-    if (tamed && owner && !targetPosition && distanceSquared > 30 * 30) {
+    const needsCatchUp = owner ? distanceSquared > 18 * 18 || Math.abs(owner.y - position.y) > 4 && distanceSquared > 4 * 4 : false;
+    if (tamed && owner && !targetPosition && needsCatchUp) {
       const yaw = Math.atan2(owner.x - position.x, owner.z - position.z);
       const x = owner.x - Math.sin(yaw) * 2.5;
       const z = owner.z - Math.cos(yaw) * 2.5;
@@ -505,7 +506,7 @@ export function animalSystem(world: World, dt: number) {
         const candidateX = x + dx;
         const candidateZ = z + dz;
         if (!isLoaded(world, candidateX, candidateZ)) loadChunk(world, chunkCoordinate(candidateX), chunkCoordinate(candidateZ));
-        const ground = groundAt(world, candidateX, candidateZ, owner.y + climbRise(entity));
+        const ground = groundAt(world, candidateX, candidateZ, owner.y + 1.05);
         if (!walkableGround(world, candidateX, candidateZ, ground) || !bodyClear(world, candidateX, candidateZ, ground, animal.kind)) continue;
         position.set(candidateX, ground, candidateZ);
         rememberSafePosition(world, entity, position);
