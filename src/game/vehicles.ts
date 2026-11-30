@@ -6,7 +6,7 @@ import { MAX_BUILD_Y, MIN_WORLD_Y, SEA_LEVEL } from './levels';
 import { useGameStore } from './store';
 import { Animal, AnimalMesh, AnimalMotion, AnimalPosition, AnimalTame, CamelLeash, HorseRider, Player, PlayerBody, PlayerCollider, PlayerMount, PlayerPosition, PlayerState, Trader, TraderPosition, Vehicle, VehicleHealth, VehicleMesh, VehicleMotion, VehiclePosition } from './traits';
 import { BlockKind, isWaterBlock, voxelKey } from './voxel';
-import { EXTRA_BLOCKS, isCarpet, isCrop, isGrassPlate, isRail, isSlab, isStair } from './extraBlocks';
+import { EXTRA_BLOCKS, isCarpet, isCrop, isGrassPlate, isRail, isSlab, isStair, isTrapdoor } from './extraBlocks';
 import { turnToward } from './rotation';
 import { isCollidable, moveVoxelCharacter } from './systems/collisionSystem';
 import { syncVehicleMotion, syncVehicleSpawn } from './vehicleSync';
@@ -38,6 +38,7 @@ export function groundAt(world: World, x: number, z: number, fromY = MAX_BUILD_Y
   };
   const surface = (y: number) => {
     const block = blocks.get(voxelKey(bx, y, bz));
+    if (block && isTrapdoor(block.kind) && !block.open) return y - 0.35;
     return block && isSlab(block.kind) && block.growth === 0 ? y - 0.32 : y + 0.5;
   };
   if (top !== undefined && surface(top) <= fromY && isGround(top)) return surface(top);

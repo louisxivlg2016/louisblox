@@ -15,7 +15,8 @@ const overlaps = (minA: number, maxA: number, minB: number, maxB: number) => min
 export function isCollidable(block: Voxel | undefined) {
   if (!block || isGrassPlate(block) || isCarpet(block.kind) || isPainting(block.kind) || isWaterBlock(block.kind) || block.kind === BlockKind.Food || block.kind === BlockKind.JungleVine || isCrop(block.kind) || isLadder(block.kind) || isRail(block.kind)) return false;
   if (block.kind === BlockKind.OakSapling || block.kind === BlockKind.PineSapling || block.kind === BlockKind.AutumnSapling) return false;
-  return !(isDoor(block.kind) || isTrapdoor(block.kind)) || !block.open;
+  if (isDoor(block.kind)) return !block.open;
+  return true;
 }
 
 function slabCollides(block: Voxel, position: Vector, height: number) {
@@ -37,6 +38,17 @@ function smallTrapdoorCollides(block: Voxel, position: Vector, height: number) {
   return overlaps(position.x - RADIUS, position.x + RADIUS, block.x - 0.23, block.x + 0.23)
     && overlaps(position.z - RADIUS, position.z + RADIUS, block.z - 0.23, block.z + 0.23)
     && overlaps(position.y, position.y + height, block.y - 0.04, block.y + 0.04);
+}
+
+function trapdoorCollides(block: Voxel, position: Vector, height: number) {
+  if (!block.open) return overlaps(position.x - RADIUS, position.x + RADIUS, block.x - 0.5, block.x + 0.5)
+    && overlaps(position.z - RADIUS, position.z + RADIUS, block.z - 0.5, block.z + 0.5)
+    && overlaps(position.y, position.y + height, block.y - 0.49, block.y - 0.35);
+  const sideX = block.facing === 'east' ? 0.43 : block.facing === 'west' ? -0.43 : 0;
+  const sideZ = block.facing === 'south' ? 0.43 : block.facing === 'north' || !block.facing ? -0.43 : 0;
+  return overlaps(position.x - RADIUS, position.x + RADIUS, block.x + sideX - (sideX === 0 ? 0.5 : 0.07), block.x + sideX + (sideX === 0 ? 0.5 : 0.07))
+    && overlaps(position.z - RADIUS, position.z + RADIUS, block.z + sideZ - (sideZ === 0 ? 0.5 : 0.07), block.z + sideZ + (sideZ === 0 ? 0.5 : 0.07))
+    && overlaps(position.y, position.y + height, block.y - 0.49, block.y + 0.5);
 }
 
 function signCollides(block: Voxel, position: Vector, height: number) {
@@ -99,6 +111,10 @@ function collides(blocks: ReadonlyMap<string, Voxel>, position: Vector, cabin?: 
         }
         if (block && isSmallTrapdoor(block.kind)) {
           if (smallTrapdoorCollides(block, position, height)) return true;
+          continue;
+        }
+        if (block && isTrapdoor(block.kind)) {
+          if (trapdoorCollides(block, position, height)) return true;
           continue;
         }
         return true;
