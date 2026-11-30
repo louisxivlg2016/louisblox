@@ -129,7 +129,7 @@ export function cameraSystem(world: World, camera: Camera, dt = 1 / 60) {
   const scene = camera.parent instanceof Scene ? camera.parent : null;
   if (scene) {
     const block = getBlockIndex(world).get(voxelKey(Math.floor(camera.position.x + 0.5), Math.floor(camera.position.y + 0.5), Math.floor(camera.position.z + 0.5)));
-    if (block && !isWaterBlock(block.kind)) {
+    if (block && !isWaterBlock(block.kind) && isCollidable(block)) {
       scene.fog = new FogExp2('#101010', 0.035);
       if (scene.background instanceof Color) scene.background.set('#101010');
     } else scene.fog = null;

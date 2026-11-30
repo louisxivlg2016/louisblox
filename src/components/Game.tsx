@@ -20,6 +20,7 @@ import { PlayerView } from './Player';
 import { Projectiles } from './Projectiles';
 import { RuinFireballs } from './RuinFireballs';
 import { AnimalSleepPoses } from './AnimalSleepPoses';
+import { isCollidable } from '../game/systems/collisionSystem';
 import { Systems } from './Systems';
 import { TargetHighlight } from './TargetHighlight';
 import { Vehicles } from './Vehicles';
@@ -80,7 +81,7 @@ function Atmosphere() {
   const center = camera.position;
   const cameraBlock = getBlockIndex(world).get(voxelKey(Math.floor(center.x + 0.5), Math.floor(center.y + 0.5), Math.floor(center.z + 0.5)));
   const underwater = isWaterBlock(cameraBlock?.kind) || cameraBlock?.waterlogged === true;
-  const enclosed = cameraBlock !== undefined && !underwater;
+  const enclosed = cameraBlock !== undefined && !underwater && isCollidable(cameraBlock);
   const exteriorPlane = useGameStore((state) => state.riding === 'plane' && state.cameraMode !== 'first');
   const waterColor = new Color('#217fac');
   const skyColor = enclosed
