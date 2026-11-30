@@ -397,6 +397,8 @@ export function animalSystem(world: World, dt: number) {
       if (!raining) {
         companionship.shelterX = null;
         companionship.shelterZ = null;
+        const notice = useGameStore.getState().notice;
+        if (notice.includes('Allons nous abriter sous cet arbre') || notice.includes('Let us take shelter under this tree')) useGameStore.getState().setNotice('');
       }
       if (ownTamed && owner && position.distanceToSquared(owner) < 12 * 12) {
         const now = Date.now();
