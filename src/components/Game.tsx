@@ -19,6 +19,7 @@ import { DroppedItems } from './DroppedItems';
 import { PlayerView } from './Player';
 import { Projectiles } from './Projectiles';
 import { RuinFireballs } from './RuinFireballs';
+import { AnimalSleepPoses } from './AnimalSleepPoses';
 import { Systems } from './Systems';
 import { TargetHighlight } from './TargetHighlight';
 import { Vehicles } from './Vehicles';
@@ -184,6 +185,7 @@ export function Game() {
         <TargetHighlight key={`target-${generation}`} />
         <Systems key={`systems-${generation}`} spawn={level.spawn} />
       </Physics>
+      <AnimalSleepPoses />
       <RemoteAvatars key={`multiplayer-${generation}`} />
       {gameplayMode === 'football' && <><FootballBall /><FootballReferee /></>}
       <Hands />
