@@ -5,7 +5,7 @@ import { getBlockIndex } from './chunks';
 import { MIN_WORLD_Y } from './levels';
 import { translate } from './language';
 import { useGameStore } from './store';
-import { AnimalHit, AnimalMotion, AnimalPosition, Explosion, ExplosionMaterial, ExplosionMesh, ExplosionPosition, Player, PlayerPosition, RuinFireball, RuinFireballMesh, RuinFireballPosition, RuinFireballVelocity, RuinMonsterCombat } from './traits';
+import { AnimalHit, AnimalMotion, AnimalPosition, Player, PlayerPosition, RuinFireball, RuinFireballMesh, RuinFireballPosition, RuinFireballVelocity, RuinMonsterCombat } from './traits';
 import { raycastVoxel } from './voxel';
 
 const attacks = ['fireball', 'burst', 'nova', 'shockwave', 'rain'] as const;
@@ -39,15 +39,6 @@ function radial(world: World, origin: Vector3, count: number, speed: number) {
     const angle = index / count * Math.PI * 2;
     spawnFireball(world, origin, new Vector3(Math.sin(angle) * speed, 0, Math.cos(angle) * speed));
   }
-}
-
-function burst(world: World, position: Vector3) {
-  world.spawn(
-    Explosion({ time: 0.35, maxTime: 0.35, effect: 'firework', color: '#ffb400' }),
-    ExplosionPosition(position.clone()),
-    ExplosionMesh(),
-    ExplosionMaterial(),
-  );
 }
 
 export function ruinMonsterAttackSystem(world: World, dt: number) {
@@ -97,14 +88,12 @@ export function ruinMonsterAttackSystem(world: World, dt: number) {
     const hitPlayer = player && position.distanceTo(player) < 1;
     if (hitPlayer || hit || fireball.time > 6 || position.y < MIN_WORLD_Y) {
       if (hitPlayer) damagePlayer(world, fireball.damage);
-      burst(world, position);
       entity.destroy();
       return;
     }
     position.add(step);
     if (player && position.distanceTo(player) < 1) {
       damagePlayer(world, fireball.damage);
-      burst(world, position);
       entity.destroy();
     }
   });
