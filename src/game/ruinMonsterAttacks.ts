@@ -19,7 +19,7 @@ const attackNames = {
 const step = new Vector3();
 const direction = new Vector3();
 
-function spawnFireball(world: World, origin: Vector3, velocity: Vector3, damage = 2) {
+function spawnFireball(world: World, origin: Vector3, velocity: Vector3, damage = 5) {
   world.spawn(
     RuinFireball({ time: 0, damage }),
     RuinFireballPosition(origin.clone()),
@@ -73,7 +73,7 @@ export function ruinMonsterAttackSystem(world: World, dt: number) {
       for (let index = 0; index < 7; index += 1) {
         const angle = index / 7 * Math.PI * 2;
         const start = target.clone().add(new Vector3(Math.cos(angle) * (2 + index % 3), 8 + index % 2, Math.sin(angle) * (2 + index % 3)));
-        spawnFireball(world, start, new Vector3(0, -11, 0), 3);
+        spawnFireball(world, start, new Vector3(0, -11, 0), 5);
       }
     }
   });
