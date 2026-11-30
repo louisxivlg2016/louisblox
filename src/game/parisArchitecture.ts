@@ -5,14 +5,15 @@ type Put = (x: number, y: number, z: number, kind: BlockKind, facing?: Voxel['fa
 type Remove = (x: number, y: number, z: number) => void;
 type Side = 'north' | 'south' | 'east' | 'west';
 
-const sandstone = BlockKind.BeigeBrick;
+const defaultSandstone = BlockKind.BeigeBrick;
 const sandstoneStairs = BlockKind.StairSand;
 const sandstoneSlab = BlockKind.SlabSand;
 const darkSlate = BlockKind.GrayBrick;
-const copper = BlockKind.ConcreteGreen;
+const copper = BlockKind.ConcreteBlue;
 const iron = BlockKind.IronOre;
+const facadeColors = [BlockKind.BeigeBrick, BlockKind.WhiteBrick, BlockKind.ConcreteLightGray, BlockKind.ConcreteYellow] as const;
 
-function dome(put: Put, centerX: number, centerZ: number) {
+function dome(put: Put, centerX: number, centerZ: number, sandstone: BlockKind = defaultSandstone) {
   const base = [
     '. G A A A G .',
     'G A . . . A G',
@@ -62,6 +63,7 @@ function dome(put: Put, centerX: number, centerZ: number) {
 }
 
 export function writeParisBuilding(put: Put, centerX: number, ground: number, centerZ: number, half = 11) {
+  const sandstone = facadeColors[Math.abs(Math.round(centerX * 7 + centerZ * 13)) % facadeColors.length];
   const roofExtents = [half + 1, half, half, half - 1, half - 2, half - 3, half - 4];
   for (let tier = 0; tier < roofExtents.length; tier += 1) {
     const extent = roofExtents[tier];
@@ -128,7 +130,7 @@ export function writeParisBuilding(put: Put, centerX: number, ground: number, ce
       else if (module === 1 || module === 2) place(side, offset, y, iron, -1);
     }
   }
-  dome(put, centerX - half + 3, centerZ - half + 3);
+  dome(put, centerX - half + 3, centerZ - half + 3, sandstone);
 }
 
 export function writeParisMetro(put: Put, remove: Remove, centerX: number, ground: number, startZ: number) {

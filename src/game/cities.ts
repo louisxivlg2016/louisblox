@@ -1,11 +1,11 @@
 import { BlockKind, voxelKey } from './voxel';
-import { churchBlocks } from './churches';
 import type { Voxel } from './voxel';
 import type { GeneratedChunk } from './levels';
 import { CITY_CENTER_LIMIT, CITY_LIMIT } from './worldMode';
 import { generateCountrysideChunk } from './countryside';
 import { writeChurch } from './constructionTemplates';
 import { HISTORIC_CAPITALS, historicCapitalAt, writeHistoricLandmark } from './historicCapitals';
+import type { HistoricCapital } from './historicCapitals';
 import { writeParisBuilding, writeParisMetro } from './parisArchitecture';
 import { writeModernTower } from './modernTower';
 import { writeModernVilla } from './modernVilla';
@@ -13,6 +13,19 @@ import { writeFrenchPalace } from './frenchPalace';
 
 const GROUND = 5;
 const BLOCK_SIZE = 48;
+
+function ancientChurchAt(capital: HistoricCapital | null | undefined, bx: number, bz: number) {
+  return capital?.id === 'paris' && (bx === 0 && bz === -1 || (Math.abs(bx) % 9 === 0 && Math.abs(bz) % 9 === 0 && (bx !== 0 || bz !== 0)));
+}
+
+function ancientChurchDistrict(capital: HistoricCapital | null | undefined, bx: number, bz: number) {
+  if (capital?.id !== 'paris') return false;
+  const mainDistance = Math.max(Math.abs(bx), Math.abs(bz + 1));
+  const gridX = Math.abs(bx) % 9;
+  const gridZ = Math.abs(bz) % 9;
+  const periodicDistance = Math.max(Math.min(gridX, 9 - gridX), Math.min(gridZ, 9 - gridZ));
+  return mainDistance <= 1 || periodicDistance <= 1;
+}
 
 export const CITY_SPAWN = { x: 3, y: GROUND + 0.51, z: 0 };
 
@@ -96,10 +109,14 @@ export function generateCityChunk(cx: number, cz: number, seed: number, modern: 
         writeHistoricLandmark((x, y, z, kind, facing) => put(x, y, z, kind, facing), capital, centerX, GROUND, centerZ);
         continue;
       }
-      const church = modern && bx === 0 && bz === 0 || !modern && capital?.id === 'paris' && (bx === 0 && bz === -1 || (Math.abs(bx) % 9 === 0 && Math.abs(bz) % 9 === 0 && (bx !== 0 || bz !== 0)));
+      const church = !modern && ancientChurchAt(capital, bx, bz);
       if (church) {
-        if (modern) for (const block of churchBlocks(centerX, centerZ, GROUND + 1)) put(block.x, block.y, block.z, block.kind, block.facing, block.open);
-        else writeChurch((x, y, z, kind, options) => put(x, y, z, kind, options?.facing), centerX, GROUND, centerZ);
+        writeChurch((x, y, z, kind, options) => put(x, y, z, kind, options?.facing), centerX, GROUND, centerZ);
+        continue;
+      }
+      if (!modern && ancientChurchDistrict(capital, bx, bz)) continue;
+      if (modern && bx === 0 && bz === 0) {
+        writeModernVilla(put, centerX, GROUND, centerZ);
         continue;
       }
       if (modern && centerZ >= 76 && centerZ < 144) {
