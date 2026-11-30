@@ -1,10 +1,7 @@
 import { create } from 'zustand';
 import type { World } from 'koota';
 import { Vector3 } from 'three';
-import { getBlockIndex } from './chunks';
-import { groundAt } from './vehicles';
-import { moveVoxelCharacter } from './systems/collisionSystem';
-import { findPath } from './systems/traderNavigation';
+import { findPath, walkableGround } from './systems/traderNavigation';
 import { isNight } from './dayNight';
 import { Fire, Player, PlayerPosition } from './traits';
 import { addVoxel } from './chunks';
@@ -62,11 +59,13 @@ function notice(fr: string, en: string) {
 }
 
 const npcPaths = new Map<string, { key: string; points: Array<{ x: number; y: number; z: number }> }>();
+const npcAvoidance = new Map<string, { yaw: number; until: number }>();
 
 function move(world: World, npc: RoleplayNpc, target: { x: number; z: number }, dt: number, speed: number) {
   const remaining = Math.hypot(target.x - npc.x, target.z - npc.z);
   if (remaining < 0.2) {
     npcPaths.delete(npc.id);
+    npcAvoidance.delete(npc.id);
     return true;
   }
   const key = `${useGameStore.getState().worldId}:${target.x},${target.z}`;
@@ -90,12 +89,28 @@ function move(world: World, npc: RoleplayNpc, target: { x: number; z: number }, 
   const distance = Math.hypot(dx, dz);
   if (distance < 0.2) return false;
   const step = Math.min(distance, speed * dt);
-  const position = new Vector3(npc.x, npc.y, npc.z);
-  moveVoxelCharacter(getBlockIndex(world), position, { x: dx / distance * step, y: 0, z: dz / distance * step }, false);
-  const ground = groundAt(world, position.x, position.z, position.y + 0.49);
-  npc.x = position.x;
-  npc.z = position.z;
-  npc.y = ground + 0.01;
+  const now = performance.now();
+  const previousAvoidance = npcAvoidance.get(npc.id);
+  const yaw = previousAvoidance && previousAvoidance.until > now ? previousAvoidance.yaw : Math.atan2(dx, dz);
+  let best: { x: number; y: number; z: number; angle: number; offset: number; score: number } | null = null;
+  for (const offset of [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, Math.PI * 0.75, -Math.PI * 0.75, Math.PI]) {
+    const angle = yaw + offset;
+    const x = npc.x + Math.sin(angle) * step;
+    const z = npc.z + Math.cos(angle) * step;
+    const ground = walkableGround(world, x, z, npc.y, 1.05, false);
+    if (ground === null) continue;
+    const score = distance - Math.hypot(waypoint.x - x, waypoint.z - z) - Math.abs(offset) * 0.002;
+    if (!best || score > best.score) best = { x, y: ground + 0.01, z, angle, offset, score };
+  }
+  if (best) {
+    if (best.offset !== 0) npcAvoidance.set(npc.id, { yaw: best.angle, until: now + 700 });
+    npc.x = best.x;
+    npc.y = best.y;
+    npc.z = best.z;
+  } else {
+    npcAvoidance.set(npc.id, { yaw: yaw + Math.PI / 2, until: now + 700 });
+    npcPaths.delete(npc.id);
+  }
   return false;
 }
 
