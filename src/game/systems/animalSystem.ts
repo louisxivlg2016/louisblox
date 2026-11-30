@@ -5,7 +5,7 @@ import { isCrop } from '../extraBlocks';
 import { biomeAt, heightAt, MIN_WORLD_Y } from '../levels';
 import { turnToward } from '../rotation';
 import { groundAt } from '../vehicles';
-import { isWaterBlock, voxelKey } from '../voxel';
+import { BlockKind, isWaterBlock, voxelKey } from '../voxel';
 import type { AnimalKind } from '../animals';
 import { spawnChunkZombies } from '../animals';
 import { Animal, AnimalCompanionship, AnimalHealth, AnimalHit, AnimalHome, AnimalLove, AnimalMesh, AnimalMotion, AnimalPosition, AnimalRest, AnimalTame, CamelLeash, Chunk, Environment, HorseRider, Player, PlayerHealth, PlayerPosition, RuinMonster, Sleep } from '../traits';
@@ -57,9 +57,21 @@ function blockAt(world: World, x: number, y: number, z: number) {
 
 const isLoaded = isChunkLoaded;
 
-function bodyClear(world: World, x: number, z: number, feetY: number) {
-  const block = blockAt(world, x, feetY + 0.35, z);
-  return !block || isWaterBlock(block.kind) || !isCollidable(block);
+const animalFoliage = new Set<BlockKind>([BlockKind.Leaves, BlockKind.PineLeaves, BlockKind.AutumnLeaves, BlockKind.JungleLeaves, BlockKind.JungleVine, BlockKind.Apple]);
+const animalBodyHeights: Record<AnimalKind, number> = {
+  camel: 1.8, cow: 1.5, horse: 1.6, pig: 1.1, sheep: 1.2, chicken: 1.2, duck: 1,
+  bear: 1.6, deer: 1.4, wolf: 1.1, snowWolf: 1.1, snowBear: 1.6, snowDeer: 1.4,
+  zombie: 1.8, monkey: 1.2, ocelot: 0.9, giraffe: 2.6, elephant: 2.2,
+};
+
+function bodyClear(world: World, x: number, z: number, feetY: number, kind: AnimalKind) {
+  const height = animalBodyHeights[kind];
+  const samples = height > 1.4 ? [0.35, height / 2, height - 0.1] : [0.35, height - 0.1];
+  for (const sample of samples) {
+    const block = blockAt(world, x, feetY + sample, z);
+    if (block && !isWaterBlock(block.kind) && !animalFoliage.has(block.kind) && isCollidable(block)) return false;
+  }
+  return true;
 }
 
 function openBearDoor(world: World, x: number, feetY: number, z: number, kind: AnimalKind) {
@@ -127,7 +139,7 @@ function recoverSafePosition(world: World, kind: AnimalKind, position: Vector3, 
   if (!saved || saved.distanceToSquared(position) < 0.0001 || !withinHomeBiome(world, entity, saved.x, saved.z) || !isLoaded(world, saved.x, saved.z)) return false;
   const ground = groundAt(world, saved.x, saved.z, saved.y + 0.2);
   if (kind === 'zombie' && useGameStore.getState().gameplayMode !== 'planet' && ground > heightAt(Math.round(saved.x), Math.round(saved.z), getWorldSeed(world)) + 1.05) return false;
-  if (!walkableGround(world, saved.x, saved.z, ground) || !bodyClear(world, saved.x, saved.z, ground)) return false;
+  if (!walkableGround(world, saved.x, saved.z, ground) || !bodyClear(world, saved.x, saved.z, ground, kind)) return false;
   position.set(saved.x, ground, saved.z);
   return true;
 }
@@ -141,7 +153,7 @@ function rescueAnimal(world: World, kind: AnimalKind, position: Vector3, entity:
     if (!withinHomeBiome(world, entity, x, z) || !isLoaded(world, x, z)) continue;
     const ground = groundAt(world, x, z, position.y + 2.2);
     if (kind === 'zombie' && useGameStore.getState().gameplayMode !== 'planet' && ground > heightAt(Math.round(x), Math.round(z), getWorldSeed(world)) + 1.05) continue;
-    if (!walkableGround(world, x, z, ground) || ground > position.y + climbRise(entity) || position.y - ground > 4 || !bodyClear(world, x, z, ground)) continue;
+    if (!walkableGround(world, x, z, ground) || ground > position.y + climbRise(entity) || position.y - ground > 4 || !bodyClear(world, x, z, ground, kind)) continue;
     position.set(x, ground, z);
     return true;
   }
@@ -190,17 +202,16 @@ function moveInDirection(world: World, kind: AnimalKind, position: Vector3, moti
   if (!isLoaded(world, x, z)) return false;
   openBearDoor(world, x, position.y, z, kind);
   const levelGround = groundAt(world, x, z, position.y + 0.49);
-  const levelPassage = walkableGround(world, x, z, levelGround) && levelGround <= position.y + 1.05 && (position.y - levelGround <= MAX_WALK_DOWN || !motion.grounded) && bodyClear(world, x, z, levelGround);
+  const levelPassage = walkableGround(world, x, z, levelGround) && levelGround <= position.y + 1.05 && (position.y - levelGround <= MAX_WALK_DOWN || !motion.grounded) && bodyClear(world, x, z, levelGround, kind);
   const ground = levelPassage || !allowHighClimb ? levelGround : groundAt(world, x, z, position.y + climbRise(entity) + 0.05);
   if (kind === 'zombie' && useGameStore.getState().gameplayMode !== 'planet' && ground > heightAt(Math.round(x), Math.round(z), getWorldSeed(world)) + 1.05) return false;
-  if (!walkableGround(world, x, z, ground) || ground > position.y + climbRise(entity) || (position.y - ground > MAX_WALK_DOWN && motion.grounded) || !bodyClear(world, x, z, ground)) return false;
+  if (!walkableGround(world, x, z, ground) || ground > position.y + climbRise(entity) || (position.y - ground > MAX_WALK_DOWN && motion.grounded) || !bodyClear(world, x, z, ground, kind)) return false;
+  if (motion.grounded && ground - position.y > 1.05 && !isTamedAnimal(entity)) return false;
   position.x = x;
   position.z = z;
   if (motion.grounded && ground > position.y) {
-    if (ground - position.y > 1.05) {
-      if (!isTamedAnimal(entity)) return false;
-      motion.climbTarget = ground;
-    } else position.y = ground;
+    if (ground - position.y > 1.05) motion.climbTarget = ground;
+    else position.y = ground;
   }
   if (!updateAnimalVertical(world, position, motion, dt, entity)) return false;
   motion.yaw = yaw;
@@ -247,9 +258,9 @@ function moveAnimalStep(world: World, kind: AnimalKind, position: Vector3, motio
     return updateAnimalVertical(world, position, motion, dt, entity);
   }
   if (!isLoaded(world, position.x, position.z) && !recoverSafePosition(world, kind, position, entity) && !rescueAnimal(world, kind, position, entity)) return true;
-  if (motion.climbTarget === null && !bodyClear(world, position.x, position.z, position.y)) {
+  if (motion.climbTarget === null && !bodyClear(world, position.x, position.z, position.y, kind)) {
     const ground = groundAt(world, position.x, position.z, position.y + MAX_CLIMB_RISE + 0.05);
-    if (ground > position.y && ground <= position.y + MAX_CLIMB_RISE && (naturalGround === null || ground <= naturalGround + 1.05) && walkableGround(world, position.x, position.z, ground) && bodyClear(world, position.x, position.z, ground)) {
+    if (ground > position.y && ground <= position.y + MAX_CLIMB_RISE && (naturalGround === null || ground <= naturalGround + 1.05) && walkableGround(world, position.x, position.z, ground) && bodyClear(world, position.x, position.z, ground, kind)) {
       motion.climbTarget = ground;
       motion.velocityY = 0;
       motion.grounded = false;
@@ -288,7 +299,7 @@ function separateZombieFromPlayer(world: World, position: Vector3, motion: Motio
     if (!withinHomeBiome(world, entity, x, z) || !isLoaded(world, x, z)) continue;
     const ground = groundAt(world, x, z, player.y + MAX_CLIMB_RISE);
     if (ground > heightAt(Math.round(x), Math.round(z), getWorldSeed(world)) + 1.05) continue;
-    if (!walkableGround(world, x, z, ground) || !bodyClear(world, x, z, ground)) continue;
+    if (!walkableGround(world, x, z, ground) || !bodyClear(world, x, z, ground, 'zombie')) continue;
     position.set(x, ground, z);
     motion.velocityY = 0;
     motion.grounded = true;
@@ -478,7 +489,7 @@ export function animalSystem(world: World, dt: number) {
         const candidateZ = z + dz;
         if (!isLoaded(world, candidateX, candidateZ)) loadChunk(world, chunkCoordinate(candidateX), chunkCoordinate(candidateZ));
         const ground = groundAt(world, candidateX, candidateZ, owner.y + 24);
-        if (!walkableGround(world, candidateX, candidateZ, ground) || !bodyClear(world, candidateX, candidateZ, ground)) continue;
+        if (!walkableGround(world, candidateX, candidateZ, ground) || !bodyClear(world, candidateX, candidateZ, ground, animal.kind)) continue;
         position.set(candidateX, ground, candidateZ);
         rememberSafePosition(world, entity, position);
         distanceSquared = position.distanceToSquared(owner);
