@@ -3,7 +3,7 @@ import { spawnAnimal } from './animals';
 import { nearestRuinOfType } from './ruins';
 import type { RuinType } from './ruins';
 import { useGameStore } from './store';
-import { AnimalHealth, RuinBoss, RuinMonster, RuinMonsterCombat } from './traits';
+import { AnimalHealth, AnimalHome, RuinBoss, RuinMonster, RuinMonsterCombat } from './traits';
 
 const TYPES: RuinType[] = ['church', 'palace', 'fort'];
 const GUARDIAN_OFFSETS = [[-4, 3], [4, -3], [-4, -3]] as const;
@@ -22,6 +22,7 @@ export function spawnRuinMonsters(world: World, cx: number, cz: number, seed: nu
         return;
       }
       entity.add(RuinMonster);
+      entity.set(AnimalHome, { x: site.x, y: site.baseY, z: site.z, radius: type === 'church' ? 30 : type === 'palace' ? 16 : 18 });
       if (boss) entity.add(RuinBoss, RuinMonsterCombat());
       entity.set(AnimalHealth, { value: boss ? 30 : 12 });
       entities.push(entity);

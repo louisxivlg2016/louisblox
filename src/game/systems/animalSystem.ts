@@ -197,9 +197,18 @@ function updateAnimalVertical(world: World, position: Vector3, motion: Motion, d
 
 function withinHomeBiome(world: World, entity: Entity, x: number, z: number) {
   const home = entity.get(AnimalHome);
+  if (entity.has(RuinMonster) && home) return Math.abs(x - home.x) <= home.radius && Math.abs(z - home.z) <= home.radius;
   if (!home || isTamedAnimal(entity)) return true;
   const seed = getWorldSeed(world);
   return biomeAt(home.x, home.z, seed) === biomeAt(x, z, seed);
+}
+
+function keepRuinMonsterHome(entity: Entity, position: Vector3) {
+  if (!entity.has(RuinMonster)) return;
+  const home = entity.get(AnimalHome);
+  if (!home) return;
+  position.x = Math.max(home.x - home.radius, Math.min(home.x + home.radius, position.x));
+  position.z = Math.max(home.z - home.radius, Math.min(home.z + home.radius, position.z));
 }
 
 function ownerIsAbove(world: World, entity: Entity, position: Vector3) {
@@ -387,6 +396,7 @@ export function animalSystem(world: World, dt: number) {
   const claimedDefenseTargets = new Set<Entity>();
 
   world.query(Animal, AnimalHealth, AnimalHit, AnimalPosition, AnimalMotion, AnimalMesh).updateEach(([animal, animalHealth, hit, position, motion, mesh], entity) => {
+    keepRuinMonsterHome(entity, position);
     const love = entity.get(AnimalLove);
     if (love) entity.set(AnimalLove, { time: Math.max(0, love.time - dt) });
     keepZombieOnNaturalGround(world, animal.kind, position, motion, entity);

@@ -48,7 +48,6 @@ function materials(golden: boolean) {
     eye: new MeshBasicMaterial({ color: golden ? '#fffbd0' : '#8cf7ff' }),
     rune: new MeshBasicMaterial({ color: golden ? '#fff27a' : '#42dfff' }),
     eyeGlow: new MeshBasicMaterial({ color: golden ? '#ffe65c' : '#55e7ff', transparent: true, opacity: 0.28, depthWrite: false, blending: AdditiveBlending }),
-    aura: new MeshBasicMaterial({ color: golden ? '#ffc400' : '#35caff', transparent: true, opacity: 0.7, depthWrite: false, blending: AdditiveBlending }),
     auraInner: new MeshBasicMaterial({ color: golden ? '#ff7b00' : '#7668ff', transparent: true, opacity: 0.42, depthWrite: false, blending: AdditiveBlending }),
     flame: new MeshBasicMaterial({ color: golden ? '#ffd329' : '#3fd9ff', transparent: true, opacity: 0.34, depthWrite: false, blending: AdditiveBlending }),
   };
@@ -67,8 +66,6 @@ function Voxel({ position, size, material, rotation }: VoxelProps) {
 
 export function RuinMonsterModel({ entity }: { entity: Entity }) {
   const body = useRef<Group>(null);
-  const aura = useRef<Group>(null);
-  const innerAura = useRef<Group>(null);
   const particles = useRef<Group>(null);
   const flames = useRef<Group>(null);
   const leftArm = useRef<Group>(null);
@@ -111,14 +108,6 @@ export function RuinMonsterModel({ entity }: { entity: Entity }) {
     if (flames.current) for (const [index, flame] of flames.current.children.entries()) {
       flame.scale.y = 0.85 + Math.sin(time * 6 + index * 1.7) * 0.28 + (attacking ? 0.35 : 0);
       flame.position.y = 0.55 + (index % 4) * 0.58 + Math.sin(time * 4 + index) * 0.18;
-    }
-    if (aura.current) {
-      aura.current.rotation.y = time * 0.85;
-      aura.current.scale.setScalar(1 + Math.sin(time * 3.2) * 0.09);
-    }
-    if (innerAura.current) {
-      innerAura.current.rotation.y = -time * 1.25;
-      innerAura.current.rotation.z = Math.sin(time * 1.7) * 0.25;
     }
     if (particles.current) {
       particles.current.rotation.y = -time * 1.5;
@@ -191,13 +180,6 @@ export function RuinMonsterModel({ entity }: { entity: Entity }) {
         {[1.3, 1.62, 1.94, 2.26].map((y, index) => <Voxel key={y} position={[0, y, -0.42]} size={[0.18 - index * 0.015, 0.26, 0.24]} material={index % 2 ? material.lightArmor : material.armor} rotation={[Math.PI / 4, 0, 0]} />)}
       </group>
 
-      <group ref={aura} name="ruin-monster-aura" position={[0, 0.18, 0]}>
-        <mesh rotation={[Math.PI / 2, 0, 0]} material={material.aura}><torusGeometry args={[1.6, 0.055, 8, 64]} /></mesh>
-        <mesh rotation={[Math.PI / 2, 0, 0]} scale={1.15} material={material.auraInner}><torusGeometry args={[1.6, 0.03, 8, 64]} /></mesh>
-      </group>
-      <group ref={innerAura} name="ruin-monster-inner-aura" position={[0, 1.35, 0]} rotation={[0.35, 0, 0]}>
-        <mesh rotation={[0.2, 0.35, 0]} material={material.aura}><torusGeometry args={[1.35, 0.04, 8, 48]} /></mesh>
-      </group>
       <group ref={flames} name="ruin-monster-dragon-aura">
         {Array.from({ length: 20 }, (_, index) => {
           const angle = index / 20 * Math.PI * 2;
