@@ -138,7 +138,7 @@ function recoverSafePosition(world: World, kind: AnimalKind, position: Vector3, 
   const saved = safePositions.get(world)?.get(entity);
   if (!saved || saved.distanceToSquared(position) < 0.0001 || !withinHomeBiome(world, entity, saved.x, saved.z) || !isLoaded(world, saved.x, saved.z)) return false;
   const ground = groundAt(world, saved.x, saved.z, saved.y + 0.2);
-  if (kind === 'zombie' && useGameStore.getState().gameplayMode !== 'planet' && ground > heightAt(Math.round(saved.x), Math.round(saved.z), getWorldSeed(world)) + 1.05) return false;
+  if (kind === 'zombie' && !entity.has(RuinMonster) && useGameStore.getState().gameplayMode !== 'planet' && ground > heightAt(Math.round(saved.x), Math.round(saved.z), getWorldSeed(world)) + 1.05) return false;
   if (!walkableGround(world, saved.x, saved.z, ground) || !bodyClear(world, saved.x, saved.z, ground, kind)) return false;
   position.set(saved.x, ground, saved.z);
   return true;
@@ -152,7 +152,7 @@ function rescueAnimal(world: World, kind: AnimalKind, position: Vector3, entity:
     const z = position.z + dz * direction;
     if (!withinHomeBiome(world, entity, x, z) || !isLoaded(world, x, z)) continue;
     const ground = groundAt(world, x, z, position.y + 2.2);
-    if (kind === 'zombie' && useGameStore.getState().gameplayMode !== 'planet' && ground > heightAt(Math.round(x), Math.round(z), getWorldSeed(world)) + 1.05) continue;
+    if (kind === 'zombie' && !entity.has(RuinMonster) && useGameStore.getState().gameplayMode !== 'planet' && ground > heightAt(Math.round(x), Math.round(z), getWorldSeed(world)) + 1.05) continue;
     if (!walkableGround(world, x, z, ground) || ground > position.y + climbRise(entity) || position.y - ground > 4 || !bodyClear(world, x, z, ground, kind)) continue;
     position.set(x, ground, z);
     return true;
@@ -204,7 +204,7 @@ function moveInDirection(world: World, kind: AnimalKind, position: Vector3, moti
   const levelGround = groundAt(world, x, z, position.y + 0.49);
   const levelPassage = walkableGround(world, x, z, levelGround) && levelGround <= position.y + 1.05 && (position.y - levelGround <= MAX_WALK_DOWN || !motion.grounded) && bodyClear(world, x, z, levelGround, kind);
   const ground = levelPassage || !allowHighClimb ? levelGround : groundAt(world, x, z, position.y + climbRise(entity) + 0.05);
-  if (kind === 'zombie' && useGameStore.getState().gameplayMode !== 'planet' && ground > heightAt(Math.round(x), Math.round(z), getWorldSeed(world)) + 1.05) return false;
+  if (kind === 'zombie' && !entity.has(RuinMonster) && useGameStore.getState().gameplayMode !== 'planet' && ground > heightAt(Math.round(x), Math.round(z), getWorldSeed(world)) + 1.05) return false;
   if (!walkableGround(world, x, z, ground) || ground > position.y + climbRise(entity) || (position.y - ground > MAX_WALK_DOWN && motion.grounded) || !bodyClear(world, x, z, ground, kind)) return false;
   if (motion.grounded && ground - position.y > 1.05 && !isTamedAnimal(entity)) return false;
   position.x = x;
@@ -236,8 +236,8 @@ function moveAroundObstacle(world: World, kind: AnimalKind, position: Vector3, m
   return false;
 }
 
-function keepZombieOnNaturalGround(world: World, kind: AnimalKind, position: Vector3, motion: Motion) {
-  if (kind !== 'zombie' || useGameStore.getState().gameplayMode === 'planet') return;
+function keepZombieOnNaturalGround(world: World, kind: AnimalKind, position: Vector3, motion: Motion, entity: Entity) {
+  if (kind !== 'zombie' || entity.has(RuinMonster) || useGameStore.getState().gameplayMode === 'planet') return;
   const naturalGround = heightAt(Math.round(position.x), Math.round(position.z), getWorldSeed(world)) + 0.5;
   const ground = groundAt(world, position.x, position.z, position.y + MAX_CLIMB_RISE + 0.05);
   if (ground <= naturalGround + 1.05) return;
@@ -250,8 +250,8 @@ function keepZombieOnNaturalGround(world: World, kind: AnimalKind, position: Vec
 }
 
 function moveAnimalStep(world: World, kind: AnimalKind, position: Vector3, motion: Motion, dt: number, entity: Entity, panic = 0, speedOverride?: number) {
-  keepZombieOnNaturalGround(world, kind, position, motion);
-  const naturalGround = kind === 'zombie' && useGameStore.getState().gameplayMode !== 'planet' ? heightAt(Math.round(position.x), Math.round(position.z), getWorldSeed(world)) + 0.5 : null;
+  keepZombieOnNaturalGround(world, kind, position, motion, entity);
+  const naturalGround = kind === 'zombie' && !entity.has(RuinMonster) && useGameStore.getState().gameplayMode !== 'planet' ? heightAt(Math.round(position.x), Math.round(position.z), getWorldSeed(world)) + 0.5 : null;
   const groundBelow = groundAt(world, position.x, position.z, position.y + 0.2);
   if (motion.climbTarget === null && position.y > groundBelow + 0.05) {
     motion.grounded = false;
@@ -298,7 +298,7 @@ function separateZombieFromPlayer(world: World, position: Vector3, motion: Motio
     const z = player.z + Math.cos(angle) * 1.55;
     if (!withinHomeBiome(world, entity, x, z) || !isLoaded(world, x, z)) continue;
     const ground = groundAt(world, x, z, player.y + MAX_CLIMB_RISE);
-    if (ground > heightAt(Math.round(x), Math.round(z), getWorldSeed(world)) + 1.05) continue;
+    if (!entity.has(RuinMonster) && ground > heightAt(Math.round(x), Math.round(z), getWorldSeed(world)) + 1.05) continue;
     if (!walkableGround(world, x, z, ground) || !bodyClear(world, x, z, ground, 'zombie')) continue;
     position.set(x, ground, z);
     motion.velocityY = 0;
@@ -367,7 +367,7 @@ export function animalSystem(world: World, dt: number) {
   world.query(Animal, AnimalHealth, AnimalHit, AnimalPosition, AnimalMotion, AnimalMesh).updateEach(([animal, animalHealth, hit, position, motion, mesh], entity) => {
     const love = entity.get(AnimalLove);
     if (love) entity.set(AnimalLove, { time: Math.max(0, love.time - dt) });
-    keepZombieOnNaturalGround(world, animal.kind, position, motion);
+    keepZombieOnNaturalGround(world, animal.kind, position, motion, entity);
     const tamed = isTamedAnimal(entity);
     const ownTamed = isOwnTamedAnimal(entity);
     const owner = tamed ? animalOwnerPosition(entity, player, selfId, remotePlayers, ownerPositions) : null;

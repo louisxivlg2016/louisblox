@@ -1,8 +1,68 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { AdditiveBlending } from 'three';
-import type { Group } from 'three';
+import { AdditiveBlending, Color, DataTexture, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, SRGBColorSpace } from 'three';
+import type { Group, Material, Vector3 } from 'three';
 import type { Entity } from 'koota';
+import { AnimalPosition } from '../game/traits';
+
+function pixelTexture(base: number[], light: number[], dark: number[], seed: number) {
+  const size = 16;
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
+    const noise = ((x * 37 + y * 61 + seed * 17 + (x * y) * 13) % 101) / 100;
+    const crack = (x * 7 + y * 11 + seed) % 43 === 0 || (x + y * 3 + seed) % 37 === 0;
+    const color = crack ? dark : noise > 0.82 ? light : noise < 0.18 ? dark : base;
+    const index = (y * size + x) * 4;
+    data[index] = color[0];
+    data[index + 1] = color[1];
+    data[index + 2] = color[2];
+    data[index + 3] = 255;
+  }
+  const texture = new DataTexture(data, size, size);
+  texture.magFilter = NearestFilter;
+  texture.minFilter = NearestFilter;
+  texture.generateMipmaps = false;
+  texture.colorSpace = SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function stoneMaterial(base: number[], light: number[], dark: number[], seed: number) {
+  return new MeshStandardMaterial({
+    map: pixelTexture(base, light, dark, seed),
+    roughness: 0.82,
+    metalness: 0.12,
+    emissive: new Color().setRGB(dark[0] / 255 * 0.25, dark[1] / 255 * 0.25, dark[2] / 255 * 0.25),
+    emissiveIntensity: 0.45,
+  });
+}
+
+function materials() {
+  return {
+    skin: stoneMaterial([30, 83, 139], [55, 119, 177], [14, 42, 76], 3),
+    armor: stoneMaterial([20, 49, 91], [42, 84, 137], [7, 20, 46], 7),
+    lightArmor: stoneMaterial([48, 113, 172], [88, 156, 207], [22, 63, 108], 11),
+    dark: new MeshStandardMaterial({ color: '#07152c', roughness: 0.9 }),
+    mouth: new MeshBasicMaterial({ color: '#02050c' }),
+    claw: new MeshStandardMaterial({ color: '#b9e6f2', roughness: 0.4, metalness: 0.18, emissive: '#234d67', emissiveIntensity: 0.5 }),
+    eye: new MeshBasicMaterial({ color: '#8cf7ff' }),
+    rune: new MeshBasicMaterial({ color: '#42dfff' }),
+    eyeGlow: new MeshBasicMaterial({ color: '#55e7ff', transparent: true, opacity: 0.28, depthWrite: false, blending: AdditiveBlending }),
+    aura: new MeshBasicMaterial({ color: '#35caff', transparent: true, opacity: 0.7, depthWrite: false, blending: AdditiveBlending }),
+    auraInner: new MeshBasicMaterial({ color: '#7668ff', transparent: true, opacity: 0.42, depthWrite: false, blending: AdditiveBlending }),
+  };
+}
+
+type VoxelProps = {
+  position: [number, number, number];
+  size: [number, number, number];
+  material: Material;
+  rotation?: [number, number, number];
+};
+
+function Voxel({ position, size, material, rotation }: VoxelProps) {
+  return <mesh position={position} rotation={rotation} material={material}><boxGeometry args={size} /></mesh>;
+}
 
 export function RuinMonsterModel({ entity }: { entity: Entity }) {
   const body = useRef<Group>(null);
@@ -11,13 +71,31 @@ export function RuinMonsterModel({ entity }: { entity: Entity }) {
   const particles = useRef<Group>(null);
   const leftArm = useRef<Group>(null);
   const rightArm = useRef<Group>(null);
-  useFrame(({ clock }) => {
+  const leftLeg = useRef<Group>(null);
+  const rightLeg = useRef<Group>(null);
+  const previousPosition = useRef<Vector3 | null>(null);
+  const walkBlend = useRef(0);
+  const material = useMemo(materials, []);
+
+  useFrame(({ clock }, delta) => {
     const time = clock.elapsedTime + Number(entity) * 0.37;
-    if (body.current) body.current.position.y = Math.sin(time * 2.4) * 0.06;
+    const position = entity.get(AnimalPosition);
+    const moved = position && previousPosition.current ? Math.hypot(position.x - previousPosition.current.x, position.z - previousPosition.current.z) : 0;
+    const walking = moved > 0.0005 ? 1 : 0;
+    walkBlend.current += (walking - walkBlend.current) * Math.min(1, delta * 10);
+    if (position) {
+      if (previousPosition.current) previousPosition.current.copy(position);
+      else previousPosition.current = position.clone();
+    }
+    const stride = Math.sin(time * 6.5) * walkBlend.current;
+    if (body.current) body.current.position.y = Math.sin(time * 2.4) * 0.035 + Math.abs(stride) * 0.045;
+    if (leftLeg.current) leftLeg.current.rotation.x = stride * 0.38;
+    if (rightLeg.current) rightLeg.current.rotation.x = -stride * 0.38;
+    if (leftArm.current) leftArm.current.rotation.x = -0.18 - stride * 0.22;
+    if (rightArm.current) rightArm.current.rotation.x = -0.18 + stride * 0.22;
     if (aura.current) {
       aura.current.rotation.y = time * 0.85;
-      const pulse = 1 + Math.sin(time * 3.2) * 0.1;
-      aura.current.scale.setScalar(pulse);
+      aura.current.scale.setScalar(1 + Math.sin(time * 3.2) * 0.09);
     }
     if (innerAura.current) {
       innerAura.current.rotation.y = -time * 1.25;
@@ -27,42 +105,86 @@ export function RuinMonsterModel({ entity }: { entity: Entity }) {
       particles.current.rotation.y = -time * 1.5;
       particles.current.position.y = 0.25 + Math.sin(time * 2.8) * 0.18;
     }
-    if (leftArm.current) leftArm.current.rotation.x = -0.25 + Math.sin(time * 3.4) * 0.22;
-    if (rightArm.current) rightArm.current.rotation.x = -0.25 + Math.sin(time * 3.4 + Math.PI) * 0.22;
   });
 
   return (
     <group name="ruin-monster" scale={1.12}>
       <group ref={body} name="ruin-monster-body">
-        <mesh position={[-0.28, 0.48, 0]}><boxGeometry args={[0.38, 0.95, 0.46]} /><meshStandardMaterial color="#102c59" roughness={0.8} /></mesh>
-        <mesh position={[0.28, 0.48, 0]}><boxGeometry args={[0.38, 0.95, 0.46]} /><meshStandardMaterial color="#102c59" roughness={0.8} /></mesh>
-        <mesh position={[0, 1.35, 0]}><boxGeometry args={[1.05, 1.15, 0.62]} /><meshStandardMaterial color="#17477f" emissive="#071b38" emissiveIntensity={0.7} roughness={0.72} /></mesh>
-        <mesh position={[0, 1.55, 0.34]}><boxGeometry args={[0.48, 0.52, 0.08]} /><meshStandardMaterial color="#2b76b7" emissive="#123b66" emissiveIntensity={0.8} /></mesh>
-        <mesh position={[0, 2.3, 0]}><boxGeometry args={[0.82, 0.78, 0.72]} /><meshStandardMaterial color="#235d9b" emissive="#0b274a" emissiveIntensity={0.65} /></mesh>
-        <mesh position={[0, 2.08, 0.39]}><boxGeometry args={[0.48, 0.18, 0.08]} /><meshBasicMaterial color="#050810" /></mesh>
-        {[-0.17, -0.06, 0.06, 0.17].map((x) => <mesh key={x} position={[x, 2.04, 0.45]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[0.045, 0.2, 4]} /><meshStandardMaterial color="#d9f5ff" /></mesh>)}
-        {[-0.21, 0.21].map((x) => <mesh key={x} position={[x, 2.39, 0.38]}><boxGeometry args={[0.14, 0.11, 0.08]} /><meshBasicMaterial color="#ff263c" /></mesh>)}
-        {[-0.21, 0.21].map((x) => <mesh key={x} position={[x, 2.51, 0.4]} rotation={[0, 0, x < 0 ? -0.2 : 0.2]}><boxGeometry args={[0.22, 0.07, 0.06]} /><meshStandardMaterial color="#081a34" /></mesh>)}
-        {[-1, 1].map((side) => <group key={side} ref={side < 0 ? leftArm : rightArm} position={[side * 0.72, 1.8, 0]}>
-          <mesh position={[side * 0.12, -0.5, 0]} rotation={[0, 0, side * -0.12]}><boxGeometry args={[0.36, 1.15, 0.42]} /><meshStandardMaterial color="#1a4f8d" /></mesh>
-          <mesh position={[side * 0.18, -1.15, 0.08]}><boxGeometry args={[0.42, 0.34, 0.5]} /><meshStandardMaterial color="#2a78b9" /></mesh>
-          {[-0.13, 0, 0.13].map((z) => <mesh key={z} position={[side * 0.18, -1.38, z]}><coneGeometry args={[0.055, 0.34, 4]} /><meshStandardMaterial color="#9be2ff" emissive="#316b91" /></mesh>)}
+        <group ref={leftLeg} position={[-0.27, 1.05, 0]}>
+          <Voxel position={[0, -0.32, 0]} size={[0.4, 0.65, 0.48]} material={material.armor} />
+          <Voxel position={[0, -0.78, 0.02]} size={[0.34, 0.5, 0.4]} material={material.skin} />
+          <Voxel position={[0, -0.53, 0.26]} size={[0.38, 0.18, 0.1]} material={material.lightArmor} />
+          <Voxel position={[0, -1.01, 0.12]} size={[0.44, 0.2, 0.66]} material={material.armor} />
+          <Voxel position={[0, -1.04, 0.47]} size={[0.36, 0.12, 0.16]} material={material.claw} />
+        </group>
+        <group ref={rightLeg} position={[0.27, 1.05, 0]}>
+          <Voxel position={[0, -0.32, 0]} size={[0.4, 0.65, 0.48]} material={material.armor} />
+          <Voxel position={[0, -0.78, 0.02]} size={[0.34, 0.5, 0.4]} material={material.skin} />
+          <Voxel position={[0, -0.53, 0.26]} size={[0.38, 0.18, 0.1]} material={material.lightArmor} />
+          <Voxel position={[0, -1.01, 0.12]} size={[0.44, 0.2, 0.66]} material={material.armor} />
+          <Voxel position={[0, -1.04, 0.47]} size={[0.36, 0.12, 0.16]} material={material.claw} />
+        </group>
+
+        <Voxel position={[0, 1.12, 0]} size={[0.88, 0.34, 0.58]} material={material.armor} />
+        <Voxel position={[0, 1.62, 0]} size={[1.08, 0.9, 0.64]} material={material.skin} />
+        <Voxel position={[0, 1.72, 0.36]} size={[0.9, 0.62, 0.14]} material={material.lightArmor} />
+        <Voxel position={[0, 1.42, 0.35]} size={[0.72, 0.16, 0.12]} material={material.armor} />
+        <Voxel position={[-0.48, 1.76, 0.42]} size={[0.12, 0.48, 0.08]} material={material.armor} />
+        <Voxel position={[0.48, 1.76, 0.42]} size={[0.12, 0.48, 0.08]} material={material.armor} />
+        <Voxel position={[0, 1.76, 0.45]} size={[0.16, 0.34, 0.06]} material={material.rune} />
+        <Voxel position={[0, 1.76, 0.47]} size={[0.34, 0.12, 0.04]} material={material.rune} />
+        {[-0.3, 0.3].map((x) => <Voxel key={x} position={[x, 1.98, 0.39]} size={[0.18, 0.12, 0.08]} material={material.armor} />)}
+
+        <group ref={leftArm} position={[-0.73, 1.96, 0]}>
+          <Voxel position={[-0.08, -0.06, 0]} size={[0.48, 0.42, 0.72]} material={material.lightArmor} />
+          <Voxel position={[-0.18, -0.45, 0]} size={[0.36, 0.62, 0.44]} material={material.skin} rotation={[0, 0, -0.12]} />
+          <Voxel position={[-0.22, -0.77, 0.02]} size={[0.44, 0.26, 0.52]} material={material.armor} />
+          <Voxel position={[-0.24, -1.04, 0.08]} size={[0.42, 0.36, 0.5]} material={material.skin} />
+          {[-0.16, 0, 0.16].map((z) => <Voxel key={z} position={[-0.25, -1.29, z + 0.08]} size={[0.12, 0.28, 0.1]} material={material.claw} />)}
+        </group>
+        <group ref={rightArm} position={[0.73, 1.96, 0]}>
+          <Voxel position={[0.08, -0.06, 0]} size={[0.48, 0.42, 0.72]} material={material.lightArmor} />
+          <Voxel position={[0.18, -0.45, 0]} size={[0.36, 0.62, 0.44]} material={material.skin} rotation={[0, 0, 0.12]} />
+          <Voxel position={[0.22, -0.77, 0.02]} size={[0.44, 0.26, 0.52]} material={material.armor} />
+          <Voxel position={[0.24, -1.04, 0.08]} size={[0.42, 0.36, 0.5]} material={material.skin} />
+          {[-0.16, 0, 0.16].map((z) => <Voxel key={z} position={[0.25, -1.29, z + 0.08]} size={[0.12, 0.28, 0.1]} material={material.claw} />)}
+        </group>
+
+        <Voxel position={[0, 2.22, 0]} size={[0.46, 0.3, 0.46]} material={material.armor} />
+        <Voxel position={[0, 2.61, 0]} size={[0.86, 0.74, 0.72]} material={material.skin} />
+        <Voxel position={[0, 2.35, 0.08]} size={[0.72, 0.28, 0.66]} material={material.lightArmor} />
+        <Voxel position={[0, 2.58, 0.41]} size={[0.16, 0.2, 0.14]} material={material.lightArmor} />
+        <Voxel position={[0, 2.3, 0.43]} size={[0.52, 0.14, 0.08]} material={material.mouth} />
+        {[-0.19, -0.07, 0.07, 0.19].map((x) => <Voxel key={x} position={[x, 2.25, 0.47]} size={[0.07, 0.2, 0.08]} material={material.claw} />)}
+        {[-0.22, 0.22].map((x) => <group key={x}>
+          <Voxel position={[x, 2.68, 0.39]} size={[0.15, 0.12, 0.09]} material={material.eye} />
+          <Voxel position={[x, 2.68, 0.42]} size={[0.25, 0.22, 0.04]} material={material.eyeGlow} />
+          <Voxel position={[x, 2.82, 0.39]} size={[0.25, 0.09, 0.08]} material={material.armor} rotation={[0, 0, x < 0 ? -0.16 : 0.16]} />
         </group>)}
-        {[-1, 1].map((side) => <mesh key={side} position={[side * 0.38, 2.87, -0.02]} rotation={[0, 0, side * -0.55]}><coneGeometry args={[0.18, 0.78, 5]} /><meshStandardMaterial color="#0a203f" /></mesh>)}
-        {[0.9, 1.25, 1.6].map((y) => <mesh key={y} position={[0, y, -0.45]} rotation={[Math.PI / 2, 0, 0]}><coneGeometry args={[0.13, 0.45, 4]} /><meshStandardMaterial color="#0b2d55" /></mesh>)}
+        <Voxel position={[-0.4, 2.55, 0.02]} size={[0.14, 0.34, 0.52]} material={material.armor} />
+        <Voxel position={[0.4, 2.55, 0.02]} size={[0.14, 0.34, 0.52]} material={material.armor} />
+
+        {[-1, 1].map((side) => <group key={side} position={[side * 0.34, 2.96, -0.02]} rotation={[0, 0, side * -0.38]}>
+          <Voxel position={[0, 0.08, 0]} size={[0.24, 0.34, 0.28]} material={material.armor} />
+          <Voxel position={[0, 0.34, 0]} size={[0.18, 0.28, 0.2]} material={material.lightArmor} />
+          <Voxel position={[0, 0.56, 0]} size={[0.1, 0.2, 0.12]} material={material.claw} />
+        </group>)}
+        {[1.3, 1.62, 1.94, 2.26].map((y, index) => <Voxel key={y} position={[0, y, -0.42]} size={[0.18 - index * 0.015, 0.26, 0.24]} material={index % 2 ? material.lightArmor : material.armor} rotation={[Math.PI / 4, 0, 0]} />)}
       </group>
+
       <group ref={aura} name="ruin-monster-aura" position={[0, 0.18, 0]}>
-        <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[1.25, 0.045, 8, 64]} /><meshBasicMaterial color="#28b9ff" transparent opacity={0.72} depthWrite={false} blending={AdditiveBlending} /></mesh>
-        <mesh rotation={[Math.PI / 2, 0, 0]} scale={1.15}><torusGeometry args={[1.25, 0.025, 8, 64]} /><meshBasicMaterial color="#685cff" transparent opacity={0.38} depthWrite={false} blending={AdditiveBlending} /></mesh>
+        <mesh rotation={[Math.PI / 2, 0, 0]} material={material.aura}><torusGeometry args={[1.25, 0.045, 8, 64]} /></mesh>
+        <mesh rotation={[Math.PI / 2, 0, 0]} scale={1.15} material={material.auraInner}><torusGeometry args={[1.25, 0.025, 8, 64]} /></mesh>
       </group>
-      <group ref={innerAura} name="ruin-monster-inner-aura" position={[0, 1.25, 0]} rotation={[0.35, 0, 0]}>
-        <mesh rotation={[0.2, 0.35, 0]}><torusGeometry args={[0.95, 0.035, 8, 48]} /><meshBasicMaterial color="#3fd9ff" transparent opacity={0.62} depthWrite={false} blending={AdditiveBlending} /></mesh>
+      <group ref={innerAura} name="ruin-monster-inner-aura" position={[0, 1.35, 0]} rotation={[0.35, 0, 0]}>
+        <mesh rotation={[0.2, 0.35, 0]} material={material.aura}><torusGeometry args={[1.02, 0.035, 8, 48]} /></mesh>
       </group>
       <group ref={particles} name="ruin-monster-aura-particles">
-        {Array.from({ length: 12 }, (_, index) => {
-          const angle = index / 12 * Math.PI * 2;
-          const y = 0.35 + (index % 4) * 0.55;
-          return <mesh key={index} position={[Math.cos(angle) * 1.25, y, Math.sin(angle) * 1.25]}><octahedronGeometry args={[0.075, 0]} /><meshBasicMaterial color={index % 2 ? '#66e4ff' : '#7568ff'} transparent opacity={0.9} depthWrite={false} blending={AdditiveBlending} /></mesh>;
+        {Array.from({ length: 16 }, (_, index) => {
+          const angle = index / 16 * Math.PI * 2;
+          const y = 0.35 + (index % 5) * 0.5;
+          const size = index % 3 === 0 ? 0.12 : 0.075;
+          return <Voxel key={index} position={[Math.cos(angle) * 1.25, y, Math.sin(angle) * 1.25]} size={[size, size, size]} material={index % 2 ? material.rune : material.auraInner} />;
         })}
       </group>
     </group>
