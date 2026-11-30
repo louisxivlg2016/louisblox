@@ -544,7 +544,7 @@ export function animalSystem(world: World, dt: number) {
       alertAnimalSound(world, entity);
       hit.attackIn = 1.2;
     }
-    const canAttack = animal.kind !== 'zombie' || motion.hunting && canZombieAttackPlayer(world, position, player!, motion.displayYaw);
+    const canAttack = animal.kind !== 'zombie' || entity.has(RuinMonster) || motion.hunting && canZombieAttackPlayer(world, position, player!, motion.displayYaw);
     if (!fire && aggressive && !tamed && playerEntity && player && health && !hasEffect('invisibility') && hit.attackIn <= 0 && distanceSquared < (animal.kind === 'zombie' ? ZOMBIE_ATTACK_RANGE : 2.2) ** 2 && canAttack) {
       hit.attackIn = 1.2;
       damagePlayer(world, 1);
