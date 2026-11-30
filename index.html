@@ -507,8 +507,10 @@
       .heist-hud span { font-size: 12px; }
       .heist-hud small { color: #fff; font-size: 10px; }
       .heist-prison-hint { position: absolute; left: 50%; bottom: 180px; z-index: 16; max-width: min(600px, 90vw); transform: translateX(-50%); padding: 9px 14px; color: #fff0b0; background: rgba(42, 34, 26, .9); border: 2px solid #a8845e; text-align: center; font-size: 12px; pointer-events: none; }
-      .heist-role-panel { display: grid; gap: 14px; width: min(440px, 90vw); padding: 24px; color: #fff; background: #253329; border: 3px solid #71885e; text-align: center; }
-      .heist-shop { position: absolute; right: 18px; bottom: 190px; z-index: 20; display: grid; gap: 7px; width: 210px; padding: 12px; color: #fff; background: rgba(29, 39, 32, .96); border: 2px solid #71885e; }
+      .heist-role-backdrop { z-index: 61; }
+      .heist-role-panel { position: relative; z-index: 1; display: grid; gap: 14px; width: min(440px, 90vw); padding: 24px; color: #fff; background: #253329; border: 3px solid #71885e; text-align: center; pointer-events: auto; }
+      .heist-role-panel button { position: relative; z-index: 2; pointer-events: auto; touch-action: manipulation; }
+      .heist-shop { position: absolute; right: 18px; bottom: 190px; z-index: 61; display: grid; gap: 7px; width: 210px; padding: 12px; color: #fff; background: rgba(29, 39, 32, .96); border: 2px solid #71885e; pointer-events: auto; }
       .heist-shop h3 { margin: 0 0 4px; font-size: 13px; }
       .heist-shop button { padding: 7px; color: #fff; background: #465d3a; border: 1px solid #71885e; cursor: pointer; }
       @media (max-width: 650px) { .heist-hud { top: 62px; padding: 5px 8px; } .heist-shop { right: 8px; bottom: 220px; width: 175px; } .heist-prison-hint { bottom: 205px; font-size: 10px; } }

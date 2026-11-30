@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { chooseHeistRole, buyHeistItem, useHeistRadar, useHeistStore } from '../game/heistClient';
 import { useBattleStore } from '../game/battle';
 import { useGameStore } from '../game/store';
 import { translate } from '../game/language';
 import { BlockKind } from '../game/voxel';
+import { releasePointerForGameplayControls } from '../game/input';
 
 export function HeistHud() {
   const gameplayMode = useGameStore((state) => state.gameplayMode);
@@ -24,6 +26,17 @@ export function HeistHud() {
   const taserReadyAt = useHeistStore((state) => state.taserReadyAt);
   const localId = useBattleStore((state) => state.localPlayerId);
   const shopOpen = useGameStore((state) => state.shopOpen);
+  useEffect(() => {
+    if (gameplayMode !== 'heist' || role) return;
+    const release = () => releasePointerForGameplayControls();
+    release();
+    const timer = window.setTimeout(release, 150);
+    document.addEventListener('pointerlockchange', release);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('pointerlockchange', release);
+    };
+  }, [gameplayMode, role]);
   if (gameplayMode !== 'heist') return null;
   const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
   const time = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
@@ -32,7 +45,7 @@ export function HeistHud() {
   const guards = (Object.values(roles).filter((entry) => entry === 'guard').length || (role === 'guard' ? 1 : 0)) + (botEnabled ? 1 : 0);
   return (
     <>
-      {!role && <div className="backpack-backdrop"><section className="book-panel heist-role-panel"><h2>{translate('Choisis ton équipe', 'Choose your team')}</h2><p>{translate(`Sélection automatique de Voleur dans ${Math.max(0, Math.ceil((roleDeadline - Date.now()) / 1000))} s`, `Automatic thief selection in ${Math.max(0, Math.ceil((roleDeadline - Date.now()) / 1000))} s`)}</p><button className="primary-button" onClick={() => chooseHeistRole('thief')}>{translate('Voleur · braquer et s’évader', 'Thief · rob and escape')}</button><button className="primary-button" onClick={() => chooseHeistRole('guard')}>{translate('Gardien · arrêter les voleurs', 'Guard · arrest thieves')}</button></section></div>}
+      {!role && <div className="backpack-backdrop heist-role-backdrop"><section className="book-panel heist-role-panel" role="dialog" aria-modal="true" aria-label={translate('Choisis ton équipe', 'Choose your team')}><h2>{translate('Choisis ton équipe', 'Choose your team')}</h2><p>{translate(`Sélection automatique de Voleur dans ${Math.max(0, Math.ceil((roleDeadline - Date.now()) / 1000))} s`, `Automatic thief selection in ${Math.max(0, Math.ceil((roleDeadline - Date.now()) / 1000))} s`)}</p><button type="button" className="primary-button" data-heist-role="thief" onClick={() => chooseHeistRole('thief')}>{translate('Voleur · braquer et s’évader', 'Thief · rob and escape')}</button><button type="button" className="primary-button" data-heist-role="guard" onClick={() => chooseHeistRole('guard')}>{translate('Gardien · arrêter les voleurs', 'Guard · arrest thieves')}</button></section></div>}
       <div className="heist-hud" data-heist-hud>
         <strong>{phase === 'prep' ? `${translate('Préparation', 'Preparation')} · ${time}` : time}</strong>
         <span>{translate(`Butin ${score}/10 000`, `Loot ${score}/10,000`)}</span>
