@@ -1,7 +1,7 @@
 import type { Entity, World } from 'koota';
 import { Vector3 } from 'three';
 import type { AnimalKind } from './animals';
-import { Animal, AnimalHealth, AnimalHit, AnimalId, AnimalMotion, AnimalPosition, ChunkData, HorseRider, MeatDrop, MeatDropMesh, MeatDropMotion, MeatDropPosition, Player, PlayerHealth } from './traits';
+import { Animal, AnimalHealth, AnimalHit, AnimalId, AnimalMotion, AnimalPosition, ChunkData, HorseRider, MeatDrop, MeatDropMesh, MeatDropMotion, MeatDropPosition, Player, PlayerHealth, RuinBoss } from './traits';
 import { useGameStore } from './store';
 import { ITEM_META } from './items';
 import { absorbWithShield, attackMultiplier, defenceMultiplier, hasEffect } from './effects';
@@ -35,10 +35,11 @@ export function findAnimalTarget(world: World, origin: Vector3, direction: Vecto
     const kind = entity.get(Animal)!.kind;
     const position = entity.get(AnimalPosition)!;
     const bird = kind === 'chicken' || kind === 'duck';
-    offset.set(position.x, position.y + (bird ? 0.4 : 0.85), position.z).sub(origin);
+    const boss = entity.has(RuinBoss);
+    offset.set(position.x, position.y + (boss ? 2.4 : bird ? 0.4 : 0.85), position.z).sub(origin);
     const distance = offset.dot(direction);
     if (distance < 0 || distance >= closest) continue;
-    const radius = kind === 'horse' || kind === 'camel' ? 1 : bird ? 0.55 : 0.85;
+    const radius = boss ? 1.8 : kind === 'horse' || kind === 'camel' ? 1 : bird ? 0.55 : 0.85;
     if (offset.lengthSq() - distance * distance > radius * radius) continue;
     closest = distance;
     target = { entity, kind, health: entity.get(AnimalHealth)!.value, distance };
