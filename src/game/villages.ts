@@ -118,7 +118,6 @@ function villageSiteForChunk(cx: number, cz: number, seed: number) {
 }
 
 export function generateVillageBlocks(cx: number, cz: number, seed: number): Voxel[] {
-  if (useGameStore.getState().gameplayMode === 'survival') return [];
   const cacheKey = `${cx},${cz},${seed}`;
   const cached = villageBlockCache.get(cacheKey);
   if (cached) return cached;
@@ -221,7 +220,6 @@ export function spawnVillageResidents(world: World, cx: number, cz: number, seed
 const naturalTreeKinds = new Set<BlockKind>([BlockKind.Wood, BlockKind.Leaves, BlockKind.PineLeaves, BlockKind.AutumnLeaves, BlockKind.JungleLeaves, BlockKind.JungleVine, BlockKind.Apple]);
 
 export function removeVillageTrees(blocks: Voxel[], cx: number, cz: number, seed: number) {
-  if (useGameStore.getState().gameplayMode === 'survival') return blocks;
   const site = villageAt(cx, cz, seed);
   if (!site) return blocks;
   const tradeCity = tradeCityAt(seed);
