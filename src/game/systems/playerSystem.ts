@@ -21,6 +21,7 @@ import { isMazeFrozen, mazeBounds } from '../mazeClient';
 import { canWalkInVehicle, isAnimalMount } from '../vehicleTypes';
 import { animalSeatOffset } from '../mounts';
 import { moveCabinPlayer } from './cabinPlayerSystem';
+import { keepOutOfSolidEntities } from '../solidEntities';
 
 const GRAVITY = 24;
 const JUMP_SPEED = 8.4;
@@ -177,6 +178,7 @@ export function playerSystem(world: World, dt: number, spawn: { x: number; y: nu
     y: velocity.y * dt,
     z: velocity.z * dt,
   }, !flying && !onLadder && (state.grounded || inWater), undefined, 1.8, 1.05, inWater);
+  keepOutOfSolidEntities(world, next, position);
   const grounded = movement.grounded;
   const nextFlying = flying && grounded && isDown('KeyN') ? false : flying;
   if (movement.stepped) velocity.y = 0;
