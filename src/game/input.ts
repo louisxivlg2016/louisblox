@@ -159,7 +159,7 @@ export function initInput() {
       if (homes.open) {
         homes.setOpen(false);
         void requestPlay();
-      } else if (state.mode === 'play' && allowsTeleport(state.gameplayMode)) {
+      } else if (state.mode === 'play' && (allowsTeleport(state.gameplayMode) || state.gameplayMode === 'survival')) {
         state.setShopOpen(false);
         clearInput();
         state.setTeleportOpen(false);
