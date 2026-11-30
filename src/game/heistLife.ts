@@ -22,6 +22,7 @@ const initial = () => ({
   nextPoliceAt: Date.now() + 20000,
   spawnedCars: 0,
   wantedUntil: 0,
+  lastCarArrestAt: 0,
 });
 export const useHeistLifeStore = create<ReturnType<typeof initial>>(() => initial());
 export function clearHeistLife() {
@@ -91,16 +92,21 @@ export function heistLifeSystem(world: World, dt: number) {
   const car = useHeistLifeStore.getState().policeCar;
   if (car) {
     const vehicle = world.query(Vehicle).find((entity) => entity.get(Vehicle)?.id === car.id);
-    const dx = destination.x - car.x;
-    const dz = destination.z - car.z;
+    const target = Date.now() < state.wantedUntil ? player : destination;
+    const dx = target.x - car.x;
+    const dz = target.z - car.z;
     const distance = Math.hypot(dx, dz);
     car.yaw = Math.atan2(-dx, -dz);
-    const step = Math.min(distance, dt * 8);
+    const step = Math.min(distance, dt * 10);
     car.x += dx / Math.max(distance, 0.001) * step;
     car.z += dz / Math.max(distance, 0.001) * step;
     if (vehicle) {
       vehicle.get(VehiclePosition)!.set(car.x, car.y, car.z);
-      vehicle.set(VehicleMotion, { yaw: car.yaw, speed: distance > 0.3 ? 8 : 0 });
+      vehicle.set(VehicleMotion, { yaw: car.yaw, speed: distance > 0.3 ? 10 : 0 });
+    }
+    if (Date.now() < state.wantedUntil && distance < 2.5 && now >= state.lastCarArrestAt) {
+      useHeistLifeStore.setState({ lastCarArrestAt: now + 5000 });
+      window.dispatchEvent(new CustomEvent('louisblox:police-car-arrest'));
     }
     if (distance < 0.3) {
       useHeistLifeStore.setState((current) => ({

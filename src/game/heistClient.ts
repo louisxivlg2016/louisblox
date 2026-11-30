@@ -55,6 +55,19 @@ const initial = {
 };
 export const useHeistStore = create<typeof initial>(() => ({ ...initial, roles: {}, lootRespawns: {}, carriedLootIds: [], prison: [], gadgets: {}, traps: [] }));
 let socket: WebSocket | null = null;
+let policeCarArrestListenerReady = false;
+function ensurePoliceCarArrestListener() {
+  if (policeCarArrestListenerReady) return;
+  policeCarArrestListenerReady = true;
+  window.addEventListener('louisblox:police-car-arrest', () => {
+    if (useGameStore.getState().gameplayMode !== 'heist' || useHeistStore.getState().role !== 'thief') return;
+    const id = localId();
+    if (useHeistStore.getState().prison.includes(id)) return;
+    useHeistStore.setState({ carried: 0, carriedLootIds: [], prison: [...useHeistStore.getState().prison, id] });
+    receiveHeistPrison();
+    send({ type: 'heist-bot-arrest' });
+  });
+}
 export function setHeistSocket(next: WebSocket | null) { socket = next; }
 export function clearHeist() {
   socket = null;
@@ -414,6 +427,7 @@ function updateHeistBot(world: KootaWorld, dt: number, current: typeof initial, 
 }
 
 export function heistControlSystem(world: KootaWorld, camera: Camera, actions: { place: number; harvest: number; tap: number; interact: number }, dt = 0.05) {
+  ensurePoliceCarArrestListener();
   if (useGameStore.getState().gameplayMode !== 'heist') return false;
   const state = useHeistStore.getState();
   if (!state.role && state.roleDeadline === 0) useHeistStore.setState({ roleDeadline: Date.now() + 20000 });
