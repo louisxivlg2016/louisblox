@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { AdditiveBlending, Color, DataTexture, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, SRGBColorSpace } from 'three';
 import type { Group, Material, Vector3 } from 'three';
 import type { Entity } from 'koota';
-import { AnimalPosition } from '../game/traits';
+import { AnimalMesh, AnimalMotion, AnimalPosition } from '../game/traits';
 
 function pixelTexture(base: number[], light: number[], dark: number[], seed: number) {
   const size = 16;
@@ -80,6 +80,9 @@ export function RuinMonsterModel({ entity }: { entity: Entity }) {
   useFrame(({ clock }, delta) => {
     const time = clock.elapsedTime + Number(entity) * 0.37;
     const position = entity.get(AnimalPosition);
+    const motion = entity.get(AnimalMotion);
+    const mesh = entity.get(AnimalMesh)?.value;
+    if (motion && mesh) mesh.rotation.y = motion.displayYaw;
     const moved = position && previousPosition.current ? Math.hypot(position.x - previousPosition.current.x, position.z - previousPosition.current.z) : 0;
     const walking = moved > 0.0005 ? 1 : 0;
     walkBlend.current += (walking - walkBlend.current) * Math.min(1, delta * 10);

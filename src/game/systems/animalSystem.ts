@@ -547,7 +547,7 @@ export function animalSystem(world: World, dt: number) {
       hit.attackIn = 1.2;
     }
     const canAttack = animal.kind !== 'zombie' || entity.has(RuinMonster) || motion.hunting;
-    if (!fire && aggressive && !tamed && playerEntity && player && health && !hasEffect('invisibility') && hit.attackIn <= 0 && distanceSquared < (animal.kind === 'zombie' ? ZOMBIE_ATTACK_RANGE : 2.2) ** 2 && canAttack) {
+    if (!fire && aggressive && !tamed && playerEntity && player && health && useGameStore.getState().gameplayMode !== 'creative' && !hasEffect('invisibility') && hit.attackIn <= 0 && distanceSquared < (animal.kind === 'zombie' ? ZOMBIE_ATTACK_RANGE : 2.2) ** 2 && canAttack) {
       hit.attackIn = 1.2;
       if (entity.has(RuinMonster)) playerEntity.set(PlayerHealth, { value: 0, absorbed: 0 });
       else if (animal.kind === 'zombie') {
