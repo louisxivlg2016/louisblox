@@ -58,7 +58,7 @@ export function heistLifeSystem(world: World, dt: number) {
     const dx = destination.x - car.x;
     const dz = destination.z - car.z;
     const distance = Math.hypot(dx, dz);
-    car.yaw = Math.atan2(dx, dz);
+    car.yaw = Math.atan2(-dx, -dz);
     const step = Math.min(distance, dt * 8);
     car.x += dx / Math.max(distance, 0.001) * step;
     car.z += dz / Math.max(distance, 0.001) * step;
