@@ -27,7 +27,7 @@ export function Backpack() {
   const setHotbarSlot = useGameStore((state) => state.setHotbarSlot);
   const setBackpackItem = useGameStore((state) => state.setBackpackItem);
   const setBackpack = useGameStore((state) => state.setBackpack);
-  const [sections, setSections] = useState({ blocks: true, crops: true, paintings: true, items: true, animals: true, gallery: true });
+  const [sections, setSections] = useState({ blocks: true, crops: true, paintings: true, items: true, food: true, animals: true, gallery: true });
   const [galleryCategory, setGalleryCategory] = useState('Tools & Weapons');
   const [gallerySearch, setGallerySearch] = useState('');
   const [animalVersion, setAnimalVersion] = useState(0);
@@ -77,6 +77,10 @@ export function Backpack() {
     && (!isPaintballGun(item.id) || item.id === WHITE_PAINTBALL_GUN_ID)
     && (!survival || query !== '' || inventoryCount(item.id, inventory) > 0),
   );
+  const visibleFoodItems = [
+    ...ITEM_ORDER.filter((kind) => getItemMeta(kind).category === 'food'),
+    ...GALLERY_ITEMS.filter((item) => item.category === 'Fishes' || item.category === 'Foods & Consumables').map((item) => item.id),
+  ].filter((kind, index, all) => all.indexOf(kind) === index && matchesSearch(kind) && (!survival || query !== '' || inventoryCount(kind, inventory) > 0));
   const toggleSection = (key: keyof typeof sections) => setSections((current) => ({ ...current, [key]: !current[key] }));
   const itemButton = (kind: SelectedKind) => {
     const meta = selectionInfo(kind);
@@ -129,6 +133,7 @@ export function Backpack() {
             ['crops', translate('Graines', 'Seeds')],
             ['paintings', translate('Tableaux', 'Paintings')],
             ['items', translate('Objets', 'Items')],
+            ['food', translate('Poisson et nourriture', 'Fish & Food')],
             ['animals', translate('Animaux', 'Animals')],
             ['gallery', translate('Galerie', 'Gallery')],
           ] as const).map(([key, label]) => <label key={key}><input type="checkbox" checked={sections[key]} onChange={() => toggleSection(key)} /> {label}</label>)}</fieldset>
@@ -140,6 +145,8 @@ export function Backpack() {
           <div className="backpack-blocks" data-painting-category>{PAINTING_KINDS.filter((kind) => matchesSearch(kind) && (!survival || query !== '' || inventoryCount(kind, inventory) > 0)).map(itemButton)}</div></>}
           {sections.items && <><p className="backpack-label">{survival ? translate('Objets fabriqués', 'Crafted items') : translate('Pioches, pelles, épées, armures et équipement · clic gauche pour miner ou utiliser', 'Pickaxes, shovels, swords, armor, and equipment · left click to mine or use')}</p>
           <div className="backpack-blocks">{ITEM_ORDER.filter((kind) => matchesSearch(kind) && (!survival || query !== '' || inventoryCount(kind, inventory) > 0)).map(itemButton)}</div></>}
+          {sections.food && <><p className="backpack-label">{translate('Poisson et nourriture · sélectionne un aliment pour le manger', 'Fish & Food · select a food to eat it')}</p>
+          <div className="backpack-blocks" data-food-category>{visibleFoodItems.map(itemButton)}</div></>}
           {survival && <CraftingPanel />}
           {sections.animals && <><p className="backpack-label">{translate('Animaux rangés · choisis un animal pour le faire ressortir près de toi', 'Stored animals · choose an animal to release it near you')}</p>
           <div className="backpack-blocks" key={animalVersion}>{animals.filter((animal) => normalizeSearch(companionAnimalName(animal.kind)).includes(query)).map((animal) => (
