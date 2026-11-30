@@ -16,6 +16,7 @@ import { damagePirateObjectivesInRadius } from '../piratesClient';
 import { damagePirateFortressWalls } from '../pirateFortress';
 import { useGameStore } from '../store';
 import { damageHeistBot, findHeistBotTarget } from '../heistCombat';
+import { damageHeistPolice, findHeistPoliceTarget } from '../heistLife';
 
 const step = new Vector3();
 const next = new Vector3();
@@ -120,6 +121,13 @@ export function projectileSystem(world: World, dt: number) {
         }
         damageHeistBot(projectile.damage);
         syncProjectileRemoval(world, entity, projectile.kind === 'bomb');
+        entity.destroy();
+        return;
+      }
+      const policeTarget = findHeistPoliceTarget(world, position, direction, distance + 1.2);
+      if (policeTarget && (!hit || policeTarget.distance < hit.distance)) {
+        damageHeistPolice(policeTarget.id, projectile.damage);
+        syncProjectileRemoval(world, entity, false);
         entity.destroy();
         return;
       }

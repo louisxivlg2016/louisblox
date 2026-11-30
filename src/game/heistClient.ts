@@ -21,7 +21,7 @@ import { world } from './world';
 import type { SelectedKind } from './items';
 import { playHeistAlarm, stopHeistAlarm } from './heistAlarm';
 import { useCharacterStore } from './characterStore';
-import { clearHeistLife, heistLifeSystem } from './heistLife';
+import { alertHeistPolice, clearHeistLife, heistLifeSystem } from './heistLife';
 
 export type HeistRole = 'thief' | 'guard';
 type HeistPhase = 'prep' | 'running' | 'finished';
@@ -106,6 +106,7 @@ export function chooseHeistRole(role: HeistRole) {
 export function notifyHeistAlarm(position: { x: number; y: number; z: number }) {
   playHeistAlarm();
   useHeistStore.setState({ alarmUntil: Date.now() + 10000, alarmPosition: { ...position } });
+  alertHeistPolice();
   send({ type: 'heist-alarm', position });
 }
 function collectLoot(loot: HeistLoot) {

@@ -6,19 +6,22 @@ import { spawnVehicle } from './vehicles';
 import { moveVoxelCharacter } from './systems/collisionSystem';
 import { Player, PlayerPosition, Vehicle, VehicleMotion, VehiclePosition } from './traits';
 import { useGameStore } from './store';
+import { raycastVoxel } from './voxel';
+import { translate } from './language';
 
-export type HeistCitizen = { id: string; kind: 'pedestrian' | 'police'; outfit: 'princess' | 'explorer' | 'worker' | 'trader' | 'police'; x: number; y: number; z: number; yaw: number; waypoint: number };
+export type HeistCitizen = { id: string; kind: 'pedestrian' | 'police'; outfit: 'princess' | 'explorer' | 'worker' | 'trader' | 'police'; x: number; y: number; z: number; yaw: number; waypoint: number; health: number };
 type PoliceCar = { id: string; x: number; y: number; z: number; yaw: number };
 const initial = () => ({
   citizens: [
-    { id: 'citizen-1', kind: 'pedestrian', outfit: 'princess', x: -20, y: 7.51, z: 0, yaw: 0, waypoint: 0 },
-    { id: 'citizen-2', kind: 'pedestrian', outfit: 'explorer', x: 20, y: 7.51, z: 0, yaw: 2, waypoint: 1 },
-    { id: 'citizen-3', kind: 'pedestrian', outfit: 'worker', x: 0, y: 7.51, z: -20, yaw: 1, waypoint: 2 },
-    { id: 'citizen-4', kind: 'pedestrian', outfit: 'trader', x: 0, y: 7.51, z: 20, yaw: 3, waypoint: 3 },
+    { id: 'citizen-1', kind: 'pedestrian', outfit: 'princess', x: -20, y: 7.51, z: 0, yaw: 0, waypoint: 0, health: 5 },
+    { id: 'citizen-2', kind: 'pedestrian', outfit: 'explorer', x: 20, y: 7.51, z: 0, yaw: 2, waypoint: 1, health: 5 },
+    { id: 'citizen-3', kind: 'pedestrian', outfit: 'worker', x: 0, y: 7.51, z: -20, yaw: 1, waypoint: 2, health: 5 },
+    { id: 'citizen-4', kind: 'pedestrian', outfit: 'trader', x: 0, y: 7.51, z: 20, yaw: 3, waypoint: 3, health: 5 },
   ] as HeistCitizen[],
   policeCar: null as PoliceCar | null,
   nextPoliceAt: Date.now() + 20000,
   spawnedCars: 0,
+  wantedUntil: 0,
 });
 export const useHeistLifeStore = create<ReturnType<typeof initial>>(() => initial());
 export function clearHeistLife() {
@@ -27,6 +30,39 @@ export function clearHeistLife() {
 
 const route = [{ x: -20, z: 0 }, { x: 20, z: 0 }, { x: 0, z: -20 }, { x: 0, z: 20 }];
 const destination = { x: 35, z: -12 };
+
+export function alertHeistPolice() {
+  useHeistLifeStore.setState({ wantedUntil: Date.now() + 15000 });
+}
+
+export function findHeistPoliceTarget(world: World, origin: Vector3, direction: Vector3, maxDistance: number) {
+  let closest = maxDistance;
+  let target: { id: string; distance: number } | null = null;
+  for (const citizen of useHeistLifeStore.getState().citizens) {
+    if (citizen.kind !== 'police' || citizen.health <= 0) continue;
+    const offset = new Vector3(citizen.x, citizen.y + 1.05, citizen.z).sub(origin);
+    const distance = offset.dot(direction);
+    if (distance < 0 || distance >= closest || offset.lengthSq() - distance * distance > 0.85 * 0.85) continue;
+    const obstruction = raycastVoxel(getBlockIndex(world), origin, direction, distance);
+    if (obstruction && obstruction.distance < distance - 0.4) continue;
+    closest = distance;
+    target = { id: citizen.id, distance };
+  }
+  return target;
+}
+
+export function damageHeistPolice(id: string, amount: number) {
+  const state = useHeistLifeStore.getState();
+  const citizen = state.citizens.find((entry) => entry.id === id && entry.kind === 'police');
+  if (!citizen) return false;
+  citizen.health = Math.max(0, citizen.health - Math.max(1, Math.floor(amount)));
+  alertHeistPolice();
+  if (citizen.health <= 0) {
+    useHeistLifeStore.setState({ citizens: state.citizens.filter((entry) => entry.id !== id) });
+    useGameStore.getState().setNotice(translate('Policier neutralisé !', 'Police officer neutralized!'));
+  } else useGameStore.getState().setNotice(translate(`Policier touché · ${citizen.health}/5`, `Police officer hit · ${citizen.health}/5`));
+  return true;
+}
 
 function move(world: World, citizen: HeistCitizen, target: { x: number; z: number }, dt: number, speed: number) {
   const dx = target.x - citizen.x;
@@ -70,18 +106,19 @@ export function heistLifeSystem(world: World, dt: number) {
       useHeistLifeStore.setState((current) => ({
         policeCar: null,
         citizens: [...current.citizens,
-          { id: `police-${now}-1`, kind: 'police', outfit: 'police', x: 34, y: 7.51, z: -11, yaw: 0, waypoint: 0 },
-          { id: `police-${now}-2`, kind: 'police', outfit: 'police', x: 36, y: 7.51, z: -11, yaw: 0, waypoint: 0 },
+          { id: `police-${now}-1`, kind: 'police', outfit: 'police', x: 34, y: 7.51, z: -11, yaw: 0, waypoint: 0, health: 5 },
+          { id: `police-${now}-2`, kind: 'police', outfit: 'police', x: 36, y: 7.51, z: -11, yaw: 0, waypoint: 0, health: 5 },
         ],
       }));
     }
   }
+  const wanted = Date.now() < state.wantedUntil;
   for (const citizen of useHeistLifeStore.getState().citizens) {
-    if (citizen.kind === 'police' && Math.hypot(player.x - citizen.x, player.z - citizen.z) < 20) {
-      move(world, citizen, player, dt, 3.2);
+    if (wanted && citizen.kind === 'police' && Math.hypot(player.x - citizen.x, player.z - citizen.z) < 30) {
+      move(world, citizen, player, dt, 5.5);
       continue;
     }
     const target = route[citizen.waypoint % route.length];
-    if (move(world, citizen, target, dt, citizen.kind === 'police' ? 2 : 1.3)) citizen.waypoint = (citizen.waypoint + 1) % route.length;
+    if (move(world, citizen, target, dt, citizen.kind === 'police' ? 3.8 : 1.3)) citizen.waypoint = (citizen.waypoint + 1) % route.length;
   }
 }

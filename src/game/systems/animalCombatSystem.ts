@@ -10,6 +10,7 @@ import { useGalleryItem } from '../galleryActions';
 import { hasInventory } from '../inventory';
 import { useGameStore } from '../store';
 import { Player, PlayerPosition } from '../traits';
+import { damageHeistPolice, findHeistPoliceTarget } from '../heistLife';
 
 const direction = new Vector3();
 const origin = new Vector3();
@@ -43,8 +44,14 @@ export function animalCombatSystem(world: World, camera: Camera, dt: number, tou
     return true;
   }
   const target = findAnimalTarget(world, origin, direction);
-  if (!target) return false;
   const damage = typeof selected === 'string' ? getItemMeta(selected).damage ?? 1 : 1;
+  if (!target) {
+    const policeTarget = findHeistPoliceTarget(world, origin, direction, 4.5);
+    if (!policeTarget) return false;
+    damageHeistPolice(policeTarget.id, damage);
+    cooldowns.set(world, typeof selected === 'string' ? getItemMeta(selected).cooldown ?? 0.35 : 0.35);
+    return true;
+  }
   if (touchTaps > 0) {
     if (damageAnimal(world, target.entity, damage, player, true)) stopMining();
     cooldowns.set(world, 0.35);
