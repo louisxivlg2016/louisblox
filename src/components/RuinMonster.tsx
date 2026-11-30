@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { AdditiveBlending, Color, DataTexture, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, SRGBColorSpace } from 'three';
 import type { Group, Material, Vector3 } from 'three';
 import type { Entity } from 'koota';
-import { AnimalMesh, AnimalMotion, AnimalPosition, RuinMonsterCombat } from '../game/traits';
+import { AnimalMesh, AnimalMotion, AnimalPosition, RuinBoss, RuinMonsterCombat } from '../game/traits';
 
 function pixelTexture(base: number[], light: number[], dark: number[], seed: number) {
   const size = 16;
@@ -37,20 +37,20 @@ function stoneMaterial(base: number[], light: number[], dark: number[], seed: nu
   });
 }
 
-function materials() {
+function materials(golden: boolean) {
   return {
-    skin: stoneMaterial([205, 139, 32], [255, 214, 85], [97, 49, 4], 3),
-    armor: stoneMaterial([108, 58, 7], [172, 104, 13], [48, 24, 2], 7),
-    lightArmor: stoneMaterial([244, 183, 48], [255, 232, 131], [152, 85, 8], 11),
-    dark: new MeshStandardMaterial({ color: '#2b1603', roughness: 0.9 }),
+    skin: golden ? stoneMaterial([205, 139, 32], [255, 214, 85], [97, 49, 4], 3) : stoneMaterial([30, 83, 139], [55, 119, 177], [14, 42, 76], 3),
+    armor: golden ? stoneMaterial([108, 58, 7], [172, 104, 13], [48, 24, 2], 7) : stoneMaterial([20, 49, 91], [42, 84, 137], [7, 20, 46], 7),
+    lightArmor: golden ? stoneMaterial([244, 183, 48], [255, 232, 131], [152, 85, 8], 11) : stoneMaterial([48, 113, 172], [88, 156, 207], [22, 63, 108], 11),
+    dark: new MeshStandardMaterial({ color: golden ? '#2b1603' : '#07152c', roughness: 0.9 }),
     mouth: new MeshBasicMaterial({ color: '#02050c' }),
-    claw: new MeshStandardMaterial({ color: '#fff0ae', roughness: 0.4, metalness: 0.18, emissive: '#6b4d12', emissiveIntensity: 0.5 }),
-    eye: new MeshBasicMaterial({ color: '#fffbd0' }),
-    rune: new MeshBasicMaterial({ color: '#fff27a' }),
-    eyeGlow: new MeshBasicMaterial({ color: '#ffe65c', transparent: true, opacity: 0.28, depthWrite: false, blending: AdditiveBlending }),
-    aura: new MeshBasicMaterial({ color: '#ffc400', transparent: true, opacity: 0.7, depthWrite: false, blending: AdditiveBlending }),
-    auraInner: new MeshBasicMaterial({ color: '#ff7b00', transparent: true, opacity: 0.42, depthWrite: false, blending: AdditiveBlending }),
-    flame: new MeshBasicMaterial({ color: '#ffd329', transparent: true, opacity: 0.34, depthWrite: false, blending: AdditiveBlending }),
+    claw: new MeshStandardMaterial({ color: golden ? '#fff0ae' : '#b9e6f2', roughness: 0.4, metalness: 0.18, emissive: golden ? '#6b4d12' : '#234d67', emissiveIntensity: 0.5 }),
+    eye: new MeshBasicMaterial({ color: golden ? '#fffbd0' : '#8cf7ff' }),
+    rune: new MeshBasicMaterial({ color: golden ? '#fff27a' : '#42dfff' }),
+    eyeGlow: new MeshBasicMaterial({ color: golden ? '#ffe65c' : '#55e7ff', transparent: true, opacity: 0.28, depthWrite: false, blending: AdditiveBlending }),
+    aura: new MeshBasicMaterial({ color: golden ? '#ffc400' : '#35caff', transparent: true, opacity: 0.7, depthWrite: false, blending: AdditiveBlending }),
+    auraInner: new MeshBasicMaterial({ color: golden ? '#ff7b00' : '#7668ff', transparent: true, opacity: 0.42, depthWrite: false, blending: AdditiveBlending }),
+    flame: new MeshBasicMaterial({ color: golden ? '#ffd329' : '#3fd9ff', transparent: true, opacity: 0.34, depthWrite: false, blending: AdditiveBlending }),
   };
 }
 
@@ -77,7 +77,8 @@ export function RuinMonsterModel({ entity }: { entity: Entity }) {
   const rightLeg = useRef<Group>(null);
   const previousPosition = useRef<Vector3 | null>(null);
   const walkBlend = useRef(0);
-  const material = useMemo(materials, []);
+  const boss = entity.has(RuinBoss);
+  const material = useMemo(() => materials(boss), [boss]);
 
   useFrame(({ clock }, delta) => {
     const time = clock.elapsedTime + Number(entity) * 0.37;
@@ -126,7 +127,7 @@ export function RuinMonsterModel({ entity }: { entity: Entity }) {
   });
 
   return (
-    <group name="ruin-monster" scale={1.55}>
+    <group name="ruin-monster" scale={boss ? 1.55 : 1.12}>
       <group ref={body} name="ruin-monster-body">
         <group ref={leftLeg} position={[-0.27, 1.05, 0]}>
           <Voxel position={[0, -0.32, 0]} size={[0.4, 0.65, 0.48]} material={material.armor} />

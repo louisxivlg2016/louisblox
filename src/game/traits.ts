@@ -55,6 +55,7 @@ export const AnimalLove = trait({ time: 0 });
 export const AnimalHome = trait({ x: 0, y: 0, z: 0, radius: 1.25 });
 export const AnimalCompanionship = trait({ attention: 0, adviceAt: 0, shelterX: null as number | null, shelterZ: null as number | null });
 export const RuinMonster = trait();
+export const RuinBoss = trait();
 export const RuinMonsterCombat = trait({ nextAttackAt: 0, attackIndex: 0, enragedUntil: 0, attack: 'idle' as 'idle' | 'fireball' | 'burst' | 'nova' | 'shockwave' | 'rain', attackUntil: 0 });
 export const RuinFireball = trait({ time: 0, damage: 2 });
 export const RuinFireballPosition = trait(() => new Vector3());
