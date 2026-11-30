@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { AdditiveBlending, Color, DataTexture, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, SRGBColorSpace } from 'three';
 import type { Group, Material, Vector3 } from 'three';
 import type { Entity } from 'koota';
-import { AnimalMesh, AnimalMotion, AnimalPosition } from '../game/traits';
+import { AnimalMesh, AnimalMotion, AnimalPosition, RuinMonsterCombat } from '../game/traits';
 
 function pixelTexture(base: number[], light: number[], dark: number[], seed: number) {
   const size = 16;
@@ -39,17 +39,18 @@ function stoneMaterial(base: number[], light: number[], dark: number[], seed: nu
 
 function materials() {
   return {
-    skin: stoneMaterial([30, 83, 139], [55, 119, 177], [14, 42, 76], 3),
-    armor: stoneMaterial([20, 49, 91], [42, 84, 137], [7, 20, 46], 7),
-    lightArmor: stoneMaterial([48, 113, 172], [88, 156, 207], [22, 63, 108], 11),
-    dark: new MeshStandardMaterial({ color: '#07152c', roughness: 0.9 }),
+    skin: stoneMaterial([205, 139, 32], [255, 214, 85], [97, 49, 4], 3),
+    armor: stoneMaterial([108, 58, 7], [172, 104, 13], [48, 24, 2], 7),
+    lightArmor: stoneMaterial([244, 183, 48], [255, 232, 131], [152, 85, 8], 11),
+    dark: new MeshStandardMaterial({ color: '#2b1603', roughness: 0.9 }),
     mouth: new MeshBasicMaterial({ color: '#02050c' }),
-    claw: new MeshStandardMaterial({ color: '#b9e6f2', roughness: 0.4, metalness: 0.18, emissive: '#234d67', emissiveIntensity: 0.5 }),
-    eye: new MeshBasicMaterial({ color: '#8cf7ff' }),
-    rune: new MeshBasicMaterial({ color: '#42dfff' }),
-    eyeGlow: new MeshBasicMaterial({ color: '#55e7ff', transparent: true, opacity: 0.28, depthWrite: false, blending: AdditiveBlending }),
-    aura: new MeshBasicMaterial({ color: '#35caff', transparent: true, opacity: 0.7, depthWrite: false, blending: AdditiveBlending }),
-    auraInner: new MeshBasicMaterial({ color: '#7668ff', transparent: true, opacity: 0.42, depthWrite: false, blending: AdditiveBlending }),
+    claw: new MeshStandardMaterial({ color: '#fff0ae', roughness: 0.4, metalness: 0.18, emissive: '#6b4d12', emissiveIntensity: 0.5 }),
+    eye: new MeshBasicMaterial({ color: '#fffbd0' }),
+    rune: new MeshBasicMaterial({ color: '#fff27a' }),
+    eyeGlow: new MeshBasicMaterial({ color: '#ffe65c', transparent: true, opacity: 0.28, depthWrite: false, blending: AdditiveBlending }),
+    aura: new MeshBasicMaterial({ color: '#ffc400', transparent: true, opacity: 0.7, depthWrite: false, blending: AdditiveBlending }),
+    auraInner: new MeshBasicMaterial({ color: '#ff7b00', transparent: true, opacity: 0.42, depthWrite: false, blending: AdditiveBlending }),
+    flame: new MeshBasicMaterial({ color: '#ffd329', transparent: true, opacity: 0.34, depthWrite: false, blending: AdditiveBlending }),
   };
 }
 
@@ -69,6 +70,7 @@ export function RuinMonsterModel({ entity }: { entity: Entity }) {
   const aura = useRef<Group>(null);
   const innerAura = useRef<Group>(null);
   const particles = useRef<Group>(null);
+  const flames = useRef<Group>(null);
   const leftArm = useRef<Group>(null);
   const rightArm = useRef<Group>(null);
   const leftLeg = useRef<Group>(null);
@@ -94,8 +96,21 @@ export function RuinMonsterModel({ entity }: { entity: Entity }) {
     if (body.current) body.current.position.y = Math.sin(time * 2.4) * 0.035 + Math.abs(stride) * 0.045;
     if (leftLeg.current) leftLeg.current.rotation.x = stride * 0.38;
     if (rightLeg.current) rightLeg.current.rotation.x = -stride * 0.38;
-    if (leftArm.current) leftArm.current.rotation.x = -0.18 - stride * 0.22;
-    if (rightArm.current) rightArm.current.rotation.x = -0.18 + stride * 0.22;
+    const combat = entity.get(RuinMonsterCombat);
+    const attacking = Boolean(combat && combat.attackUntil > performance.now());
+    const radialAttack = attacking && (combat?.attack === 'nova' || combat?.attack === 'shockwave');
+    if (leftArm.current) {
+      leftArm.current.rotation.x = attacking ? -1.25 + Math.sin(time * 18) * 0.12 : -0.18 - stride * 0.22;
+      leftArm.current.rotation.z = radialAttack ? -1.05 : 0;
+    }
+    if (rightArm.current) {
+      rightArm.current.rotation.x = attacking ? -1.25 + Math.sin(time * 18) * 0.12 : -0.18 + stride * 0.22;
+      rightArm.current.rotation.z = radialAttack ? 1.05 : 0;
+    }
+    if (flames.current) for (const [index, flame] of flames.current.children.entries()) {
+      flame.scale.y = 0.85 + Math.sin(time * 6 + index * 1.7) * 0.28 + (attacking ? 0.35 : 0);
+      flame.position.y = 0.55 + (index % 4) * 0.58 + Math.sin(time * 4 + index) * 0.18;
+    }
     if (aura.current) {
       aura.current.rotation.y = time * 0.85;
       aura.current.scale.setScalar(1 + Math.sin(time * 3.2) * 0.09);
@@ -111,7 +126,7 @@ export function RuinMonsterModel({ entity }: { entity: Entity }) {
   });
 
   return (
-    <group name="ruin-monster" scale={1.12}>
+    <group name="ruin-monster" scale={1.55}>
       <group ref={body} name="ruin-monster-body">
         <group ref={leftLeg} position={[-0.27, 1.05, 0]}>
           <Voxel position={[0, -0.32, 0]} size={[0.4, 0.65, 0.48]} material={material.armor} />
@@ -176,18 +191,27 @@ export function RuinMonsterModel({ entity }: { entity: Entity }) {
       </group>
 
       <group ref={aura} name="ruin-monster-aura" position={[0, 0.18, 0]}>
-        <mesh rotation={[Math.PI / 2, 0, 0]} material={material.aura}><torusGeometry args={[1.25, 0.045, 8, 64]} /></mesh>
-        <mesh rotation={[Math.PI / 2, 0, 0]} scale={1.15} material={material.auraInner}><torusGeometry args={[1.25, 0.025, 8, 64]} /></mesh>
+        <mesh rotation={[Math.PI / 2, 0, 0]} material={material.aura}><torusGeometry args={[1.6, 0.055, 8, 64]} /></mesh>
+        <mesh rotation={[Math.PI / 2, 0, 0]} scale={1.15} material={material.auraInner}><torusGeometry args={[1.6, 0.03, 8, 64]} /></mesh>
       </group>
       <group ref={innerAura} name="ruin-monster-inner-aura" position={[0, 1.35, 0]} rotation={[0.35, 0, 0]}>
-        <mesh rotation={[0.2, 0.35, 0]} material={material.aura}><torusGeometry args={[1.02, 0.035, 8, 48]} /></mesh>
+        <mesh rotation={[0.2, 0.35, 0]} material={material.aura}><torusGeometry args={[1.35, 0.04, 8, 48]} /></mesh>
+      </group>
+      <group ref={flames} name="ruin-monster-dragon-aura">
+        {Array.from({ length: 20 }, (_, index) => {
+          const angle = index / 20 * Math.PI * 2;
+          const radius = 0.72 + (index % 3) * 0.2;
+          return <mesh key={index} position={[Math.cos(angle) * radius, 0.55 + (index % 4) * 0.58, Math.sin(angle) * radius]} rotation={[Math.sin(angle) * 0.16, 0, -Math.cos(angle) * 0.16]} material={material.flame}>
+            <coneGeometry args={[0.18 + (index % 2) * 0.08, 1.5 + (index % 3) * 0.45, 5]} />
+          </mesh>;
+        })}
       </group>
       <group ref={particles} name="ruin-monster-aura-particles">
         {Array.from({ length: 16 }, (_, index) => {
           const angle = index / 16 * Math.PI * 2;
           const y = 0.35 + (index % 5) * 0.5;
           const size = index % 3 === 0 ? 0.12 : 0.075;
-          return <Voxel key={index} position={[Math.cos(angle) * 1.25, y, Math.sin(angle) * 1.25]} size={[size, size, size]} material={index % 2 ? material.rune : material.auraInner} />;
+          return <Voxel key={index} position={[Math.cos(angle) * 1.55, y, Math.sin(angle) * 1.55]} size={[size, size, size]} material={index % 2 ? material.rune : material.auraInner} />;
         })}
       </group>
     </group>

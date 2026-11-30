@@ -3,10 +3,10 @@ import { spawnAnimal } from './animals';
 import { nearestRuinOfType } from './ruins';
 import type { RuinType } from './ruins';
 import { useGameStore } from './store';
-import { AnimalHealth, RuinMonster } from './traits';
+import { AnimalHealth, RuinMonster, RuinMonsterCombat } from './traits';
 
 const TYPES: RuinType[] = ['church', 'palace', 'fort'];
-const OFFSETS = [[0, 0], [-4, 3], [4, -3]] as const;
+const OFFSETS = [[0, 0]] as const;
 
 export function spawnRuinMonsters(world: World, cx: number, cz: number, seed: number) {
   if (useGameStore.getState().gameplayMode !== 'survival') return [];
@@ -23,8 +23,8 @@ export function spawnRuinMonsters(world: World, cx: number, cz: number, seed: nu
         if (entity) entities.push(entity);
         continue;
       }
-      entity.add(RuinMonster);
-      entity.set(AnimalHealth, { value: 12 });
+      entity.add(RuinMonster, RuinMonsterCombat());
+      entity.set(AnimalHealth, { value: 30 });
       entities.push(entity);
     }
   }

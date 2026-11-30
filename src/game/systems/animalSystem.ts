@@ -26,6 +26,7 @@ import { useRemotePlayerStore } from '../multiplayerStore';
 import { playerIdentity } from '../playerIdentity';
 import { animalSay, findTreeShelter } from '../animalCompanionship';
 import { eatFoundFood, foundFoodFor } from '../animalFeeding';
+import { ruinMonsterAttackSystem } from '../ruinMonsterAttacks';
 
 type Motion = {
   yaw: number;
@@ -362,6 +363,7 @@ export function animalSystem(world: World, dt: number) {
     }
   }
   zombieNights.set(world, survival && night);
+  ruinMonsterAttackSystem(world, dt);
   const fires = getFireSources(world);
   const neighbors = world.query(Animal, AnimalPosition).map((entity) => ({ entity, position: entity.get(AnimalPosition)!, stationary: Boolean(entity.get(CamelLeash) || entity.get(HorseRider)?.mounted || entity.get(HorseRider)?.passenger) }));
   const claimedDefenseTargets = new Set<Entity>();

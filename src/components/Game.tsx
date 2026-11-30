@@ -18,6 +18,7 @@ import { MeatDrops } from './MeatDrops';
 import { DroppedItems } from './DroppedItems';
 import { PlayerView } from './Player';
 import { Projectiles } from './Projectiles';
+import { RuinFireballs } from './RuinFireballs';
 import { Systems } from './Systems';
 import { TargetHighlight } from './TargetHighlight';
 import { Vehicles } from './Vehicles';
@@ -168,6 +169,7 @@ export function Game() {
       <Fires key={`fires-${generation}`} />
       <ExtinguisherSprays />
       <Projectiles key={`projectiles-${generation}`} />
+      <RuinFireballs key={`ruin-fireballs-${generation}`} />
       <MeatDrops key={`meat-${generation}`} />
       <DroppedItems key={`drops-${generation}`} />
       <Explosions key={`explosions-${generation}`} />
