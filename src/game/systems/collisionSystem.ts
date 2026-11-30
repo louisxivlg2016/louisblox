@@ -41,9 +41,10 @@ function smallTrapdoorCollides(block: Voxel, position: Vector, height: number) {
 }
 
 function trapdoorCollides(block: Voxel, position: Vector, height: number) {
-  if (!block.open) return overlaps(position.x - RADIUS, position.x + RADIUS, block.x - 0.5, block.x + 0.5)
+  const horizontal = overlaps(position.x - RADIUS, position.x + RADIUS, block.x - 0.5, block.x + 0.5)
     && overlaps(position.z - RADIUS, position.z + RADIUS, block.z - 0.5, block.z + 0.5)
     && overlaps(position.y, position.y + height, block.y - 0.49, block.y - 0.35);
+  if (horizontal || !block.open) return horizontal;
   const sideX = block.facing === 'east' ? 0.43 : block.facing === 'west' ? -0.43 : 0;
   const sideZ = block.facing === 'south' ? 0.43 : block.facing === 'north' || !block.facing ? -0.43 : 0;
   return overlaps(position.x - RADIUS, position.x + RADIUS, block.x + sideX - (sideX === 0 ? 0.5 : 0.07), block.x + sideX + (sideX === 0 ? 0.5 : 0.07))

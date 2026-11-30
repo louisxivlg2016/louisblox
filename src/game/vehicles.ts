@@ -34,11 +34,11 @@ export function groundAt(world: World, x: number, z: number, fromY = MAX_BUILD_Y
   const blocks = getBlockIndex(world);
   const isGround = (y: number) => {
     const block = blocks.get(voxelKey(bx, y, bz));
-    return block && !isGrassPlate(block) && !isCarpet(block.kind) && !isWaterBlock(block.kind) && !isVehicleFoliage(block.kind) && block.kind !== BlockKind.JungleVine && !isCrop(block.kind) && !isRail(block.kind) && !(block.open && block.kind >= 48 && block.kind <= 79);
+    return block && !isGrassPlate(block) && !isCarpet(block.kind) && !isWaterBlock(block.kind) && !isVehicleFoliage(block.kind) && block.kind !== BlockKind.JungleVine && !isCrop(block.kind) && !isRail(block.kind) && !(block.open && block.kind >= 48 && block.kind <= 63);
   };
   const surface = (y: number) => {
     const block = blocks.get(voxelKey(bx, y, bz));
-    if (block && isTrapdoor(block.kind) && !block.open) return y - 0.35;
+    if (block && isTrapdoor(block.kind)) return y - 0.35;
     return block && isSlab(block.kind) && block.growth === 0 ? y - 0.32 : y + 0.5;
   };
   if (top !== undefined && surface(top) <= fromY && isGround(top)) return surface(top);

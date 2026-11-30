@@ -134,7 +134,7 @@ const columnKey = (x: number, z: number) => `${x},${z}`;
 
 function supportsGround(block: Voxel) {
   return !isGrassPlate(block) && !isCarpet(block.kind) && (!isSlab(block.kind) || block.growth === 0) && !isWaterBlock(block.kind) && block.kind !== BlockKind.JungleVine && !isCrop(block.kind) && !isRail(block.kind)
-    && !(block.open && (isDoor(block.kind) || isTrapdoor(block.kind)));
+    && !(block.open && isDoor(block.kind));
 }
 
 function refreshTop(state: WorldChunks, x: number, z: number, fromY = MAX_BUILD_Y) {
