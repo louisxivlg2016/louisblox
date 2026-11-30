@@ -27,6 +27,7 @@ import { playerIdentity } from '../playerIdentity';
 import { animalSay, findTreeShelter } from '../animalCompanionship';
 import { eatFoundFood, foundFoodFor } from '../animalFeeding';
 import { ruinMonsterAttackSystem } from '../ruinMonsterAttacks';
+import { useHomeStore } from '../homes';
 
 type Motion = {
   yaw: number;
@@ -110,6 +111,11 @@ function announceHunger(world: World, entity: Entity, kind: AnimalKind, distance
   if (now - (notices.get(entity) ?? -Infinity) < 20000) return;
   notices.set(entity, now);
   useGameStore.getState().setNotice(translate(`${companionAnimalName(kind)} : J’ai faim ! Clique sur moi avec de la nourriture.`, `${companionAnimalName(kind)}: I am hungry! Click on me with food.`));
+}
+
+function nearestHomeShelter(x: number, z: number) {
+  const homes = useHomeStore.getState().homes[useGameStore.getState().worldId] ?? [];
+  return [...homes].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] ?? null;
 }
 
 function animalOwnerPosition(entity: Entity, localPlayer: Vector3 | undefined, selfId: string, remotePlayers: ReturnType<typeof useRemotePlayerStore.getState>['players'], cache: Map<string, Vector3>) {
@@ -392,6 +398,7 @@ export function animalSystem(world: World, dt: number) {
       entity.add(AnimalCompanionship());
       companionship = entity.get(AnimalCompanionship)!;
     }
+    const danger = ownTamed && owner ? neighbors.some((neighbor) => neighbor.entity !== entity && ['zombie', 'bear', 'snowBear', 'wolf', 'snowWolf'].includes(neighbor.entity.get(Animal)!.kind) && Math.hypot(neighbor.position.x - owner.x, neighbor.position.z - owner.z) < 12) || nearestFire(fires, owner, 8) !== null : false;
     {
       companionship.attention = Math.max(0, companionship.attention - dt);
       if (!raining) {
@@ -402,7 +409,16 @@ export function animalSystem(world: World, dt: number) {
       }
       if (ownTamed && owner && position.distanceToSquared(owner) < 12 * 12) {
         const now = Date.now();
-        if (health && health.value > 0 && health.value <= health.max * 0.5 && now - companionship.adviceAt > 30000) {
+        if (danger && now - companionship.adviceAt > 30000) {
+          const home = nearestHomeShelter(owner.x, owner.z);
+          const shelter = home ?? findTreeShelter(world, owner);
+          if (shelter) {
+            companionship.shelterX = shelter.x;
+            companionship.shelterZ = shelter.z;
+          }
+          companionship.adviceAt = now;
+          animalSay(animal.kind, home ? 'Danger ! Rentrons dans ta maison ou cachons-nous !' : 'Danger ! Cachons-nous ou trouvons un abri !', home ? 'Danger! Let us go inside your home or hide!' : 'Danger! Let us hide or find shelter!');
+        } else if (health && health.value > 0 && health.value <= health.max * 0.5 && now - companionship.adviceAt > 30000) {
           animalSay(animal.kind, 'Mange un peu, tu as besoin de reprendre des forces.', 'Eat something, you need to regain your strength.');
           companionship.adviceAt = now;
         } else if (raining && companionship.shelterX === null && now - companionship.adviceAt > 30000) {
@@ -535,10 +551,10 @@ export function animalSystem(world: World, dt: number) {
         motion.yaw = Math.atan2(player.x - position.x, player.z - position.z);
         motion.turnIn = Math.max(motion.turnIn, 0.5);
       }
-      const shelter = raining && ownTamed && companionship?.shelterX !== null && companionship?.shelterZ !== null ? { x: companionship.shelterX, z: companionship.shelterZ } : null;
+      const shelter = (raining || danger) && ownTamed && companionship?.shelterX !== null && companionship?.shelterZ !== null ? { x: companionship.shelterX, z: companionship.shelterZ } : null;
       const shelterDistanceSquared = shelter ? (position.x - shelter.x) ** 2 + (position.z - shelter.z) ** 2 : Infinity;
       if (shelter && shelterDistanceSquared < 1.8 * 1.8 && player && position.distanceToSquared(player) < 4 * 4) {
-        if (Date.now() - companionship.adviceAt > 8000) animalSay(animal.kind, 'Nous voilà à l’abri. La pluie ne peut plus nous mouiller ici.', 'We are sheltered now. The rain cannot wet us here.');
+        if (Date.now() - companionship.adviceAt > 8000) animalSay(animal.kind, 'Nous sommes en sécurité ici.', 'We are safe here.');
         companionship.shelterX = null;
         companionship.shelterZ = null;
         companionship.adviceAt = Date.now();
@@ -616,7 +632,7 @@ export function animalSystem(world: World, dt: number) {
 
     const zombieNearPlayer = !fire && animal.kind === 'zombie' && !tamed && distanceSquared < 1.8 * 1.8;
     const zombieTooClose = zombieNearPlayer && distanceSquared < 1.35 * 1.35;
-    const shelter = raining && ownTamed && companionship.shelterX !== null && companionship.shelterZ !== null ? { x: companionship.shelterX, z: companionship.shelterZ } : null;
+    const shelter = (raining || danger) && ownTamed && companionship.shelterX !== null && companionship.shelterZ !== null ? { x: companionship.shelterX, z: companionship.shelterZ } : null;
     const shelterDistanceSquared = shelter ? (position.x - shelter.x) ** 2 + (position.z - shelter.z) ** 2 : Infinity;
     const stayClose = !fire && (attentive || tamed && (defenseTarget ? targetDistanceSquared < 2.2 * 2.2 : shelter ? shelterDistanceSquared < 1.8 * 1.8 : distanceSquared < 2.8 * 2.8) || zombieNearPlayer);
     const tamedOnPlayer = !attentive && !shelter && tamed && distanceSquared < 1.5 * 1.5;
