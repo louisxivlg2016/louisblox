@@ -31,9 +31,16 @@ export async function captureGamePhoto() {
   const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas canvas');
   if (!canvas || canvas.width === 0 || canvas.height === 0) throw new Error('The game is not ready for a photo.');
   const url = canvas.toDataURL('image/jpeg', 0.95);
+  const scale = Math.min(1, 640 / Math.max(canvas.width, canvas.height));
+  const thumbnail = document.createElement('canvas');
+  thumbnail.width = Math.max(1, Math.round(canvas.width * scale));
+  thumbnail.height = Math.max(1, Math.round(canvas.height * scale));
+  const context = thumbnail.getContext('2d')!;
+  context.imageSmoothingEnabled = true;
+  context.drawImage(canvas, 0, 0, thumbnail.width, thumbnail.height);
   const link = document.createElement('a');
   link.href = url;
   link.download = `louisblox-photo-${new Date().toISOString().replaceAll(':', '-').replaceAll('.', '-')}.jpg`;
   link.click();
-  return url;
+  return thumbnail.toDataURL('image/jpeg', 0.85);
 }

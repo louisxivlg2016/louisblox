@@ -67,7 +67,10 @@ export function listWorlds(): WorldMeta[] {
   let saved: WorldMeta[] = [];
   try {
     const parsed = JSON.parse(localStorage.getItem(WORLDS_KEY) ?? '[]');
-    if (Array.isArray(parsed)) saved = parsed.filter((item) => item && typeof item.id === 'string' && typeof item.name === 'string' && typeof item.updatedAt === 'number').map((item) => ({ ...item, thumbnail: validThumbnail(item.thumbnail) ? item.thumbnail : undefined }));
+    if (Array.isArray(parsed)) saved = parsed.filter((item) => item && typeof item.id === 'string' && typeof item.name === 'string' && typeof item.updatedAt === 'number').map((item) => ({
+      ...item,
+      thumbnail: validThumbnail(item.thumbnail) ? item.thumbnail : readWorldSave(item.id)?.thumbnail,
+    }));
   } catch {
   }
   if (readWorldSave(DEFAULT_WORLD_ID) && !saved.some((world) => world.id === DEFAULT_WORLD_ID)) {
@@ -105,6 +108,18 @@ function readStoredRevision(worldId: string) {
   }
 }
 
+function withoutIndexThumbnails(worlds: WorldMeta[]) {
+  return worlds.map(({ thumbnail: _thumbnail, ...world }) => world);
+}
+
+function pruneIndexThumbnails() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(WORLDS_KEY) ?? '[]');
+    if (Array.isArray(parsed)) localStorage.setItem(WORLDS_KEY, JSON.stringify(withoutIndexThumbnails(parsed)));
+  } catch {
+  }
+}
+
 export function writeWorldSave(worldId: string, save: WorldSave, name = worldId): WorldMeta | null {
   if (!canCreateWorld(worldId)) {
     useGameStore.getState().setNotice(translate('Tu as déjà 20 mondes. Supprimes-en un dans Mes mondes pour libérer une place.', 'You already have 20 worlds. Delete one in My Worlds to free a slot.'));
@@ -122,23 +137,43 @@ export function writeWorldSave(worldId: string, save: WorldSave, name = worldId)
   const revision = localRevision + 1;
   const savedAt = Date.now();
   const metadata: WorldMeta = { id: worldId, name: name.trim().slice(0, 80) || worldId, gameplayMode: save.gameplayMode, multiplayer: save.multiplayer, thumbnail: save.thumbnail, updatedAt: savedAt };
+  let thumbnailDropped = false;
+  const storedSave = () => ({ ...save, worldId, worldName: metadata.name, revision, savedAt, thumbnail: thumbnailDropped ? undefined : save.thumbnail });
   try {
-    localStorage.setItem(worldKey(worldId), JSON.stringify({ ...save, worldId, worldName: metadata.name, revision, savedAt }));
-    worldRevisions.set(worldId, revision);
-    worldMultiplayers.set(worldId, isMultiplayerWorld(metadata));
+    localStorage.setItem(worldKey(worldId), JSON.stringify(storedSave()));
+  } catch {
+    pruneIndexThumbnails();
+    try {
+      localStorage.setItem(worldKey(worldId), JSON.stringify(storedSave()));
+    } catch {
+      thumbnailDropped = true;
+      metadata.thumbnail = undefined;
+      try {
+        localStorage.setItem(worldKey(worldId), JSON.stringify(storedSave()));
+      } catch {
+        if (!storageWarningShown) {
+          storageWarningShown = true;
+          useGameStore.getState().setNotice(translate('Sauvegarde locale impossible. Va dans Mes mondes et clique sur Exporter pour conserver une copie de tes mondes.', 'Unable to save locally. Open My worlds and click Export to keep a copy of your worlds.', 'No se pudo guardar localmente. Abre Mis mundos y haz clic en Exportar para conservar una copia de tus mundos.'));
+        }
+        return null;
+      }
+    }
+  }
+  worldRevisions.set(worldId, revision);
+  worldMultiplayers.set(worldId, isMultiplayerWorld(metadata));
+  try {
     const worlds = listWorlds().filter((world) => world.id !== worldId);
     worlds.unshift(metadata);
-    localStorage.setItem(WORLDS_KEY, JSON.stringify(worlds));
-    storageWarningShown = false;
-    revisionWarningShown = false;
-    return metadata;
+    localStorage.setItem(WORLDS_KEY, JSON.stringify(withoutIndexThumbnails(worlds)));
   } catch {
-    if (!storageWarningShown) {
-      storageWarningShown = true;
-      useGameStore.getState().setNotice(translate('Sauvegarde locale impossible. Va dans Mes mondes et clique sur Exporter pour conserver une copie de tes mondes.', 'Unable to save locally. Open My worlds and click Export to keep a copy of your worlds.', 'No se pudo guardar localmente. Abre Mis mundos y haz clic en Exportar para conservar una copia de tus mundos.'));
-    }
-    return null;
   }
+  if (thumbnailDropped) {
+    if (useGameStore.getState().worldId === worldId) useGameStore.setState({ worldThumbnail: undefined });
+    useGameStore.getState().setNotice(translate('La photo du monde était trop volumineuse et a été retirée. Toutes tes constructions et destructions sont sauvegardées.', 'The world photo was too large and was removed. All your builds and broken blocks are saved.', 'La foto del mundo era demasiado grande y se eliminó. Todas tus construcciones y bloques rotos están guardados.'));
+  }
+  storageWarningShown = false;
+  revisionWarningShown = false;
+  return metadata;
 }
 
 export function deleteWorldSave(worldId: string) {
