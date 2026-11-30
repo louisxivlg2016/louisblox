@@ -85,7 +85,7 @@ function openBearDoor(world: World, x: number, feetY: number, z: number, kind: A
 
 const ZOMBIE_ATTACK_RANGE = 1.35;
 const MAX_CLIMB_RISE = 4;
-const TAMED_MAX_CLIMB_RISE = 24;
+const TAMED_MAX_CLIMB_RISE = 256;
 const MAX_WALK_DOWN = 4.05;
 
 const climbRise = (entity: Entity) => isTamedAnimal(entity) ? TAMED_MAX_CLIMB_RISE : MAX_CLIMB_RISE;
@@ -163,7 +163,7 @@ function rescueAnimal(world: World, kind: AnimalKind, position: Vector3, entity:
 function updateAnimalVertical(world: World, position: Vector3, motion: Motion, dt: number, entity: Entity) {
   const ground = groundAt(world, position.x, position.z, position.y + 0.2);
   if (motion.climbTarget !== null && motion.climbTarget !== undefined) {
-    position.y = Math.min(motion.climbTarget, position.y + dt * 4);
+    position.y = Math.min(motion.climbTarget, position.y + dt * (isTamedAnimal(entity) ? 16 : 4));
     motion.velocityY = 0;
     motion.grounded = position.y >= motion.climbTarget;
     if (motion.grounded) motion.climbTarget = null;
@@ -220,6 +220,7 @@ function moveInDirection(world: World, kind: AnimalKind, position: Vector3, moti
 }
 
 function moveAroundObstacle(world: World, kind: AnimalKind, position: Vector3, motion: Motion, speed: number, dt: number, entity: Entity) {
+  if (isTamedAnimal(entity) && moveInDirection(world, kind, position, motion, motion.yaw, speed, dt, entity, true)) return true;
   const direction = entity % 2 === 0 ? 1 : -1;
   const candidates = [motion.yaw, motion.yaw + direction * Math.PI / 4, motion.yaw - direction * Math.PI / 4, motion.yaw + direction * Math.PI / 2, motion.yaw - direction * Math.PI / 2, motion.yaw + direction * Math.PI * 0.75, motion.yaw - direction * Math.PI * 0.75, motion.yaw + Math.PI];
   for (const allowHighClimb of [false, true]) {
@@ -488,7 +489,7 @@ export function animalSystem(world: World, dt: number) {
         const candidateX = x + dx;
         const candidateZ = z + dz;
         if (!isLoaded(world, candidateX, candidateZ)) loadChunk(world, chunkCoordinate(candidateX), chunkCoordinate(candidateZ));
-        const ground = groundAt(world, candidateX, candidateZ, owner.y + 24);
+        const ground = groundAt(world, candidateX, candidateZ, owner.y + climbRise(entity));
         if (!walkableGround(world, candidateX, candidateZ, ground) || !bodyClear(world, candidateX, candidateZ, ground, animal.kind)) continue;
         position.set(candidateX, ground, candidateZ);
         rememberSafePosition(world, entity, position);
