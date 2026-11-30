@@ -196,6 +196,15 @@ function withinHomeBiome(world: World, entity: Entity, x: number, z: number) {
   return biomeAt(home.x, home.z, seed) === biomeAt(x, z, seed);
 }
 
+function ownerIsAbove(world: World, entity: Entity, position: Vector3) {
+  const ownerId = entity.get(AnimalTame)?.ownerId;
+  if (!ownerId) return false;
+  const ownerY = ownerId === playerIdentity()
+    ? world.queryFirst(Player)?.get(PlayerPosition)?.y
+    : useRemotePlayerStore.getState().players[ownerId]?.y;
+  return ownerY !== undefined && ownerY > position.y + 0.1;
+}
+
 function moveInDirection(world: World, kind: AnimalKind, position: Vector3, motion: Motion, yaw: number, speed: number, dt: number, entity: Entity, allowHighClimb = true) {
   const x = position.x + Math.sin(yaw) * speed * dt;
   const z = position.z + Math.cos(yaw) * speed * dt;
@@ -221,10 +230,12 @@ function moveInDirection(world: World, kind: AnimalKind, position: Vector3, moti
 }
 
 function moveAroundObstacle(world: World, kind: AnimalKind, position: Vector3, motion: Motion, speed: number, dt: number, entity: Entity) {
-  if (isTamedAnimal(entity) && moveInDirection(world, kind, position, motion, motion.yaw, speed, dt, entity, true)) return true;
+  const climbForOwner = isTamedAnimal(entity) && ownerIsAbove(world, entity, position);
+  if (climbForOwner && moveInDirection(world, kind, position, motion, motion.yaw, speed, dt, entity, true)) return true;
   const direction = entity % 2 === 0 ? 1 : -1;
   const candidates = [motion.yaw, motion.yaw + direction * Math.PI / 4, motion.yaw - direction * Math.PI / 4, motion.yaw + direction * Math.PI / 2, motion.yaw - direction * Math.PI / 2, motion.yaw + direction * Math.PI * 0.75, motion.yaw - direction * Math.PI * 0.75, motion.yaw + Math.PI];
   for (const allowHighClimb of [false, true]) {
+    if (allowHighClimb && isTamedAnimal(entity) && !climbForOwner) continue;
     for (let index = 0; index < candidates.length; index += 1) {
       if (moveInDirection(world, kind, position, motion, candidates[index], speed, dt, entity, allowHighClimb)) {
         if (index > 0) {
@@ -252,6 +263,7 @@ function keepZombieOnNaturalGround(world: World, kind: AnimalKind, position: Vec
 }
 
 function moveAnimalStep(world: World, kind: AnimalKind, position: Vector3, motion: Motion, dt: number, entity: Entity, panic = 0, speedOverride?: number) {
+  if (motion.climbTarget !== null && isTamedAnimal(entity) && !ownerIsAbove(world, entity, position)) motion.climbTarget = null;
   keepZombieOnNaturalGround(world, kind, position, motion, entity);
   const naturalGround = kind === 'zombie' && !entity.has(RuinMonster) && useGameStore.getState().gameplayMode !== 'planet' ? heightAt(Math.round(position.x), Math.round(position.z), getWorldSeed(world)) + 0.5 : null;
   const groundBelow = groundAt(world, position.x, position.z, position.y + 0.2);
