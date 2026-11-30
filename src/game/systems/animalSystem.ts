@@ -14,7 +14,7 @@ import { isNight } from '../dayNight';
 import { useGameStore } from '../store';
 import { translate } from '../language';
 import { companionAnimalName, DEFENSIVE_ANIMALS, findDefenseTarget, isOwnTamedAnimal, isTamedAnimal, tamingSystem } from '../taming';
-import { canSeePlayer, canZombieAttackPlayer } from '../hostility';
+import { canSeePlayer } from '../hostility';
 import { hasEffect } from '../effects';
 import { alertAnimalSound } from './animalSoundSystem';
 import { getFireSources, nearestFire } from '../hazards';
@@ -313,6 +313,7 @@ function separateZombieFromPlayer(world: World, position: Vector3, motion: Motio
 const clocks = new WeakMap<World, number>();
 const wallClocks = new WeakMap<World, number>();
 const zombieNights = new WeakMap<World, boolean>();
+const zombieTouches = new Map<Entity, number>();
 
 export function animalSystem(world: World, dt: number) {
   const now = performance.now() / 1000;
@@ -423,6 +424,7 @@ export function animalSystem(world: World, dt: number) {
       return;
     }
     if (animal.kind === 'zombie' && animalHealth.value <= 0) {
+      zombieTouches.delete(entity);
       hit.deathIn = Math.max(0, hit.deathIn - dt);
       motion.hunting = false;
       motion.running = false;
@@ -544,10 +546,20 @@ export function animalSystem(world: World, dt: number) {
       alertAnimalSound(world, entity);
       hit.attackIn = 1.2;
     }
-    const canAttack = animal.kind !== 'zombie' || entity.has(RuinMonster) || motion.hunting && canZombieAttackPlayer(world, position, player!, motion.displayYaw);
+    const canAttack = animal.kind !== 'zombie' || entity.has(RuinMonster) || motion.hunting;
     if (!fire && aggressive && !tamed && playerEntity && player && health && !hasEffect('invisibility') && hit.attackIn <= 0 && distanceSquared < (animal.kind === 'zombie' ? ZOMBIE_ATTACK_RANGE : 2.2) ** 2 && canAttack) {
       hit.attackIn = 1.2;
-      damagePlayer(world, 1);
+      if (entity.has(RuinMonster)) playerEntity.set(PlayerHealth, { value: 0, absorbed: 0 });
+      else if (animal.kind === 'zombie') {
+        const touches = (zombieTouches.get(entity) ?? 0) + 1;
+        if (touches > 5) {
+          zombieTouches.delete(entity);
+          playerEntity.set(PlayerHealth, { value: 0, absorbed: 0 });
+        } else {
+          zombieTouches.set(entity, touches);
+          damagePlayer(world, 1);
+        }
+      } else damagePlayer(world, 1);
     }
     if (mesh.value) {
       if (hit.time > 0 && !hit.flashed) {
