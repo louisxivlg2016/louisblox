@@ -58,7 +58,7 @@ export function BoutiquePanel() {
   const battle = useGameStore((state) => state.gameplayMode === 'battle');
   const gameplayMode = useGameStore((state) => state.gameplayMode);
   const [tab, setTab] = useState<'shop' | 'settings'>('shop');
-  if (!open || gameplayMode === 'planet' || gameplayMode === 'deep-dive') return null;
+  if (!open || gameplayMode === 'planet') return null;
   const close = () => {
     setOpen(false);
     void requestPlay();
