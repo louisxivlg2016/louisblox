@@ -3,7 +3,7 @@ import type { Voxel } from './voxel';
 import type { GeneratedChunk } from './levels';
 import { CITY_CENTER_LIMIT, CITY_LIMIT } from './worldMode';
 import { generateCountrysideChunk } from './countryside';
-import { writeChurch } from './constructionTemplates';
+import { writeChurch, writeChurchWings } from './constructionTemplates';
 import { HISTORIC_CAPITALS, historicCapitalAt, writeHistoricLandmark } from './historicCapitals';
 import type { HistoricCapital } from './historicCapitals';
 import { writeParisBuilding, writeParisMetro } from './parisArchitecture';
@@ -112,6 +112,7 @@ export function generateCityChunk(cx: number, cz: number, seed: number, modern: 
       const church = !modern && ancientChurchAt(capital, bx, bz);
       if (church) {
         writeChurch((x, y, z, kind, options) => put(x, y, z, kind, options?.facing), centerX, GROUND, centerZ);
+        writeChurchWings((x, y, z, kind, options) => put(x, y, z, kind, options?.facing), centerX, GROUND, centerZ);
         continue;
       }
       if (!modern && ancientChurchDistrict(capital, bx, bz)) continue;

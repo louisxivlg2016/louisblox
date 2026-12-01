@@ -106,6 +106,30 @@ export function writeChurch(write: ConstructionWriter, centerX: number, ground: 
   }
 }
 
+export function writeChurchWings(put: ConstructionWriter, centerX: number, ground: number, centerZ: number) {
+  for (const side of [-1, 1]) {
+    const innerX = side * 12;
+    const outerX = side * 21;
+    for (let dx = Math.min(innerX, outerX); dx <= Math.max(innerX, outerX); dx += 1) {
+      const roofTier = Math.max(0, 3 - Math.floor((21 - Math.abs(dx)) / 3));
+      for (let dz = -12; dz <= 16; dz += 1) {
+        put(centerX + dx, ground + 12 + roofTier, centerZ + dz, BlockKind.ConcreteBlack);
+        for (let y = ground + 1; y <= ground + 10; y += 1) {
+          const outerWall = dx === outerX || dz === -12 || dz === 16;
+          if (!outerWall) continue;
+          const door = dz === -12 && Math.abs(dx - side * 16) <= 1 && y <= ground + 3;
+          const window = y >= ground + 4 && y <= ground + 7 && (dx === outerX || dz === -12 || dz === 16) && (dz + dx) % 4 !== 0;
+          if (!door) put(centerX + dx, y, centerZ + dz, window ? BlockKind.GlassBlue : BlockKind.BeigeBrick);
+        }
+      }
+    }
+    for (let dz = -12; dz <= 16; dz += 1) {
+      put(centerX + innerX, ground + 1, centerZ + dz, BlockKind.OakPlanks);
+      for (let y = ground + 2; y <= ground + 4; y += 1) put(centerX + innerX, y, centerZ + dz, BlockKind.BeigeBrick);
+    }
+  }
+}
+
 export function writeParisBuilding(put: ConstructionWriter, centerX: number, ground: number, centerZ: number) {
   const half = 9;
   for (let floor = 0; floor < 5; floor += 1) for (let y = ground + 1 + floor * 4; y <= ground + 4 + floor * 4; y += 1) {
