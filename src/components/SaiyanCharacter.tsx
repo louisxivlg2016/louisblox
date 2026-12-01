@@ -1,12 +1,85 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { AdditiveBlending, MeshBasicMaterial, MeshStandardMaterial } from 'three';
+import { AdditiveBlending, DataTexture, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, RGBAFormat, SRGBColorSpace, UnsignedByteType } from 'three';
 import type { Group, Material } from 'three';
 import { world } from '../game/world';
 import { Player, PlayerVelocity } from '../game/traits';
 
-function Voxel({ position, size, material, rotation }: { position: [number, number, number]; size: [number, number, number]; material: Material; rotation?: [number, number, number] }) {
-  return <mesh position={position} rotation={rotation} material={material}><boxGeometry args={size} /></mesh>;
+type VoxelProps = { position: [number, number, number]; size: [number, number, number]; material: Material; rotation?: [number, number, number] };
+
+function Voxel({ position, size, material, rotation }: VoxelProps) {
+  return <mesh position={position} rotation={rotation} material={material} castShadow receiveShadow><boxGeometry args={size} /></mesh>;
+}
+
+function pixelTexture(palette: string[], kind: 'cloth' | 'skin' | 'hair') {
+  const size = 16;
+  const data = new Uint8Array(size * size * 4);
+  const colors = palette.map((hex) => [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16)));
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const cluster = (Math.floor(x / 2) * 7 + Math.floor(y / 2) * 11 + Math.floor(x / 4) * 3) % 17;
+      const fleck = (x * 13 + y * 7 + x * y * 3) % 29;
+      let shade = cluster === 0 && fleck % 2 === 0 ? 1 : cluster === 8 && fleck % 3 === 0 ? 2 : 0;
+      if (kind === 'cloth' && (x === 3 || x === 12) && y > 3 && y < 14 && y % 3 !== 0) shade = 2;
+      if (kind === 'hair' && (x + Math.floor(y / 3)) % 7 === 0) shade = 1;
+      if (kind === 'skin' && shade === 2 && fleck % 2 === 0) shade = 0;
+      const color = colors[shade];
+      const offset = (y * size + x) * 4;
+      data[offset] = color[0];
+      data[offset + 1] = color[1];
+      data[offset + 2] = color[2];
+      data[offset + 3] = 255;
+    }
+  }
+  const texture = new DataTexture(data, size, size, RGBAFormat, UnsignedByteType);
+  texture.colorSpace = SRGBColorSpace;
+  texture.magFilter = NearestFilter;
+  texture.minFilter = NearestFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function SteppedSpike({ position, width, depth, lean, steps, material, highlight }: { position: [number, number, number]; width: number; depth: number; lean: [number, number]; steps: number; material: Material; highlight: Material }) {
+  return <group position={position}>
+    {Array.from({ length: steps }, (_, step) => {
+      const scale = 1 - step * 0.17;
+      return <Voxel
+        key={step}
+        position={[lean[0] * step, step * 0.125, lean[1] * step]}
+        size={[Math.max(0.065, width * scale), 0.17, Math.max(0.075, depth * scale)]}
+        material={step === steps - 1 ? highlight : material}
+      />;
+    })}
+  </group>;
+}
+
+function SaiyanLeg({ side, material, legRef }: { side: -1 | 1; material: Record<string, Material>; legRef: React.RefObject<Group | null> }) {
+  return <group ref={legRef} position={[side * 0.185, 0.88, 0]}>
+    <Voxel position={[0, -0.2, 0]} size={[0.33, 0.43, 0.38]} material={material.gi} />
+    <Voxel position={[side * 0.07, -0.27, 0.197]} size={[0.12, 0.055, 0.025]} material={material.giDark} />
+    <Voxel position={[0, -0.48, 0]} size={[0.31, 0.31, 0.35]} material={material.gi} />
+    <Voxel position={[-side * 0.06, -0.48, 0.184]} size={[0.13, 0.045, 0.025]} material={material.giLight} />
+    <Voxel position={[0, -0.68, 0.015]} size={[0.34, 0.37, 0.38]} material={material.blue} />
+    <Voxel position={[0, -0.535, 0.02]} size={[0.355, 0.075, 0.4]} material={material.gold} />
+    <Voxel position={[0, -0.81, 0.105]} size={[0.36, 0.19, 0.54]} material={material.red} />
+    <Voxel position={[0, -0.78, -0.13]} size={[0.35, 0.18, 0.18]} material={material.blue} />
+    <Voxel position={[0, -0.885, 0.13]} size={[0.37, 0.055, 0.53]} material={material.blueDark} />
+    <Voxel position={[0, -0.73, 0.383]} size={[0.35, 0.055, 0.035]} material={material.gold} />
+  </group>;
+}
+
+function SaiyanArm({ side, material, armRef }: { side: -1 | 1; material: Record<string, Material>; armRef: React.RefObject<Group | null> }) {
+  return <group ref={armRef} position={[side * 0.48, 1.49, 0]}>
+    <Voxel position={[0, -0.11, 0]} size={[0.3, 0.34, 0.36]} material={material.gi} />
+    <Voxel position={[0, -0.265, 0]} size={[0.305, 0.07, 0.365]} material={material.blueDark} />
+    <Voxel position={[0, -0.43, 0]} size={[0.255, 0.3, 0.29]} material={material.skin} />
+    <Voxel position={[side * 0.075, -0.39, 0.151]} size={[0.07, 0.14, 0.025]} material={material.skinLight} />
+    <Voxel position={[0, -0.625, 0]} size={[0.29, 0.145, 0.32]} material={material.blue} />
+    <Voxel position={[0, -0.775, 0.025]} size={[0.265, 0.22, 0.29]} material={material.skin} />
+    <Voxel position={[0, -0.79, 0.178]} size={[0.21, 0.035, 0.025]} material={material.skinShade} />
+    <Voxel position={[-side * 0.13, -0.72, 0.07]} size={[0.09, 0.13, 0.16]} material={material.skin} />
+  </group>;
 }
 
 export function SaiyanCharacter({ moving, airborne, remote = false }: { moving?: boolean; airborne?: boolean; remote?: boolean }) {
@@ -16,16 +89,41 @@ export function SaiyanCharacter({ moving, airborne, remote = false }: { moving?:
   const leftLeg = useRef<Group>(null);
   const rightLeg = useRef<Group>(null);
   const aura = useRef<Group>(null);
-  const material = useMemo(() => ({
-    skin: new MeshStandardMaterial({ color: '#f2b58d', roughness: 0.8 }),
-    gi: new MeshStandardMaterial({ color: '#e87516', roughness: 0.78 }),
-    blue: new MeshStandardMaterial({ color: '#164b9b', roughness: 0.72 }),
-    hair: new MeshStandardMaterial({ color: '#ffd500', roughness: 0.62, emissive: '#6b4d00', emissiveIntensity: 0.45 }),
-    hairLight: new MeshStandardMaterial({ color: '#fff06a', roughness: 0.62, emissive: '#806000', emissiveIntensity: 0.5 }),
-    eyes: new MeshBasicMaterial({ color: '#42d9df' }),
-    dark: new MeshBasicMaterial({ color: '#2a1c12' }),
-    aura: new MeshBasicMaterial({ color: '#ffe43b', transparent: true, opacity: 0.35, depthWrite: false, blending: AdditiveBlending }),
-  }), []);
+  const material = useMemo(() => {
+    const giMap = pixelTexture(['#ed761b', '#ff9b32', '#c9510c'], 'cloth');
+    const blueMap = pixelTexture(['#164caa', '#2c6bd0', '#0b2e78'], 'cloth');
+    const skinMap = pixelTexture(['#f1b28b', '#ffd0a9', '#d98e69'], 'skin');
+    const hairMap = pixelTexture(['#ffdb21', '#fff475', '#e5a408'], 'hair');
+    return {
+      skin: new MeshStandardMaterial({ map: skinMap, roughness: 0.82 }),
+      skinLight: new MeshStandardMaterial({ color: '#ffd0a9', roughness: 0.82 }),
+      skinShade: new MeshStandardMaterial({ color: '#c77c5f', roughness: 0.85 }),
+      gi: new MeshStandardMaterial({ map: giMap, roughness: 0.78 }),
+      giLight: new MeshStandardMaterial({ color: '#ff9b32', roughness: 0.78 }),
+      giDark: new MeshStandardMaterial({ color: '#bd4808', roughness: 0.82 }),
+      blue: new MeshStandardMaterial({ map: blueMap, roughness: 0.74 }),
+      blueDark: new MeshStandardMaterial({ color: '#092861', roughness: 0.8 }),
+      red: new MeshStandardMaterial({ color: '#cf3825', roughness: 0.76 }),
+      gold: new MeshStandardMaterial({ color: '#ffd92c', roughness: 0.65, emissive: '#624000', emissiveIntensity: 0.25 }),
+      hair: new MeshStandardMaterial({ map: hairMap, roughness: 0.58, emissive: '#765000', emissiveIntensity: 0.35 }),
+      hairLight: new MeshStandardMaterial({ color: '#fff475', roughness: 0.58, emissive: '#806000', emissiveIntensity: 0.4 }),
+      hairShade: new MeshStandardMaterial({ color: '#d69306', roughness: 0.65 }),
+      eyeWhite: new MeshBasicMaterial({ color: '#f7fff4' }),
+      eyes: new MeshBasicMaterial({ color: '#39c9c5' }),
+      pupil: new MeshBasicMaterial({ color: '#123b3c' }),
+      dark: new MeshBasicMaterial({ color: '#523522' }),
+      aura: new MeshBasicMaterial({ color: '#ffe43b', transparent: true, opacity: 0.28, depthWrite: false, blending: AdditiveBlending }),
+    };
+  }, []);
+
+  useEffect(() => () => {
+    const textures = new Set<import('three').Texture>();
+    for (const entry of Object.values(material)) {
+      if (entry instanceof MeshStandardMaterial && entry.map) textures.add(entry.map);
+      entry.dispose();
+    }
+    for (const texture of textures) texture.dispose();
+  }, [material]);
 
   useFrame(({ clock }) => {
     const time = clock.elapsedTime;
@@ -54,60 +152,60 @@ export function SaiyanCharacter({ moving, airborne, remote = false }: { moving?:
           </mesh>;
         })}
       </group>
-      <group ref={body}>
-        <group ref={leftLeg} position={[-0.18, 0.78, 0]}>
-          <Voxel position={[0, -0.28, 0]} size={[0.28, 0.58, 0.32]} material={material.gi} />
-          <Voxel position={[0, -0.66, 0.03]} size={[0.3, 0.3, 0.36]} material={material.blue} />
-          <Voxel position={[0, -0.57, 0.21]} size={[0.3, 0.08, 0.04]} material={material.hair} />
-          <Voxel position={[0, -0.82, 0.12]} size={[0.32, 0.16, 0.48]} material={material.blue} />
-        </group>
-        <group ref={rightLeg} position={[0.18, 0.78, 0]}>
-          <Voxel position={[0, -0.28, 0]} size={[0.28, 0.58, 0.32]} material={material.gi} />
-          <Voxel position={[0, -0.66, 0.03]} size={[0.3, 0.3, 0.36]} material={material.blue} />
-          <Voxel position={[0, -0.57, 0.21]} size={[0.3, 0.08, 0.04]} material={material.hair} />
-          <Voxel position={[0, -0.82, 0.12]} size={[0.32, 0.16, 0.48]} material={material.blue} />
-        </group>
+      <group ref={body} rotation={[0, Math.PI, 0]} scale={0.9}>
+        <SaiyanLeg side={-1} material={material} legRef={leftLeg} />
+        <SaiyanLeg side={1} material={material} legRef={rightLeg} />
 
-        <Voxel position={[0, 0.88, 0]} size={[0.62, 0.24, 0.36]} material={material.gi} />
-        <Voxel position={[0, 1.24, 0]} size={[0.72, 0.64, 0.4]} material={material.gi} />
-        <Voxel position={[0, 1.47, 0.22]} size={[0.36, 0.18, 0.05]} material={material.blue} />
-        <Voxel position={[0, 1.06, 0.23]} size={[0.72, 0.14, 0.08]} material={material.blue} />
-        <Voxel position={[0, 1.29, 0.23]} size={[0.18, 0.32, 0.05]} material={material.blue} />
+        <Voxel position={[0, 0.88, 0]} size={[0.68, 0.25, 0.4]} material={material.gi} />
+        <Voxel position={[0, 1.25, 0]} size={[0.72, 0.62, 0.42]} material={material.gi} />
+        <Voxel position={[0, 1.47, 0]} size={[0.84, 0.22, 0.43]} material={material.gi} />
+        <Voxel position={[0, 1.44, 0.226]} size={[0.43, 0.23, 0.045]} material={material.blue} />
+        <Voxel position={[-0.13, 1.43, 0.255]} size={[0.095, 0.31, 0.035]} material={material.giLight} rotation={[0, 0, -0.57]} />
+        <Voxel position={[0.13, 1.43, 0.255]} size={[0.095, 0.31, 0.035]} material={material.giLight} rotation={[0, 0, 0.57]} />
+        <Voxel position={[0, 1.25, 0.228]} size={[0.18, 0.22, 0.04]} material={material.blueDark} />
+        <Voxel position={[-0.27, 1.23, 0.226]} size={[0.06, 0.25, 0.025]} material={material.giDark} />
+        <Voxel position={[0.27, 1.23, 0.226]} size={[0.06, 0.25, 0.025]} material={material.giLight} />
+        <Voxel position={[0, 1.01, 0]} size={[0.75, 0.13, 0.45]} material={material.blue} />
+        <Voxel position={[0.04, 1.0, 0.27]} size={[0.17, 0.15, 0.13]} material={material.blueDark} />
+        <Voxel position={[-0.025, 0.855, 0.26]} size={[0.09, 0.23, 0.055]} material={material.blue} rotation={[0, 0, -0.15]} />
+        <Voxel position={[0.11, 0.87, 0.255]} size={[0.08, 0.2, 0.055]} material={material.blue} rotation={[0, 0, 0.22]} />
 
-        <group ref={leftArm} position={[-0.49, 1.48, 0]}>
-          <Voxel position={[0, -0.12, 0]} size={[0.24, 0.32, 0.32]} material={material.gi} />
-          <Voxel position={[0, -0.43, 0]} size={[0.22, 0.34, 0.28]} material={material.skin} />
-          <Voxel position={[0, -0.63, 0]} size={[0.26, 0.14, 0.3]} material={material.blue} />
-          <Voxel position={[0, -0.79, 0.03]} size={[0.22, 0.2, 0.26]} material={material.skin} />
-        </group>
-        <group ref={rightArm} position={[0.49, 1.48, 0]}>
-          <Voxel position={[0, -0.12, 0]} size={[0.24, 0.32, 0.32]} material={material.gi} />
-          <Voxel position={[0, -0.43, 0]} size={[0.22, 0.34, 0.28]} material={material.skin} />
-          <Voxel position={[0, -0.63, 0]} size={[0.26, 0.14, 0.3]} material={material.blue} />
-          <Voxel position={[0, -0.79, 0.03]} size={[0.22, 0.2, 0.26]} material={material.skin} />
-        </group>
+        <SaiyanArm side={-1} material={material} armRef={leftArm} />
+        <SaiyanArm side={1} material={material} armRef={rightArm} />
 
-        <Voxel position={[0, 1.66, 0]} size={[0.3, 0.18, 0.28]} material={material.skin} />
-        <Voxel position={[0, 1.91, 0]} size={[0.58, 0.5, 0.5]} material={material.skin} />
-        <Voxel position={[0, 1.72, 0.04]} size={[0.5, 0.18, 0.46]} material={material.skin} />
-        {[-0.14, 0.14].map((x) => <group key={x}>
-          <Voxel position={[x, 1.94, 0.265]} size={[0.11, 0.09, 0.04]} material={material.eyes} />
-          <Voxel position={[x, 2.04, 0.27]} size={[0.15, 0.045, 0.035]} material={material.dark} rotation={[0, 0, x < 0 ? -0.12 : 0.12]} />
+        <Voxel position={[0, 1.65, 0]} size={[0.3, 0.2, 0.29]} material={material.skin} />
+        <Voxel position={[0, 1.94, 0]} size={[0.62, 0.52, 0.52]} material={material.skin} />
+        <Voxel position={[0, 1.705, 0.025]} size={[0.5, 0.12, 0.45]} material={material.skin} />
+        <Voxel position={[-0.335, 1.92, 0]} size={[0.09, 0.18, 0.18]} material={material.skin} />
+        <Voxel position={[0.335, 1.92, 0]} size={[0.09, 0.18, 0.18]} material={material.skin} />
+        <Voxel position={[-0.345, 1.92, 0.075]} size={[0.025, 0.08, 0.07]} material={material.skinShade} />
+        <Voxel position={[0.345, 1.92, 0.075]} size={[0.025, 0.08, 0.07]} material={material.skinShade} />
+        {[-0.145, 0.145].map((x) => <group key={x}>
+          <Voxel position={[x, 1.985, 0.269]} size={[0.205, 0.105, 0.025]} material={material.dark} rotation={[0, 0, x < 0 ? -0.08 : 0.08]} />
+          <Voxel position={[x, 1.985, 0.286]} size={[0.17, 0.07, 0.02]} material={material.eyeWhite} />
+          <Voxel position={[x + (x < 0 ? 0.018 : -0.018), 1.985, 0.301]} size={[0.068, 0.068, 0.018]} material={material.eyes} />
+          <Voxel position={[x + (x < 0 ? 0.018 : -0.018), 1.982, 0.313]} size={[0.026, 0.052, 0.012]} material={material.pupil} />
+          <Voxel position={[x - 0.008, 2.003, 0.323]} size={[0.018, 0.018, 0.008]} material={material.eyeWhite} />
+          <Voxel position={[x, 2.075, 0.278]} size={[0.2, 0.05, 0.035]} material={material.hairShade} rotation={[0, 0, x < 0 ? -0.18 : 0.18]} />
         </group>)}
-        <Voxel position={[0, 1.79, 0.27]} size={[0.12, 0.035, 0.035]} material={material.dark} />
+        <Voxel position={[0, 1.885, 0.292]} size={[0.075, 0.105, 0.075]} material={material.skinLight} />
+        <Voxel position={[0.035, 1.85, 0.295]} size={[0.055, 0.025, 0.025]} material={material.skinShade} />
+        <Voxel position={[0, 1.775, 0.275]} size={[0.14, 0.03, 0.025]} material={material.dark} />
+        <Voxel position={[0, 1.748, 0.263]} size={[0.075, 0.018, 0.018]} material={material.skinLight} />
 
-        {Array.from({ length: 16 }, (_, index) => {
-          const angle = index / 16 * Math.PI * 2;
-          const radius = 0.29;
-          return <Voxel
-            key={index}
-            position={[Math.cos(angle) * radius, 2.2 + (index % 3) * 0.08, Math.sin(angle) * radius]}
-            size={[0.14, 0.48 + (index % 3) * 0.08, 0.15]}
-            material={index % 3 === 0 ? material.hairLight : material.hair}
-            rotation={[Math.sin(angle) * 0.55, 0, -Math.cos(angle) * 0.55]}
-          />;
-        })}
-        {[-0.18, 0, 0.18].map((x, index) => <Voxel key={x} position={[x, 2.47 + (index === 1 ? 0.08 : 0), -0.03]} size={[0.15, 0.5, 0.16]} material={index === 1 ? material.hairLight : material.hair} rotation={[0.12, 0, x * 0.8]} />)}
+        <Voxel position={[0, 2.205, -0.015]} size={[0.68, 0.2, 0.58]} material={material.hair} />
+        <Voxel position={[0, 2.09, -0.27]} size={[0.65, 0.34, 0.16]} material={material.hair} />
+        <Voxel position={[-0.29, 2.095, 0.02]} size={[0.13, 0.28, 0.47]} material={material.hairShade} />
+        <Voxel position={[0.29, 2.095, 0.02]} size={[0.13, 0.28, 0.47]} material={material.hair} />
+        <Voxel position={[-0.22, 2.16, 0.295]} size={[0.18, 0.2, 0.12]} material={material.hair} rotation={[0, 0, -0.25]} />
+        <Voxel position={[-0.045, 2.17, 0.31]} size={[0.16, 0.19, 0.13]} material={material.hairLight} rotation={[0, 0, 0.18]} />
+        <Voxel position={[0.15, 2.175, 0.3]} size={[0.17, 0.17, 0.12]} material={material.hair} rotation={[0, 0, 0.28]} />
+
+        <SteppedSpike position={[-0.25, 2.23, -0.08]} width={0.31} depth={0.32} lean={[-0.085, -0.018]} steps={4} material={material.hair} highlight={material.hairLight} />
+        <SteppedSpike position={[0.25, 2.23, -0.08]} width={0.31} depth={0.32} lean={[0.085, -0.018]} steps={4} material={material.hair} highlight={material.hairLight} />
+        <SteppedSpike position={[-0.08, 2.28, -0.13]} width={0.3} depth={0.31} lean={[-0.025, -0.035]} steps={6} material={material.hair} highlight={material.hairLight} />
+        <SteppedSpike position={[0.14, 2.29, -0.04]} width={0.26} depth={0.29} lean={[0.045, 0.005]} steps={5} material={material.hair} highlight={material.hairLight} />
+        <SteppedSpike position={[0, 2.25, -0.29]} width={0.28} depth={0.26} lean={[0, -0.065]} steps={4} material={material.hairShade} highlight={material.hair} />
       </group>
     </group>
   );
