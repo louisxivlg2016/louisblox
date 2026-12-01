@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { AdditiveBlending, DataTexture, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, RGBAFormat, SRGBColorSpace, UnsignedByteType } from 'three';
+import { AdditiveBlending, BufferGeometry, DataTexture, Float32BufferAttribute, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, RGBAFormat, SRGBColorSpace, UnsignedByteType } from 'three';
 import type { Group, Material } from 'three';
 import { world } from '../game/world';
 import { Player, PlayerVelocity } from '../game/traits';
@@ -51,6 +51,41 @@ function SteppedSpike({ position, width, depth, lean, steps, material, highlight
         material={step === steps - 1 ? highlight : material}
       />;
     })}
+  </group>;
+}
+
+const EYE_OUTLINE = [[-0.112, 0.052], [0.108, -0.002], [0.096, -0.07], [-0.096, -0.026]] as const;
+const EYE_WHITE = [[-0.09, 0.037], [0.087, -0.005], [0.078, -0.052], [-0.077, -0.021]] as const;
+const EYEBROW = [[-0.115, 0.055], [0.105, -0.018], [0.1, -0.055], [-0.11, 0.012]] as const;
+
+function FaceQuad({ points, position, material, mirror }: { points: readonly (readonly [number, number])[]; position: [number, number, number]; material: Material; mirror: -1 | 1 }) {
+  const geometry = useMemo(() => {
+    const result = new BufferGeometry();
+    result.setAttribute('position', new Float32BufferAttribute(points.flatMap(([x, y]) => [x * mirror, y, 0]), 3));
+    result.setIndex(mirror === 1 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]);
+    result.computeVertexNormals();
+    return result;
+  }, [points, mirror]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} position={position} material={material} />;
+}
+
+function SaiyanEye({ side, material }: { side: -1 | 1; material: Record<string, Material> }) {
+  return <group position={[side * 0.145, 1.985, 0.269]}>
+    <FaceQuad points={EYE_OUTLINE} position={[0, 0, 0]} material={material.dark} mirror={side} />
+    <FaceQuad points={EYE_WHITE} position={[0, 0, 0.008]} material={material.eyeWhite} mirror={side} />
+    <Voxel position={[-side * 0.018, -0.014, 0.022]} size={[0.06, 0.068, 0.014]} material={material.eyes} />
+    <Voxel position={[-side * 0.018, -0.017, 0.032]} size={[0.024, 0.052, 0.01]} material={material.pupil} />
+    <Voxel position={[-side * 0.031, 0.008, 0.039]} size={[0.016, 0.016, 0.007]} material={material.eyeWhite} />
+    <FaceQuad points={EYEBROW} position={[0, 0.09, 0.014]} material={material.hairShade} mirror={side} />
+  </group>;
+}
+
+function HairBang({ position, tipOffset, material, tipMaterial }: { position: [number, number, number]; tipOffset: [number, number]; material: Material; tipMaterial: Material }) {
+  return <group position={position}>
+    <Voxel position={[0, -0.065, 0]} size={[0.16, 0.18, 0.13]} material={material} />
+    <Voxel position={[tipOffset[0] * 0.55, -0.155, 0.008]} size={[0.11, 0.11, 0.11]} material={material} />
+    <Voxel position={[tipOffset[0], tipOffset[1], 0.014]} size={[0.065, 0.075, 0.085]} material={tipMaterial} />
   </group>;
 }
 
@@ -180,15 +215,9 @@ export function SaiyanCharacter({ moving, airborne, remote = false }: { moving?:
         <Voxel position={[0.335, 1.92, 0]} size={[0.09, 0.18, 0.18]} material={material.skin} />
         <Voxel position={[-0.345, 1.92, 0.075]} size={[0.025, 0.08, 0.07]} material={material.skinShade} />
         <Voxel position={[0.345, 1.92, 0.075]} size={[0.025, 0.08, 0.07]} material={material.skinShade} />
-        {[-0.145, 0.145].map((x) => <group key={x}>
-          <Voxel position={[x, 1.985, 0.269]} size={[0.205, 0.105, 0.025]} material={material.dark} rotation={[0, 0, x < 0 ? -0.08 : 0.08]} />
-          <Voxel position={[x, 1.985, 0.286]} size={[0.17, 0.07, 0.02]} material={material.eyeWhite} />
-          <Voxel position={[x + (x < 0 ? 0.018 : -0.018), 1.985, 0.301]} size={[0.068, 0.068, 0.018]} material={material.eyes} />
-          <Voxel position={[x + (x < 0 ? 0.018 : -0.018), 1.982, 0.313]} size={[0.026, 0.052, 0.012]} material={material.pupil} />
-          <Voxel position={[x - 0.008, 2.003, 0.323]} size={[0.018, 0.018, 0.008]} material={material.eyeWhite} />
-          <Voxel position={[x, 2.075, 0.278]} size={[0.2, 0.05, 0.035]} material={material.hairShade} rotation={[0, 0, x < 0 ? -0.18 : 0.18]} />
-        </group>)}
-        <Voxel position={[0, 1.885, 0.292]} size={[0.075, 0.105, 0.075]} material={material.skinLight} />
+        <SaiyanEye side={-1} material={material} />
+        <SaiyanEye side={1} material={material} />
+        <Voxel position={[0, 1.885, 0.282]} size={[0.055, 0.07, 0.05]} material={material.skinLight} />
         <Voxel position={[0.035, 1.85, 0.295]} size={[0.055, 0.025, 0.025]} material={material.skinShade} />
         <Voxel position={[0, 1.775, 0.275]} size={[0.14, 0.03, 0.025]} material={material.dark} />
         <Voxel position={[0, 1.748, 0.263]} size={[0.075, 0.018, 0.018]} material={material.skinLight} />
@@ -197,15 +226,18 @@ export function SaiyanCharacter({ moving, airborne, remote = false }: { moving?:
         <Voxel position={[0, 2.09, -0.27]} size={[0.65, 0.34, 0.16]} material={material.hair} />
         <Voxel position={[-0.29, 2.095, 0.02]} size={[0.13, 0.28, 0.47]} material={material.hairShade} />
         <Voxel position={[0.29, 2.095, 0.02]} size={[0.13, 0.28, 0.47]} material={material.hair} />
-        <Voxel position={[-0.22, 2.16, 0.295]} size={[0.18, 0.2, 0.12]} material={material.hair} rotation={[0, 0, -0.25]} />
-        <Voxel position={[-0.045, 2.17, 0.31]} size={[0.16, 0.19, 0.13]} material={material.hairLight} rotation={[0, 0, 0.18]} />
-        <Voxel position={[0.15, 2.175, 0.3]} size={[0.17, 0.17, 0.12]} material={material.hair} rotation={[0, 0, 0.28]} />
+        <HairBang position={[-0.25, 2.26, 0.295]} tipOffset={[0.035, -0.13]} material={material.hairShade} tipMaterial={material.hair} />
+        <HairBang position={[-0.085, 2.26, 0.315]} tipOffset={[-0.025, -0.14]} material={material.hair} tipMaterial={material.hairLight} />
+        <HairBang position={[0.085, 2.26, 0.315]} tipOffset={[0.025, -0.13]} material={material.hairLight} tipMaterial={material.hair} />
+        <HairBang position={[0.25, 2.26, 0.295]} tipOffset={[-0.035, -0.14]} material={material.hair} tipMaterial={material.hairLight} />
 
-        <SteppedSpike position={[-0.25, 2.23, -0.08]} width={0.31} depth={0.32} lean={[-0.085, -0.018]} steps={4} material={material.hair} highlight={material.hairLight} />
-        <SteppedSpike position={[0.25, 2.23, -0.08]} width={0.31} depth={0.32} lean={[0.085, -0.018]} steps={4} material={material.hair} highlight={material.hairLight} />
-        <SteppedSpike position={[-0.08, 2.28, -0.13]} width={0.3} depth={0.31} lean={[-0.025, -0.035]} steps={6} material={material.hair} highlight={material.hairLight} />
-        <SteppedSpike position={[0.14, 2.29, -0.04]} width={0.26} depth={0.29} lean={[0.045, 0.005]} steps={5} material={material.hair} highlight={material.hairLight} />
-        <SteppedSpike position={[0, 2.25, -0.29]} width={0.28} depth={0.26} lean={[0, -0.065]} steps={4} material={material.hairShade} highlight={material.hair} />
+        <SteppedSpike position={[-0.27, 2.21, -0.04]} width={0.35} depth={0.34} lean={[-0.11, -0.025]} steps={4} material={material.hairShade} highlight={material.hair} />
+        <SteppedSpike position={[0.27, 2.21, -0.04]} width={0.35} depth={0.34} lean={[0.11, -0.025]} steps={4} material={material.hair} highlight={material.hairLight} />
+        <SteppedSpike position={[-0.055, 2.26, -0.12]} width={0.34} depth={0.34} lean={[-0.025, -0.025]} steps={6} material={material.hair} highlight={material.hairLight} />
+        <SteppedSpike position={[0.17, 2.25, -0.07]} width={0.31} depth={0.31} lean={[0.06, -0.01]} steps={5} material={material.hair} highlight={material.hairLight} />
+        <SteppedSpike position={[-0.17, 2.23, 0.06]} width={0.26} depth={0.27} lean={[-0.05, 0.035]} steps={5} material={material.hair} highlight={material.hairLight} />
+        <SteppedSpike position={[0.055, 2.24, 0.09]} width={0.24} depth={0.26} lean={[0.035, 0.025]} steps={5} material={material.hairLight} highlight={material.hair} />
+        <SteppedSpike position={[0, 2.22, -0.28]} width={0.3} depth={0.28} lean={[0, -0.08]} steps={4} material={material.hairShade} highlight={material.hair} />
       </group>
     </group>
   );
