@@ -171,7 +171,25 @@ export function blockSystem(world: World, camera: Camera, dt: number, disabled =
   }
 
   const actions = pendingActions ?? consumeActions();
-  if (useGameStore.getState().mode !== 'play' || !hit) return;
+  if (useGameStore.getState().mode !== 'play') return;
+  if (!hit) {
+    if (actions.place > 0) {
+      const kind = useGameStore.getState().selected;
+      if (typeof kind === 'number' && !isCrop(kind) && !isPainting(kind) && !isLadder(kind) && !isTrapdoor(kind) && !isRail(kind) && !isBed(kind) && !isSlab(kind) && !isSign(kind) && kind !== BlockKind.Lantern && kind !== BlockKind.ModernCeilingLight) {
+        const x = Math.round(origin.x + direction.x * 4);
+        const y = Math.round(origin.y + direction.y * 4);
+        const z = Math.round(origin.z + direction.z * 4);
+        if (y >= MIN_WORLD_Y && y <= MAX_BUILD_Y && !blocks.has(voxelKey(x, y, z)) && !intersectsPlayer(x, y, z, player) && canRoleplayBuildAt(x, z) && hasInventory(kind, useGameStore.getState())) {
+          const placed = addVoxel(world, x, y, z, kind);
+          if (placed) {
+            playSound('placeBlock', 0.45);
+            if (useGameStore.getState().gameplayMode === 'survival' || useGameStore.getState().gameplayMode === 'planet') changeInventory(kind, -1);
+          }
+        }
+      }
+    }
+    return;
+  }
   if ((actions.place > 0 || actions.harvest > 0 || (actions.interact ?? 0) > 0) && hit.block.shop && useShopBlock(world, hit.block)) return;
   if ((actions.place > 0 || actions.harvest > 0) && isPainting(hit.block.kind)) {
     const custom = hit.block.kind === BlockKind.PaintingCustom || hit.block.kind === BlockKind.DrawingPainting;
