@@ -138,15 +138,26 @@ export function RuinMonsterModel({ entity }: { entity: Entity }) {
           <Voxel position={[0, -1.04, 0.47]} size={[0.36, 0.12, 0.16]} material={material.claw} />
         </group>
 
-        <Voxel position={[0, 1.12, 0]} size={[0.88, 0.34, 0.58]} material={material.armor} />
-        <Voxel position={[0, 1.62, 0]} size={[1.08, 0.9, 0.64]} material={material.skin} />
-        <Voxel position={[0, 1.72, 0.36]} size={[0.9, 0.62, 0.14]} material={material.lightArmor} />
-        <Voxel position={[0, 1.42, 0.35]} size={[0.72, 0.16, 0.12]} material={material.armor} />
-        <Voxel position={[-0.48, 1.76, 0.42]} size={[0.12, 0.48, 0.08]} material={material.armor} />
-        <Voxel position={[0.48, 1.76, 0.42]} size={[0.12, 0.48, 0.08]} material={material.armor} />
-        <Voxel position={[0, 1.76, 0.45]} size={[0.16, 0.34, 0.06]} material={material.rune} />
-        <Voxel position={[0, 1.76, 0.47]} size={[0.34, 0.12, 0.04]} material={material.rune} />
-        {[-0.3, 0.3].map((x) => <Voxel key={x} position={[x, 1.98, 0.39]} size={[0.18, 0.12, 0.08]} material={material.armor} />)}
+        {boss ? <>
+          <Voxel position={[0, 1.12, 0]} size={[0.95, 0.38, 0.62]} material={material.armor} />
+          <Voxel position={[0, 1.38, 0]} size={[0.78, 0.42, 0.58]} material={material.armor} />
+          <Voxel position={[0, 1.82, 0]} size={[1.28, 0.72, 0.72]} material={material.skin} />
+          <Voxel position={[0, 1.86, 0.41]} size={[1.12, 0.5, 0.16]} material={material.lightArmor} />
+          {[1.35, 1.48, 1.61].map((y) => <Voxel key={y} position={[0, y, 0.36]} size={[0.74, 0.1, 0.1]} material={material.lightArmor} />)}
+          <Voxel position={[0, 1.86, 0.52]} size={[0.24, 0.24, 0.07]} material={material.rune} rotation={[0, 0, Math.PI / 4]} />
+          <Voxel position={[0, 1.86, 0.56]} size={[0.11, 0.11, 0.04]} material={material.eyeGlow} rotation={[0, 0, Math.PI / 4]} />
+          {[-1, 1].map((side) => <Voxel key={side} position={[side * 0.62, 2.08, 0]} size={[0.36, 0.26, 0.78]} material={material.lightArmor} />)}
+        </> : <>
+          <Voxel position={[0, 1.12, 0]} size={[0.88, 0.34, 0.58]} material={material.armor} />
+          <Voxel position={[0, 1.62, 0]} size={[1.08, 0.9, 0.64]} material={material.skin} />
+          <Voxel position={[0, 1.72, 0.36]} size={[0.9, 0.62, 0.14]} material={material.lightArmor} />
+          <Voxel position={[0, 1.42, 0.35]} size={[0.72, 0.16, 0.12]} material={material.armor} />
+          <Voxel position={[-0.48, 1.76, 0.42]} size={[0.12, 0.48, 0.08]} material={material.armor} />
+          <Voxel position={[0.48, 1.76, 0.42]} size={[0.12, 0.48, 0.08]} material={material.armor} />
+          <Voxel position={[0, 1.76, 0.45]} size={[0.16, 0.34, 0.06]} material={material.rune} />
+          <Voxel position={[0, 1.76, 0.47]} size={[0.34, 0.12, 0.04]} material={material.rune} />
+          {[-0.3, 0.3].map((x) => <Voxel key={x} position={[x, 1.98, 0.39]} size={[0.18, 0.12, 0.08]} material={material.armor} />)}
+        </>}
 
         <group ref={leftArm} position={[-0.73, 1.96, 0]}>
           <Voxel position={[-0.08, -0.06, 0]} size={[0.48, 0.42, 0.72]} material={material.lightArmor} />
@@ -163,26 +174,42 @@ export function RuinMonsterModel({ entity }: { entity: Entity }) {
           {[-0.16, 0, 0.16].map((z) => <Voxel key={z} position={[0.25, -1.29, z + 0.08]} size={[0.12, 0.28, 0.1]} material={material.claw} />)}
         </group>
 
-        <Voxel position={[0, 2.22, 0]} size={[0.46, 0.3, 0.46]} material={material.armor} />
-        <Voxel position={[0, 2.61, 0]} size={[0.86, 0.74, 0.72]} material={material.skin} />
-        <Voxel position={[0, 2.35, 0.08]} size={[0.72, 0.28, 0.66]} material={material.lightArmor} />
-        <Voxel position={[0, 2.58, 0.41]} size={[0.16, 0.2, 0.14]} material={material.lightArmor} />
-        <Voxel position={[0, 2.3, 0.43]} size={[0.52, 0.14, 0.08]} material={material.mouth} />
-        {[-0.19, -0.07, 0.07, 0.19].map((x) => <Voxel key={x} position={[x, 2.25, 0.47]} size={[0.07, 0.2, 0.08]} material={material.claw} />)}
-        {[-0.22, 0.22].map((x) => <group key={x}>
-          <Voxel position={[x, 2.68, 0.39]} size={[0.15, 0.12, 0.09]} material={material.eye} />
-          <Voxel position={[x, 2.68, 0.42]} size={[0.25, 0.22, 0.04]} material={material.eyeGlow} />
-          <Voxel position={[x, 2.82, 0.39]} size={[0.25, 0.09, 0.08]} material={material.armor} rotation={[0, 0, x < 0 ? -0.16 : 0.16]} />
-        </group>)}
-        <Voxel position={[-0.4, 2.55, 0.02]} size={[0.14, 0.34, 0.52]} material={material.armor} />
-        <Voxel position={[0.4, 2.55, 0.02]} size={[0.14, 0.34, 0.52]} material={material.armor} />
+        {boss ? <>
+          <Voxel position={[0, 1.55, -0.48]} size={[1.15, 1.3, 0.16]} material={material.armor} />
+          <Voxel position={[-0.3, 0.9, -0.48]} size={[0.5, 0.4, 0.14]} material={material.lightArmor} />
+          <Voxel position={[0.3, 0.9, -0.48]} size={[0.5, 0.4, 0.14]} material={material.lightArmor} />
+          <Voxel position={[0, 2.22, 0]} size={[0.5, 0.28, 0.48]} material={material.armor} />
+          <Voxel position={[0, 2.64, 0]} size={[0.96, 0.78, 0.8]} material={material.armor} />
+          <Voxel position={[0, 2.58, 0.43]} size={[0.72, 0.54, 0.12]} material={material.dark} />
+          <Voxel position={[0, 2.68, 0.51]} size={[0.58, 0.1, 0.08]} material={material.mouth} />
+          <Voxel position={[0, 2.68, 0.56]} size={[0.44, 0.05, 0.04]} material={material.eye} />
+          {[-0.2, 0, 0.2].map((x) => <Voxel key={x} position={[x, 2.42, 0.48]} size={[0.08, 0.26, 0.08]} material={material.lightArmor} />)}
+          <Voxel position={[-0.47, 2.52, 0]} size={[0.14, 0.38, 0.6]} material={material.lightArmor} />
+          <Voxel position={[0.47, 2.52, 0]} size={[0.14, 0.38, 0.6]} material={material.lightArmor} />
+          <Voxel position={[0, 3.02, 0]} size={[1, 0.18, 0.84]} material={material.lightArmor} />
+          {[-0.4, -0.2, 0, 0.2, 0.4].map((x) => <Voxel key={x} position={[x, 3.2 + (x === 0 ? 0.12 : 0), 0]} size={[0.14, x === 0 ? 0.5 : 0.32, 0.16]} material={x === 0 ? material.rune : material.claw} />)}
+        </> : <>
+          <Voxel position={[0, 2.22, 0]} size={[0.46, 0.3, 0.46]} material={material.armor} />
+          <Voxel position={[0, 2.61, 0]} size={[0.86, 0.74, 0.72]} material={material.skin} />
+          <Voxel position={[0, 2.35, 0.08]} size={[0.72, 0.28, 0.66]} material={material.lightArmor} />
+          <Voxel position={[0, 2.58, 0.41]} size={[0.16, 0.2, 0.14]} material={material.lightArmor} />
+          <Voxel position={[0, 2.3, 0.43]} size={[0.52, 0.14, 0.08]} material={material.mouth} />
+          {[-0.19, -0.07, 0.07, 0.19].map((x) => <Voxel key={x} position={[x, 2.25, 0.47]} size={[0.07, 0.2, 0.08]} material={material.claw} />)}
+          {[-0.22, 0.22].map((x) => <group key={x}>
+            <Voxel position={[x, 2.68, 0.39]} size={[0.15, 0.12, 0.09]} material={material.eye} />
+            <Voxel position={[x, 2.68, 0.42]} size={[0.25, 0.22, 0.04]} material={material.eyeGlow} />
+            <Voxel position={[x, 2.82, 0.39]} size={[0.25, 0.09, 0.08]} material={material.armor} rotation={[0, 0, x < 0 ? -0.16 : 0.16]} />
+          </group>)}
+          <Voxel position={[-0.4, 2.55, 0.02]} size={[0.14, 0.34, 0.52]} material={material.armor} />
+          <Voxel position={[0.4, 2.55, 0.02]} size={[0.14, 0.34, 0.52]} material={material.armor} />
 
-        {[-1, 1].map((side) => <group key={side} position={[side * 0.34, 2.96, -0.02]} rotation={[0, 0, side * -0.38]}>
-          <Voxel position={[0, 0.08, 0]} size={[0.24, 0.34, 0.28]} material={material.armor} />
-          <Voxel position={[0, 0.34, 0]} size={[0.18, 0.28, 0.2]} material={material.lightArmor} />
-          <Voxel position={[0, 0.56, 0]} size={[0.1, 0.2, 0.12]} material={material.claw} />
-        </group>)}
-        {[1.3, 1.62, 1.94, 2.26].map((y, index) => <Voxel key={y} position={[0, y, -0.42]} size={[0.18 - index * 0.015, 0.26, 0.24]} material={index % 2 ? material.lightArmor : material.armor} rotation={[Math.PI / 4, 0, 0]} />)}
+          {[-1, 1].map((side) => <group key={side} position={[side * 0.34, 2.96, -0.02]} rotation={[0, 0, side * -0.38]}>
+            <Voxel position={[0, 0.08, 0]} size={[0.24, 0.34, 0.28]} material={material.armor} />
+            <Voxel position={[0, 0.34, 0]} size={[0.18, 0.28, 0.2]} material={material.lightArmor} />
+            <Voxel position={[0, 0.56, 0]} size={[0.1, 0.2, 0.12]} material={material.claw} />
+          </group>)}
+          {[1.3, 1.62, 1.94, 2.26].map((y, index) => <Voxel key={y} position={[0, y, -0.42]} size={[0.18 - index * 0.015, 0.26, 0.24]} material={index % 2 ? material.lightArmor : material.armor} rotation={[Math.PI / 4, 0, 0]} />)}
+        </>}
       </group>
 
       <group ref={flames} name="ruin-monster-dragon-aura">
