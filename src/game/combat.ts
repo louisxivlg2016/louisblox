@@ -1,7 +1,7 @@
 import type { Entity, World } from 'koota';
 import { Vector3 } from 'three';
 import type { AnimalKind } from './animals';
-import { Animal, AnimalHealth, AnimalHit, AnimalId, AnimalMotion, AnimalPosition, ChunkData, HorseRider, MeatDrop, MeatDropMesh, MeatDropMotion, MeatDropPosition, Player, PlayerHealth, RuinBoss } from './traits';
+import { Animal, AnimalHealth, AnimalHit, AnimalId, AnimalMotion, AnimalPosition, ChunkData, HorseRider, MeatDrop, MeatDropMesh, MeatDropMotion, MeatDropPosition, Player, PlayerHealth, RuinBoss, RuinMonster } from './traits';
 import { useGameStore } from './store';
 import { ITEM_META } from './items';
 import { absorbWithShield, attackMultiplier, defenceMultiplier, hasEffect } from './effects';
@@ -69,8 +69,9 @@ export function killAnimal(world: World, target: Entity, drop = true) {
   target.set(AnimalHealth, { value: 0 });
   if (drop) {
     const dropY = position.y + 0.35;
+    const dropKind = target.has(RuinBoss) ? 'ruinGold' : target.has(RuinMonster) ? 'ruinBlue' : animal.kind;
     world.spawn(
-      MeatDrop({ kind: animal.kind }),
+      MeatDrop({ kind: dropKind }),
       MeatDropPosition(new Vector3(position.x, dropY, position.z)),
       MeatDropMotion({ age: 0, baseY: dropY }),
       MeatDropMesh(),

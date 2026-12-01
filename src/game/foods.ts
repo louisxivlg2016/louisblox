@@ -36,6 +36,7 @@ export function eatItem(world: World, kind: ItemKind | GalleryItemId) {
   }
   store.setNotice(healing > 0 ? translate(`${meta.name} : +${healing} vie${healing > 1 ? 's' : ''}`, `${meta.name}: +${healing} ${healing > 1 ? 'lives' : 'life'}`) : kind === 'apple' ? translate('Pomme mangée.', 'Apple eaten.') : translate(`${meta.name} mangé.`, `${meta.name} eaten.`));
   playSound('eat', 0.45);
+  if (kind === 'blue_monster_meat' || kind === 'golden_monster_meat') activateSaiyan();
   useEatingStore.getState().startEating(kind);
   return true;
 }
@@ -48,9 +49,9 @@ export function eatMeat(world: World, kind: AnimalKind) {
   if (healing > 0) healPlayer(world, healing);
   store.discardMeat(kind);
   store.setNotice(healing > 0 ? translate(`Viande mangée : +${healing} vie${healing > 1 ? 's' : ''}`, `Meat eaten: +${healing} ${healing > 1 ? 'lives' : 'life'}`) : translate('Viande mangée.', 'Meat eaten.'));
-  if (kind === 'zombie') activateSaiyan();
+  if (kind === 'zombie' || kind === 'ruinBlue' || kind === 'ruinGold') activateSaiyan();
   playSound('eat', 0.45);
-  useEatingStore.getState().startEating('cooked_meat');
+  useEatingStore.getState().startEating(kind === 'ruinBlue' ? 'blue_monster_meat' : kind === 'ruinGold' ? 'golden_monster_meat' : 'cooked_meat');
   return true;
 }
 
@@ -62,7 +63,7 @@ export function pickUpFood(world: World, hit: VoxelHit) {
   const store = useGameStore.getState();
   if (meat) {
     store.collectMeat(meat);
-    changeInventory(meat === 'chicken' || meat === 'duck' ? 'raw_chicken' : 'raw_meat', 1);
+    changeInventory(meat === 'ruinBlue' ? 'blue_monster_meat' : meat === 'ruinGold' ? 'golden_monster_meat' : meat === 'chicken' || meat === 'duck' ? 'raw_chicken' : 'raw_meat', 1);
   } else if (food === 'apple') changeInventory('apple', 1);
   else if (food !== undefined && isSelectedKind(food)) changeInventory(food, 1);
   const name = meat ? MEAT_NAMES()[meat] : food !== undefined && isSelectedKind(food) ? selectionInfo(food).name : translate('Nourriture', 'Food');

@@ -2,6 +2,7 @@ import type { Entity, World } from 'koota';
 import type { AnimalKind } from '../animals';
 import { changeInventory } from '../inventory';
 import { MeatDrop, MeatDropMesh, MeatDropMotion, MeatDropPosition, Player, PlayerPosition } from '../traits';
+import { useGameStore } from '../store';
 
 export function meatDropSystem(world: World, dt: number) {
   const player = world.queryFirst(Player)?.get(PlayerPosition);
@@ -20,6 +21,8 @@ export function meatDropSystem(world: World, dt: number) {
   if (pickups.length === 0) return;
   for (const pickup of pickups) {
     pickup.entity.destroy();
-    changeInventory(pickup.kind === 'chicken' || pickup.kind === 'duck' ? 'raw_chicken' : 'raw_meat', 1);
+    const item = pickup.kind === 'ruinBlue' ? 'blue_monster_meat' : pickup.kind === 'ruinGold' ? 'golden_monster_meat' : pickup.kind === 'chicken' || pickup.kind === 'duck' ? 'raw_chicken' : 'raw_meat';
+    changeInventory(item, 1);
+    if (pickup.kind === 'ruinBlue' || pickup.kind === 'ruinGold') useGameStore.getState().collectMeat(pickup.kind);
   }
 }

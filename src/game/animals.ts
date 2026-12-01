@@ -60,7 +60,7 @@ function monkeyTreeSpawn(world: World, x: number, z: number, seed: number) {
 
 export type AnimalKind =
   | 'camel' | 'cow' | 'horse' | 'pig' | 'sheep' | 'chicken' | 'duck'
-  | 'bear' | 'deer' | 'wolf' | 'snowWolf' | 'snowBear' | 'snowDeer' | 'zombie'
+  | 'bear' | 'deer' | 'wolf' | 'snowWolf' | 'snowBear' | 'snowDeer' | 'zombie' | 'ruinBlue' | 'ruinGold'
   | 'monkey' | 'ocelot' | 'giraffe' | 'elephant';
 
 export const jungleAnimals = new Set<AnimalKind>(['monkey', 'ocelot', 'giraffe', 'elephant']);
@@ -89,6 +89,8 @@ const health: Record<AnimalKind, number> = {
   snowBear: 6,
   snowDeer: 3,
   zombie: 5,
+  ruinBlue: 12,
+  ruinGold: 30,
   monkey: 3,
   ocelot: 3,
   giraffe: 5,

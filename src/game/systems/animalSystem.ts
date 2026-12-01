@@ -63,7 +63,7 @@ const animalFoliage = new Set<BlockKind>([BlockKind.Leaves, BlockKind.PineLeaves
 const animalBodyHeights: Record<AnimalKind, number> = {
   camel: 1.8, cow: 1.5, horse: 1.6, pig: 1.1, sheep: 1.2, chicken: 1.2, duck: 1,
   bear: 1.6, deer: 1.4, wolf: 1.1, snowWolf: 1.1, snowBear: 1.6, snowDeer: 1.4,
-  zombie: 1.8, monkey: 1.2, ocelot: 0.9, giraffe: 2.6, elephant: 2.2,
+  zombie: 1.8, ruinBlue: 1.8, ruinGold: 2.8, monkey: 1.2, ocelot: 0.9, giraffe: 2.6, elephant: 2.2,
 };
 
 function bodyClear(world: World, x: number, z: number, feetY: number, kind: AnimalKind) {
