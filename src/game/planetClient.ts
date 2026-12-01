@@ -151,6 +151,18 @@ export function pendingPlanetTravelSave(worldId: string) {
   return consumePendingPlanetTravel(worldId);
 }
 
+function nextPlanetResource(mined: number, game: ReturnType<typeof useGameStore.getState>) {
+  if (inventoryCount(BlockKind.Stone, game) < 30) return BlockKind.Stone;
+  if (inventoryCount(BlockKind.IronOre, game) < 15) return BlockKind.IronOre;
+  if (inventoryCount(BlockKind.GoldOre, game) < 8) return BlockKind.GoldOre;
+  const cycle = mined % 12;
+  if (mined >= 80 && cycle === 11) return BlockKind.DiamondOre;
+  if (cycle === 5 || cycle === 10) return BlockKind.GoldOre;
+  if (cycle === 2 || cycle === 7) return BlockKind.IronOre;
+  if (cycle === 4) return BlockKind.CoalOre;
+  return BlockKind.Stone;
+}
+
 export function planetControlSystem(world: World, camera: Camera, dt: number, actions: { place: number; harvest: number; tap: number; interact: number }) {
   if (useGameStore.getState().gameplayMode !== 'planet') return false;
   ensurePlanet();
@@ -194,7 +206,7 @@ export function planetControlSystem(world: World, camera: Camera, dt: number, ac
   if (seen.get(world) && !block && !pending) respawnAt.set(world, Date.now() + 250);
   if (pending && Date.now() >= pending) {
     const mined = usePlanetStore.getState().mined;
-    const kind = mined >= 80 ? BlockKind.DiamondOre : mined >= 40 ? BlockKind.GoldOre : mined >= 15 ? BlockKind.IronOre : mined >= 3 ? BlockKind.CoalOre : BlockKind.Stone;
+    const kind = nextPlanetResource(mined, useGameStore.getState());
     addVoxel(world, PLANET_ONE_BLOCK.x, PLANET_ONE_BLOCK.y, PLANET_ONE_BLOCK.z, kind, undefined, undefined, 0, undefined, undefined, false, true);
     respawnAt.delete(world);
   }
