@@ -90,7 +90,7 @@ function HairBang({ position, tipOffset, material, tipMaterial }: { position: [n
 }
 
 function SaiyanLeg({ side, material, legRef }: { side: -1 | 1; material: Record<string, Material>; legRef: React.RefObject<Group | null> }) {
-  return <group ref={legRef} position={[side * 0.185, 0.88, 0]}>
+  return <group ref={legRef} position={[side * 0.24, 0.88, 0]}>
     <Voxel position={[0, -0.2, 0]} size={[0.33, 0.43, 0.38]} material={material.gi} />
     <Voxel position={[side * 0.07, -0.27, 0.197]} size={[0.12, 0.055, 0.025]} material={material.giDark} />
     <Voxel position={[0, -0.48, 0]} size={[0.31, 0.31, 0.35]} material={material.gi} />
