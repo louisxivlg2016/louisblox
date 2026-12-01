@@ -105,20 +105,22 @@ export function BoutiquePanel() {
                 );
               })}
             </div>
-            <p className="backpack-label">{translate('Coiffure normale ou perruque · ton choix reste quand tu changes de costume', 'Normal hair or wig · your choice remains when you change costumes')}</p>
-            <div className="outfit-grid wig-grid">
-              {WIG_ORDER.filter((kind) => kind !== 'auto').map((kind) => {
-                const item = WIGS()[kind];
-                return (
-                  <button key={kind} className={`outfit-card ${wig === kind ? 'active' : ''}`} onClick={() => setWig(kind)} aria-pressed={wig === kind}>
-                    <span className="outfit-swatch" style={{ backgroundColor: item.color }} />
-                    <strong>{item.name}</strong>
-                    <small>{item.description}</small>
-                    {wig === kind && <span className="outfit-selected">{translate('Choisie', 'Selected')}</span>}
-                  </button>
-                );
-              })}
-            </div>
+            {(outfit === 'king' || outfit === 'soldier') && <>
+              <p className="backpack-label">{translate('Perruques réservées au roi et au soldat', 'Wigs available for the king and soldier only', 'Pelucas solo para el rey y el soldado')}</p>
+              <div className="outfit-grid wig-grid">
+                {WIG_ORDER.filter((kind) => kind !== 'auto').map((kind) => {
+                  const item = WIGS()[kind];
+                  return (
+                    <button key={kind} className={`outfit-card ${wig === kind ? 'active' : ''}`} onClick={() => setWig(kind)} aria-pressed={wig === kind}>
+                      <span className="outfit-swatch" style={{ backgroundColor: item.color }} />
+                      <strong>{item.name}</strong>
+                      <small>{item.description}</small>
+                      {wig === kind && <span className="outfit-selected">{translate('Choisie', 'Selected')}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </>}
           </section>
           <aside className="boutique-avatar-preview boutique-dressing-room" aria-label={translate('Aperçu de ton personnage', 'Your character preview')}>
             <BoutiqueAvatarPreview />
