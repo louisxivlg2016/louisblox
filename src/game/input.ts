@@ -11,6 +11,7 @@ import { allowsBackpack, allowsConstruction, allowsTeleport, isMultiplayerOnlyMo
 import { honk, toggleHeadlights, toggleSiren, useVehicleControls } from './vehicleControls';
 import { useConstructionStore } from './constructions';
 import { placeNextBlueprintBlock } from './blueprints';
+import { fireSaiyanAttack } from './ruinMonsterAttacks';
 
 const keys = new Set<string>();
 const touchKeys = new Set<string>();
@@ -281,11 +282,15 @@ export function initInput() {
     }
     if (event.code === 'KeyO' && !event.repeat && useGameStore.getState().mode === 'play') {
       if (useGameStore.getState().riding) honk();
+      else fireSaiyanAttack('single');
     }
+    if (event.code === 'KeyU' && !event.repeat && useGameStore.getState().mode === 'play' && !useGameStore.getState().riding) fireSaiyanAttack('burst');
+    if (event.code === 'KeyR' && !event.repeat && useGameStore.getState().mode === 'play' && !useGameStore.getState().riding) fireSaiyanAttack('rain');
     if (event.code === 'KeyV' && !event.repeat && useGameStore.getState().mode === 'play') {
       const riding = useGameStore.getState().riding;
       const controls = useVehicleControls.getState();
-      if (riding === 'firetruck' || riding === 'police') toggleSiren(riding);
+      if (!riding) fireSaiyanAttack('nova');
+      else if (riding === 'firetruck' || riding === 'police') toggleSiren(riding);
       else if (controls.firetruck) toggleSiren('firetruck');
       else if (controls.police) toggleSiren('police');
     }

@@ -57,7 +57,7 @@ export const AnimalCompanionship = trait({ attention: 0, adviceAt: 0, shelterX: 
 export const RuinMonster = trait();
 export const RuinBoss = trait();
 export const RuinMonsterCombat = trait({ nextAttackAt: 0, attackIndex: 0, enragedUntil: 0, attack: 'idle' as 'idle' | 'fireball' | 'burst' | 'nova' | 'shockwave' | 'rain', attackUntil: 0 });
-export const RuinFireball = trait({ time: 0, damage: 2 });
+export const RuinFireball = trait({ time: 0, damage: 2, owner: 'monster' as 'monster' | 'player' });
 export const RuinFireballPosition = trait(() => new Vector3());
 export const RuinFireballVelocity = trait(() => new Vector3());
 export const RuinFireballMesh = trait(() => ({ value: null as import('three').Object3D | null }));
