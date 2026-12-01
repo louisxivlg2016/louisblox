@@ -113,7 +113,7 @@ function irisPixel(red: number, green: number, blue: number) {
 
 function eyebrowPixel(red: number, green: number, blue: number) {
   const maximum = Math.max(red, green, blue);
-  return maximum > 8 && maximum < 190 && red >= blue * 0.85 && green >= blue * 0.85;
+  return maximum > 8 && maximum < 150 && red >= blue * 0.85 && green >= blue * 0.85;
 }
 
 export function removeClassicBoyBand(source: Material & { map?: import('three').Texture | null }, geometry: BufferGeometry, bounds: Box3) {
@@ -211,22 +211,25 @@ export function colorCharacterMaterial(source: Material & { map?: import('three'
   const hairTipsMask = outfit === 'louis14' ? maskCanvas(geometry, bounds, 'hair-tips', canvas.width, canvas.height, material.map.flipY, false, frontSign).getImageData(0, 0, canvas.width, canvas.height).data : null;
   const eyeMask = maskCanvas(geometry, bounds, 'eyes', canvas.width, canvas.height, material.map.flipY, false, frontSign, outfit === 'princess' ? 0.79 : 0.69, outfit === 'princess' ? 0.85 : outfit === 'classic-girl' ? 0.72 : 0.697).getImageData(0, 0, canvas.width, canvas.height).data;
   const eyeAreaMask = maskCanvas(geometry, bounds, 'eyes', canvas.width, canvas.height, material.map.flipY, false, frontSign, outfit === 'princess' ? 0.7 : 0.655, outfit === 'princess' ? 0.87 : 0.697).getImageData(0, 0, canvas.width, canvas.height).data;
-  const eyebrowMask = maskCanvas(geometry, bounds, 'eyebrows', canvas.width, canvas.height, material.map.flipY, false, frontSign, 0.69, 0.697, outfit === 'princess' ? 0.84 : outfit === 'classic-girl' ? 0.72 : outfit === 'classic-boy' ? 0.697 : 0.68, outfit === 'princess' ? 0.89 : outfit === 'classic-girl' ? 0.75 : 0.725).getImageData(0, 0, canvas.width, canvas.height).data;
+  const eyebrowMask = maskCanvas(geometry, bounds, 'eyebrows', canvas.width, canvas.height, material.map.flipY, false, frontSign, 0.69, 0.697, outfit === 'princess' ? 0.84 : outfit === 'classic-girl' ? 0.72 : outfit === 'classic-boy' ? 0.697 : 0.68, outfit === 'princess' ? 0.86 : outfit === 'classic-girl' ? 0.75 : 0.725).getImageData(0, 0, canvas.width, canvas.height).data;
   for (let index = 0; index < eyebrowMask.length; index += 4) {
     if (eyeMask[index + 3] > 0) eyebrowMask[index + 3] = 0;
-    if (eyebrowMask[index + 3] > 0) hairMask[index + 3] = 0;
   }
   const eyeDetails = new Uint8Array(canvas.width * canvas.height);
+  const eyebrowDetails = new Uint8Array(canvas.width * canvas.height);
   const eyeRadius = Math.max(2, Math.round(canvas.width / 85));
+  const eyebrowRadius = eyeRadius * 2;
   for (let index = 0; index < pixels.data.length; index += 4) {
     if (eyeAreaMask[index + 3] === 0 || Math.min(pixels.data[index], pixels.data[index + 1], pixels.data[index + 2]) < 110) continue;
     const x = index / 4 % canvas.width;
     const y = Math.floor(index / 4 / canvas.width);
-    for (let dy = -eyeRadius; dy <= eyeRadius; dy += 1) {
-      for (let dx = -eyeRadius; dx <= eyeRadius; dx += 1) {
+    for (let dy = -eyebrowRadius; dy <= eyebrowRadius; dy += 1) {
+      for (let dx = -eyebrowRadius; dx <= eyebrowRadius; dx += 1) {
         const px = x + dx;
         const py = y + dy;
-        if (px >= 0 && px < canvas.width && py >= 0 && py < canvas.height) eyeDetails[py * canvas.width + px] = 1;
+        if (px < 0 || px >= canvas.width || py < 0 || py >= canvas.height) continue;
+        if (Math.abs(dx) <= eyeRadius && Math.abs(dy) <= eyeRadius) eyeDetails[py * canvas.width + px] = 1;
+        eyebrowDetails[py * canvas.width + px] = 1;
       }
     }
   }
@@ -263,7 +266,7 @@ export function colorCharacterMaterial(source: Material & { map?: import('three'
       ? skin
       : eyeMask[index + 3] > 0 && (outfit === 'princess' || outfit === 'classic-girl' || outfit === 'footballer' || outfit === 'police' || eyeDetails[index / 4] > 0) && irisPixel(red, green, blue)
         ? eyes
-        : eyebrowMask[index + 3] > 0 && eyebrowPixel(red, green, blue)
+        : eyebrowMask[index + 3] > 0 && eyebrowDetails[index / 4] > 0 && eyebrowPixel(red, green, blue)
           ? eyebrows
           : hairTipsMask && hairTipsMask[index + 3] > 0 && !skinPixel(red, green, blue) && Math.max(red, green, blue) < 105 ? hair
           : hairMask[index + 3] > 0 && !skinPixel(red, green, blue) && hairPixel(red, green, blue, allowGrayHair, outfit === 'princess' || outfit === 'footballer' || outfit === 'classic-girl' || outfit === 'classic-boy') ? hair
