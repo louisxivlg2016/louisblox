@@ -50,11 +50,11 @@ function SteppedSpike({ position, width, depth, lean, steps, material, highlight
   return <group position={position}>
     {Array.from({ length: steps }, (_, step) => {
       const progress = step / Math.max(1, steps - 1);
-      const scale = 1 - progress * 0.88;
-      const segmentHeight = step === steps - 1 ? 0.065 : 0.15 - progress * 0.045;
+      const scale = 1 - progress * 0.75;
+      const segmentHeight = step === steps - 1 ? 0.09 : 0.16 - progress * 0.03;
       const currentWidth = Math.max(0.05, width * scale);
       const currentDepth = Math.max(0.06, depth * scale);
-      const x = step === 0 ? 0 : previousX + Math.sign(lean[0]) * Math.min(Math.abs(lean[0]), (previousWidth + currentWidth) * 0.38);
+      const x = step === 0 ? 0 : previousX + Math.sign(lean[0]) * Math.min(Math.abs(lean[0]), (previousWidth + currentWidth) * 0.5);
       const y = step === 0 ? 0 : previousY + (previousHeight + segmentHeight) / 2 - 0.025;
       const z = step === 0 ? 0 : previousZ + Math.sign(lean[1]) * Math.min(Math.abs(lean[1]), (previousDepth + currentDepth) * 0.38);
       previousX = x;
@@ -87,9 +87,9 @@ function SaiyanEye({ side, material }: { side: -1 | 1; material: Record<string, 
 
 function HairBang({ position, tipOffset, material, tipMaterial }: { position: [number, number, number]; tipOffset: [number, number]; material: Material; tipMaterial: Material }) {
   return <group position={position}>
-    <Voxel position={[0, -0.065, 0]} size={[0.16, 0.18, 0.13]} material={material} />
-    <Voxel position={[tipOffset[0] * 0.55, -0.155, 0.008]} size={[0.11, 0.11, 0.11]} material={material} />
-    <Voxel position={[tipOffset[0], tipOffset[1], 0.014]} size={[0.065, 0.075, 0.085]} material={tipMaterial} />
+    <Voxel position={[0, -0.065, 0]} size={[0.17, 0.2, 0.15]} material={material} />
+    <Voxel position={[tipOffset[0] * 0.55, -0.155, 0.008]} size={[0.13, 0.14, 0.13]} material={material} />
+    <Voxel position={[tipOffset[0], tipOffset[1], 0.014]} size={[0.075, 0.09, 0.1]} material={tipMaterial} />
   </group>;
 }
 
@@ -132,7 +132,7 @@ export function SaiyanCharacter({ moving, airborne, remote = false }: { moving?:
     const giMap = pixelTexture(['#ed761b', '#ff9b32', '#c9510c'], 'cloth');
     const blueMap = pixelTexture(['#164caa', '#2c6bd0', '#0b2e78'], 'cloth');
     const skinMap = pixelTexture(['#f1b28b', '#ffd0a9', '#d98e69'], 'skin');
-    const hairMap = pixelTexture(['#ffdb21', '#fff475', '#e5a408'], 'hair');
+    const hairMap = pixelTexture(['#ffd21c', '#ffe75a', '#df9c06'], 'hair');
     return {
       skin: new MeshStandardMaterial({ map: skinMap, roughness: 0.82 }),
       skinLight: new MeshStandardMaterial({ color: '#ffd0a9', roughness: 0.82 }),
@@ -145,7 +145,7 @@ export function SaiyanCharacter({ moving, airborne, remote = false }: { moving?:
       red: new MeshStandardMaterial({ color: '#cf3825', roughness: 0.76 }),
       gold: new MeshStandardMaterial({ color: '#ffd92c', roughness: 0.65, emissive: '#624000', emissiveIntensity: 0.25 }),
       hair: new MeshStandardMaterial({ map: hairMap, roughness: 0.58, emissive: '#765000', emissiveIntensity: 0.35 }),
-      hairLight: new MeshStandardMaterial({ color: '#fff475', roughness: 0.58, emissive: '#806000', emissiveIntensity: 0.4 }),
+      hairLight: new MeshStandardMaterial({ color: '#ffe34a', roughness: 0.58, emissive: '#806000', emissiveIntensity: 0.25 }),
       hairShade: new MeshStandardMaterial({ color: '#d69306', roughness: 0.65 }),
       eyeWhite: new MeshBasicMaterial({ color: '#f7fff4' }),
       eyes: new MeshBasicMaterial({ color: '#39c9c5' }),
@@ -228,22 +228,28 @@ export function SaiyanCharacter({ moving, airborne, remote = false }: { moving?:
 
         <Voxel position={[0, 2.205, -0.015]} size={[0.68, 0.2, 0.58]} material={material.hair} />
         <Voxel position={[0, 2.09, -0.27]} size={[0.65, 0.34, 0.16]} material={material.hair} />
-        <Voxel position={[-0.29, 2.095, 0.02]} size={[0.13, 0.28, 0.47]} material={material.hairShade} />
-        <Voxel position={[0.29, 2.095, 0.02]} size={[0.13, 0.28, 0.47]} material={material.hair} />
-        <HairBang position={[-0.25, 2.26, 0.295]} tipOffset={[0.035, -0.13]} material={material.hairShade} tipMaterial={material.hair} />
-        <HairBang position={[-0.085, 2.26, 0.315]} tipOffset={[-0.025, -0.14]} material={material.hair} tipMaterial={material.hairLight} />
-        <HairBang position={[0.085, 2.26, 0.315]} tipOffset={[0.025, -0.13]} material={material.hairLight} tipMaterial={material.hair} />
-        <HairBang position={[0.25, 2.26, 0.295]} tipOffset={[-0.035, -0.14]} material={material.hair} tipMaterial={material.hairLight} />
+        <Voxel position={[-0.32, 2.09, 0.02]} size={[0.18, 0.36, 0.46]} material={material.hairShade} />
+        <Voxel position={[0.32, 2.09, 0.02]} size={[0.18, 0.36, 0.46]} material={material.hair} />
+        <Voxel position={[-0.4, 2, 0.02]} size={[0.12, 0.22, 0.34]} material={material.hairShade} />
+        <Voxel position={[0.4, 2, 0.02]} size={[0.12, 0.22, 0.34]} material={material.hair} />
+        <HairBang position={[-0.27, 2.26, 0.295]} tipOffset={[0.04, -0.17]} material={material.hairShade} tipMaterial={material.hair} />
+        <HairBang position={[-0.135, 2.26, 0.315]} tipOffset={[0.02, -0.2]} material={material.hair} tipMaterial={material.hairLight} />
+        <HairBang position={[0, 2.26, 0.32]} tipOffset={[-0.025, -0.15]} material={material.hair} tipMaterial={material.hairLight} />
+        <HairBang position={[0.135, 2.26, 0.315]} tipOffset={[-0.02, -0.19]} material={material.hair} tipMaterial={material.hairLight} />
+        <HairBang position={[0.27, 2.26, 0.295]} tipOffset={[-0.04, -0.16]} material={material.hair} tipMaterial={material.hairLight} />
 
-        <SteppedSpike position={[-0.3, 2.16, -0.02]} width={0.3} depth={0.3} lean={[-0.12, -0.015]} steps={4} material={material.hairShade} highlight={material.hair} />
-        <SteppedSpike position={[-0.25, 2.21, -0.05]} width={0.34} depth={0.34} lean={[-0.105, -0.02]} steps={5} material={material.hairShade} highlight={material.hair} />
-        <SteppedSpike position={[0.27, 2.18, -0.04]} width={0.35} depth={0.34} lean={[0.115, -0.02]} steps={5} material={material.hair} highlight={material.hairLight} />
-        <SteppedSpike position={[-0.055, 2.25, -0.12]} width={0.34} depth={0.34} lean={[-0.03, -0.025]} steps={6} material={material.hair} highlight={material.hairLight} />
-        <SteppedSpike position={[0.15, 2.24, -0.07]} width={0.31} depth={0.31} lean={[0.07, -0.01]} steps={5} material={material.hair} highlight={material.hairLight} />
-        <SteppedSpike position={[-0.17, 2.2, 0.06]} width={0.27} depth={0.27} lean={[-0.065, 0.025]} steps={5} material={material.hair} highlight={material.hairLight} />
-        <SteppedSpike position={[0.075, 2.22, 0.09]} width={0.26} depth={0.26} lean={[0.045, 0.025]} steps={5} material={material.hairLight} highlight={material.hair} />
-        <SteppedSpike position={[0, 2.2, -0.28]} width={0.3} depth={0.28} lean={[0, -0.085]} steps={4} material={material.hairShade} highlight={material.hair} />
-        <SteppedSpike position={[0.34, 2.12, 0.015]} width={0.25} depth={0.26} lean={[0.1, 0.015]} steps={4} material={material.hair} highlight={material.hairLight} />
+        <SteppedSpike position={[-0.26, 2.18, -0.04]} width={0.38} depth={0.36} lean={[-0.12, -0.025]} steps={3} material={material.hairShade} highlight={material.hair} />
+        <SteppedSpike position={[-0.15, 2.27, -0.11]} width={0.4} depth={0.36} lean={[-0.13, -0.02]} steps={4} material={material.hair} highlight={material.hairLight} />
+        <SteppedSpike position={[0, 2.26, -0.14]} width={0.3} depth={0.32} lean={[-0.025, -0.025]} steps={6} material={material.hair} highlight={material.hairLight} />
+        <SteppedSpike position={[-0.14, 2.27, -0.08]} width={0.26} depth={0.3} lean={[-0.07, 0.01]} steps={4} material={material.hairShade} highlight={material.hair} />
+        <SteppedSpike position={[0.12, 2.29, -0.1]} width={0.27} depth={0.3} lean={[0.07, -0.02]} steps={5} material={material.hair} highlight={material.hairLight} />
+        <SteppedSpike position={[0.17, 2.26, -0.1]} width={0.4} depth={0.36} lean={[0.15, -0.02]} steps={4} material={material.hair} highlight={material.hairLight} />
+        <SteppedSpike position={[0.3, 2.16, -0.03]} width={0.38} depth={0.34} lean={[0.12, -0.02]} steps={3} material={material.hair} highlight={material.hairLight} />
+        <SteppedSpike position={[-0.2, 2.19, 0.08]} width={0.28} depth={0.3} lean={[-0.12, 0.025]} steps={3} material={material.hairShade} highlight={material.hair} />
+        <SteppedSpike position={[0.16, 2.2, 0.1]} width={0.28} depth={0.3} lean={[0.12, 0.02]} steps={3} material={material.hairLight} highlight={material.hair} />
+        <SteppedSpike position={[0, 2.18, -0.28]} width={0.4} depth={0.3} lean={[0, -0.1]} steps={4} material={material.hairShade} highlight={material.hair} />
+        <SteppedSpike position={[-0.34, 2.08, 0.02]} width={0.3} depth={0.3} lean={[-0.1, 0.02]} steps={3} material={material.hairShade} highlight={material.hair} />
+        <SteppedSpike position={[0.34, 2.08, 0.02]} width={0.3} depth={0.3} lean={[0.1, 0.02]} steps={3} material={material.hair} highlight={material.hairLight} />
       </group>
     </group>
   );
