@@ -8,7 +8,7 @@ import { groundAt } from '../vehicles';
 import { BlockKind, isWaterBlock, voxelKey } from '../voxel';
 import type { AnimalKind } from '../animals';
 import { spawnChunkZombies } from '../animals';
-import { Animal, AnimalCompanionship, AnimalHealth, AnimalHit, AnimalHome, AnimalLove, AnimalMesh, AnimalMotion, AnimalPosition, AnimalRest, AnimalTame, CamelLeash, Chunk, Environment, HorseRider, Player, PlayerHealth, PlayerPosition, RuinMonster, Sleep } from '../traits';
+import { Animal, AnimalCompanionship, AnimalHealth, AnimalHit, AnimalHome, AnimalLove, AnimalMesh, AnimalMotion, AnimalPosition, AnimalRest, AnimalTame, CamelLeash, Chunk, Environment, HorseRider, Player, PlayerHealth, PlayerPosition, RuinBoss, RuinMonster, Sleep } from '../traits';
 import { damageAnimal, damagePlayer, killAnimal, removeAnimal } from '../combat';
 import { isNight } from '../dayNight';
 import { useGameStore } from '../store';
@@ -552,7 +552,7 @@ export function animalSystem(world: World, dt: number) {
       const detectionRange = entity.has(RuinMonster) ? 14 : 6;
       if (aggressive && distanceSquared > detectionRange * detectionRange) motion.hunting = false;
       else if (aggressive && !tamed && player && !hasEffect('invisibility') && motion.sightIn <= 0) {
-        motion.hunting = entity.has(RuinMonster) || canSeePlayer(world, position, player, detectionRange);
+        motion.hunting = entity.has(RuinMonster) ? Boolean(health && health.value > 0) : canSeePlayer(world, position, player, detectionRange);
         motion.sightIn = 0.35;
       }
       if (!aggressive || tamed || !player || hasEffect('invisibility')) motion.hunting = false;
@@ -661,6 +661,19 @@ export function animalSystem(world: World, dt: number) {
     if (zombieTooClose && player) {
       motion.yaw = Math.atan2(position.x - player.x, position.z - player.z);
       moveAnimal(world, animal.kind, position, motion, stepDt, entity, 0, 2.4);
+    } else if (entity.has(RuinMonster) && home && home.radius > 0 && !tamed && !attentive) {
+      if (motion.hunting && player) {
+        moveAnimal(world, animal.kind, position, motion, stepDt, entity, 0, entity.has(RuinBoss) ? 2.5 : 2.2);
+      } else {
+        const angle = entity * 0.73 + motion.phase * 0.12;
+        const radius = home.radius * 0.72;
+        const dx = home.x + Math.sin(angle) * radius - position.x;
+        const dz = home.z + Math.cos(angle) * radius - position.z;
+        if (Math.hypot(dx, dz) > 0.02) {
+          motion.yaw = Math.atan2(dx, dz);
+          moveAnimal(world, animal.kind, position, motion, stepDt, entity, 0, entity.has(RuinBoss) ? 1.35 : 1.15);
+        }
+      }
     } else if (home && home.radius > 0 && !tamed && !attentive) {
       const angle = entity * 0.73 + motion.phase * 0.3;
       const radius = Math.min(0.75, home.radius);

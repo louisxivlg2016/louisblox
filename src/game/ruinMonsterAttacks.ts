@@ -5,7 +5,7 @@ import { getBlockIndex } from './chunks';
 import { MIN_WORLD_Y } from './levels';
 import { translate } from './language';
 import { useGameStore } from './store';
-import { AnimalHit, AnimalMotion, AnimalPosition, Player, PlayerPosition, PlayerState, RuinFireball, RuinFireballMesh, RuinFireballPosition, RuinFireballVelocity, RuinMonsterCombat } from './traits';
+import { AnimalHit, AnimalMotion, AnimalPosition, Player, PlayerHealth, PlayerPosition, PlayerState, RuinFireball, RuinFireballMesh, RuinFireballPosition, RuinFireballVelocity, RuinMonsterCombat } from './traits';
 import { useSaiyanStore } from './saiyan';
 import { world as gameWorld } from './world';
 import { raycastVoxel } from './voxel';
@@ -46,8 +46,9 @@ function radial(world: World, origin: Vector3, count: number, speed: number, own
 export function ruinMonsterAttackSystem(world: World, dt: number) {
   const playerEntity = world.queryFirst(Player);
   const player = playerEntity?.get(PlayerPosition);
+  const playerAlive = Boolean(player && (playerEntity?.get(PlayerHealth)?.value ?? 0) > 0);
   const now = performance.now();
-  if (player) world.query(RuinMonsterCombat, AnimalPosition, AnimalMotion, AnimalHit).updateEach(([combat, position, motion, hit], entity) => {
+  if (player && playerAlive) world.query(RuinMonsterCombat, AnimalPosition, AnimalMotion, AnimalHit).updateEach(([combat, position, motion, hit], entity) => {
     const distance = position.distanceTo(player);
     if (hit.time > 0) {
       combat.enragedUntil = now + 8000;
@@ -79,15 +80,20 @@ export function ruinMonsterAttackSystem(world: World, dt: number) {
       }
     }
   });
+  if (!playerAlive) world.query(RuinMonsterCombat, AnimalMotion).updateEach(([, motion]) => { motion.hunting = false; });
 
   const blocks = getBlockIndex(world);
   world.query(RuinFireball, RuinFireballPosition, RuinFireballVelocity).updateEach(([fireball, position, velocity], entity) => {
+    if (fireball.owner === 'monster' && !playerAlive) {
+      entity.destroy();
+      return;
+    }
     fireball.time += dt;
     step.copy(velocity).multiplyScalar(dt);
     const distance = step.length();
     direction.copy(step).normalize();
     const hit = raycastVoxel(blocks, position, direction, distance);
-    const hitPlayer = fireball.owner === 'monster' && player && position.distanceTo(player) < 1;
+    const hitPlayer = fireball.owner === 'monster' && playerAlive && player && position.distanceTo(player) < 1;
     const target = fireball.owner === 'player' ? findAnimalTarget(world, position, direction, distance + 0.8) : null;
     if (hitPlayer || target || hit || fireball.time > 6 || position.y < MIN_WORLD_Y) {
       if (hitPlayer) damagePlayer(world, fireball.damage);
@@ -96,7 +102,7 @@ export function ruinMonsterAttackSystem(world: World, dt: number) {
       return;
     }
     position.add(step);
-    if (fireball.owner === 'monster' && player && position.distanceTo(player) < 1) {
+    if (fireball.owner === 'monster' && playerAlive && player && position.distanceTo(player) < 1) {
       damagePlayer(world, fireball.damage);
       entity.destroy();
     }
