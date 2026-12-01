@@ -18,6 +18,10 @@ export type WeatherKind = 'clear' | 'rain' | 'snow';
 type Coordinates = { x: number; y: number; z: number };
 type EnvironmentSnapshot = { dayProgress: number; biome: Biome; weather: WeatherKind; elapsed: number };
 
+function isPersistentPlanetTool(state: Pick<GameStore, 'gameplayMode' | 'hotbarSlots'>, kind: SelectedKind) {
+  return state.gameplayMode === 'planet' && typeof kind === 'string' && kind.startsWith('pickaxe_') && state.hotbarSlots.includes(kind);
+}
+
 type GameStore = {
   mode: GameMode;
   gameplayMode: GameplayMode;
@@ -173,7 +177,7 @@ export const useGameStore = create<GameStore>((set) => ({
   selectBlock: (selected, slot) => set((state) => {
     selected = normalizePaintballGun(selected);
     const key = typeof selected === 'number' ? `block_${selected}` : selected;
-    if ((state.gameplayMode === 'survival' || state.gameplayMode === 'planet') && selected !== 'hand' && !storedAnimalIdFromSelection(selected) && (state.itemCounts[key] ?? 0) <= 0) return { notice: translate('Récolte et fabrique cet objet avant de l’utiliser.', 'Gather and craft this item before using it.') };
+    if ((state.gameplayMode === 'survival' || state.gameplayMode === 'planet') && selected !== 'hand' && !storedAnimalIdFromSelection(selected) && !isPersistentPlanetTool(state, selected) && (state.itemCounts[key] ?? 0) <= 0) return { notice: translate('Récolte et fabrique cet objet avant de l’utiliser.', 'Gather and craft this item before using it.') };
     const matchingSlot = slot !== undefined && state.hotbarSlots[slot] === selected ? slot : state.hotbarSlots.indexOf(selected);
     return { selected, selectedSlot: matchingSlot >= 0 ? matchingSlot : state.selectedSlot };
   }),
@@ -185,7 +189,7 @@ export const useGameStore = create<GameStore>((set) => ({
     }
     kind = normalizePaintballGun(kind);
     const key = typeof kind === 'number' ? `block_${kind}` : kind;
-    if ((state.gameplayMode === 'survival' || state.gameplayMode === 'planet') && kind !== 'hand' && (state.itemCounts[key] ?? 0) <= 0) return { notice: translate('Cet objet n’a pas encore été fabriqué.', 'This item has not been crafted yet.') };
+    if ((state.gameplayMode === 'survival' || state.gameplayMode === 'planet') && kind !== 'hand' && !isPersistentPlanetTool(state, kind) && (state.itemCounts[key] ?? 0) <= 0) return { notice: translate('Cet objet n’a pas encore été fabriqué.', 'This item has not been crafted yet.') };
     const hotbarSlots = [...state.hotbarSlots];
     hotbarSlots[index] = kind;
     return { hotbarSlots, selected: kind, selectedSlot: index, backpackItem: null };
