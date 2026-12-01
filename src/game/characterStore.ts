@@ -91,7 +91,8 @@ export const useCharacterStore = create<CharacterStore>((set) => ({
     set({ wig });
   },
   setAppearance: (change) => set((state) => {
-    const appearance = sanitizeAppearance({ ...state.appearance, ...change }, state.character);
+    const eyebrowColor = change.hairColor !== undefined && change.eyebrowColor === undefined ? change.hairColor : change.eyebrowColor;
+    const appearance = sanitizeAppearance({ ...state.appearance, ...change, ...(eyebrowColor !== undefined ? { eyebrowColor } : {}) }, state.character);
     saveAppearance(appearance);
     return { appearance };
   }),

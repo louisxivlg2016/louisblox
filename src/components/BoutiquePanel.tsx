@@ -138,20 +138,16 @@ export function BoutiquePanel() {
               <button className={appearance.originalSkinColor ? 'active' : ''} aria-pressed={appearance.originalSkinColor} onClick={() => setAppearance({ originalSkinColor: !appearance.originalSkinColor })}>{translate('Peau d’origine', 'Original skin')}</button>
               {SKIN_COLORS.map((color) => <button key={color} className={`color-swatch ${!appearance.originalSkinColor && appearance.skinColor === color ? 'active' : ''}`} style={{ backgroundColor: color }} onClick={() => setAppearance({ skinColor: color, originalSkinColor: false })} aria-label={`Skin ${color}`} />)}
             </div>
-            {outfit !== 'trader' && outfit !== 'firefighter' && outfit !== 'worker' && <>
-              <h3>{translate('Couleur des cheveux', 'Hair color')}</h3>
-              <div className="appearance-options">
-                <button className={appearance.originalHairColor ? 'active' : ''} aria-pressed={appearance.originalHairColor} onClick={() => setAppearance({ originalHairColor: !appearance.originalHairColor })}>{translate('Cheveux d’origine', 'Original hair')}</button>
-                {HAIR_COLORS.map((color) => <button key={color} className={`color-swatch ${!appearance.originalHairColor && appearance.hairColor === color ? 'active' : ''}`} style={{ backgroundColor: color }} onClick={() => setAppearance({ hairColor: color, originalHairColor: false })} aria-label={`Hair ${color}`} />)}
-              </div>
-            </>}
-            {outfit !== 'firefighter' && outfit !== 'worker' && <>
-              <h3>{translate('Couleur des sourcils', 'Eyebrow color')}</h3>
-              <div className="appearance-options">
-                <button className={appearance.eyebrowColor === null ? 'active' : ''} onClick={() => setAppearance({ eyebrowColor: null })} aria-label={translate('Sourcils comme les cheveux', 'Eyebrows matching hair')}>{translate('Comme les cheveux', 'Same as hair')}</button>
-                {HAIR_COLORS.map((color) => <button key={color} className={`color-swatch ${appearance.eyebrowColor === color ? 'active' : ''}`} style={{ backgroundColor: color }} onClick={() => setAppearance({ eyebrowColor: color })} aria-label={`Eyebrows ${color}`} />)}
-              </div>
-            </>}
+            <h3>{translate('Couleur des cheveux', 'Hair color')}</h3>
+            <div className="appearance-options">
+              <button className={appearance.originalHairColor ? 'active' : ''} aria-pressed={appearance.originalHairColor} onClick={() => setAppearance({ originalHairColor: !appearance.originalHairColor })}>{translate('Cheveux d’origine', 'Original hair')}</button>
+              {HAIR_COLORS.map((color) => <button key={color} className={`color-swatch ${!appearance.originalHairColor && appearance.hairColor === color ? 'active' : ''}`} style={{ backgroundColor: color }} onClick={() => setAppearance({ hairColor: color, originalHairColor: false })} aria-label={`Hair ${color}`} />)}
+            </div>
+            <h3>{translate('Couleur des sourcils', 'Eyebrow color')}</h3>
+            <div className="appearance-options">
+              <button className={appearance.eyebrowColor === null ? 'active' : ''} onClick={() => setAppearance({ eyebrowColor: null })} aria-label={translate('Sourcils comme les cheveux', 'Eyebrows matching hair')}>{translate('Comme les cheveux', 'Same as hair')}</button>
+              {HAIR_COLORS.map((color) => <button key={color} className={`color-swatch ${appearance.eyebrowColor === color ? 'active' : ''}`} style={{ backgroundColor: color }} onClick={() => setAppearance({ eyebrowColor: color })} aria-label={`Eyebrows ${color}`} />)}
+            </div>
             </fieldset>
             {outfit !== 'louis15' && <>
               <h3>{translate('Couleur des yeux', 'Eye color')}</h3>
