@@ -29,7 +29,8 @@ function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, 
     const headBottom = 0.68;
     const upperHeadStart = outfit === 'classic-girl' || outfit === 'classic-boy' ? 0.9 : 0.82;
     const cape = (outfit === 'king' || outfit === 'louis14') && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.45 && y < floor + height * 0.82;
-    if (cape) part = 'body';
+    const deliveryBackpack = outfit === 'delivery' && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.65 && y > floor + height * 0.2 && y < floor + height * 0.86;
+    if (cape || deliveryBackpack) part = 'body';
     else if (Math.abs(x) < width * 0.38 && y > floor + height * upperHeadStart || Math.abs(x) < width * headWidth && y > floor + height * headBottom) part = 'head';
     else if (Math.abs(x) > width * 0.25 && y > floor + height * 0.28 && y < floor + height * 0.82) part = `${side}Arm`;
     else if (legs && outfit !== 'princess' && Math.abs(x) < width * 0.28 && y < floor + height * ((outfit === 'trader' || outfit === 'king') ? 0.48 : 0.36)) part = `${side}Leg`;
