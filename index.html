@@ -1446,15 +1446,13 @@
         .tribe-toggle { top: 18px; }
       }
       .world-loading-overlay { position: fixed; inset: 0; z-index: 100; overflow: hidden; display: grid; place-items: center; background: #101820; pointer-events: auto; }
-      .world-loading-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: world-loading-fade .22s ease-out; }
-      .world-loading-shade { position: absolute; inset: 0; background: linear-gradient(transparent 45%, rgba(7,12,20,.88)); }
-      .world-loading-content { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 45vh; padding: 20px; color: #fff; text-align: center; text-shadow: 0 2px 6px #000; }
+      .world-loading-shade { position: absolute; inset: 0; background: radial-gradient(circle at 50% 35%, #24384b, #101820 70%); }
+      .world-loading-content { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 0; padding: 20px; color: #fff; text-align: center; text-shadow: 0 2px 6px #000; }
       .world-loading-content strong { color: #ffb128; font-size: clamp(26px, 5vw, 52px); letter-spacing: 2px; }
       .world-loading-content span { font-size: clamp(13px, 2vw, 20px); font-weight: 700; }
       .world-loading-dots { display: flex; gap: 9px; }
       .world-loading-dots i { width: 10px; height: 10px; border-radius: 50%; background: #ffffff66; transition: background .15s, transform .15s; }
       .world-loading-dots i.active { background: #ffc13c; transform: scale(1.35); }
-      @keyframes world-loading-fade { from { opacity: .35; } to { opacity: 1; } }
       @media (pointer: coarse) {
         .touch-button { min-width: 84px; min-height: 52px; padding: 8px 10px; font-size: 13px; }
         .touch-actions, .plane-touch-actions { right: 14px; bottom: 104px; gap: 8px; }

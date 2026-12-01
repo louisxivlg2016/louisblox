@@ -482,6 +482,29 @@ export function loadChunkForCamera(world: World, cx: number, cz: number) {
   loadChunk(world, cx, cz);
 }
 
+export function preloadUndergroundStep(world: World) {
+  const player = world.queryFirst(Player)?.get(PlayerPosition);
+  if (!player) return false;
+  const state = stateFor(world);
+  const centerX = chunkCoordinate(player.x);
+  const centerZ = chunkCoordinate(player.z);
+  const mode = useGameStore.getState().gameplayMode;
+  for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) {
+    const cx = centerX + dx;
+    const cz = centerZ + dz;
+    if (!state.chunks.has(chunkKey(cx, cz))) {
+      loadChunk(world, cx, cz);
+      return false;
+    }
+    const depth = state.depths.get(chunkKey(cx, cz)) ?? MAX_BUILD_Y;
+    if (mode !== 'skyfall' && mode !== 'planet' && depth !== MAX_BUILD_Y && depth > MIN_WORLD_Y + 2) {
+      ensureChunkDepth(world, cx, cz, MIN_WORLD_Y);
+      return false;
+    }
+  }
+  return true;
+}
+
 export function releaseCameraChunk(world: World) {
   stateFor(world).cameraChunk = null;
 }

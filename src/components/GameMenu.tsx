@@ -69,7 +69,8 @@ import { clearMinigames } from '../game/minigameSync';
 import { WorldLoadingOverlay } from './WorldLoadingOverlay';
 import { MenuDialog } from './MenuDialog';
 import { world } from '../game/world';
-import { Chunk, Player } from '../game/traits';
+import { Player } from '../game/traits';
+import { preloadUndergroundStep } from '../game/chunks';
 
 type ModeCard = {
   id?: string;
@@ -122,7 +123,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const launchWorld = () => {
     if (launchTimer.current !== null) return;
     const finish = () => {
-      const ready = world.queryFirst(Player) && world.query(Chunk).length > 0;
+      const ready = world.queryFirst(Player) && preloadUndergroundStep(world);
       if (Date.now() - loadingStartedAt.current < 3000 || !ready) {
         launchTimer.current = window.setTimeout(finish, 100);
         return;
