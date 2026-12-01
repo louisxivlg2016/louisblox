@@ -27,7 +27,7 @@ import workerAvatarUrl from '../../assets/avatars/outfits/worker.webp';
 import policeAvatarUrl from '../../assets/avatars/outfits/police.webp';
 import soldierAvatarUrl from '../../assets/avatars/outfits/soldier.webp';
 import traderAvatarUrl from '../../assets/avatars/outfits/trader.webp';
-import minerAvatarUrl from '../../assets/avatars/outfits/miner.png';
+import minerAvatarUrl from '../../assets/avatars/outfits/miner-model.png';
 import diverAvatarUrl from '../../assets/avatars/outfits/diver-model.png';
 import thiefAvatarUrl from '../../assets/avatars/outfits/thief-model.png';
 import deliveryAvatarUrl from '../../assets/avatars/outfits/delivery-model.webp';
