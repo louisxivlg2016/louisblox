@@ -20,6 +20,7 @@ export const BlockTarget = trait(() => ({
   miningProgress: 0,
 }));
 export const TargetMesh = trait(() => ({ value: null as import('three').Object3D | null }));
+export const PlacementMesh = trait(() => ({ value: null as import('three').Object3D | null }));
 
 export const Chunk = trait({ x: 0, z: 0, revision: 0 });
 export const ChunkData = trait(() => ({

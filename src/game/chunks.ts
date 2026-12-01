@@ -36,7 +36,7 @@ import type { ArmorKind, SelectedKind } from './items';
 import {
   Animal, AnimalPosition, Fish, MeatDrop, Bomb, Explosion, Sapling, BlockTarget, Chunk, ChunkData,
   Environment, Sleep, HorseRider, Player, PlayerBody, PlayerCollider, PlayerHealth, PlayerMesh, PlayerMount,
-  PlayerPosition, PlayerState, PlayerVelocity, Projectile, RainMaterial, SnowMaterial, TargetMesh,
+  PlayerPosition, PlayerState, PlayerVelocity, Projectile, RainMaterial, SnowMaterial, TargetMesh, PlacementMesh,
   Vehicle, VehicleHealth, VehicleMesh, VehicleMotion, VehiclePosition, Trader, TraderMesh, TraderPosition, CamelLeash,
 } from './traits';
 import { createMeatInventory } from './meats';
@@ -920,7 +920,7 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
       flying: gameplayMode === 'maze' ? false : restore?.player.flying ?? false,
     }),
   );
-  world.spawn(BlockTarget(), TargetMesh());
+  world.spawn(BlockTarget(), TargetMesh(), PlacementMesh());
   const environmentEntity = world.spawn(Environment(), RainMaterial(), SnowMaterial());
   if (restore) environmentEntity.get(Environment)!.elapsed = restore.elapsed;
   if (customWorld?.environment?.time) environmentEntity.get(Environment)!.elapsed = customWorld.environment.time === 'night' ? (0.88 - 0.38) * DAY_DURATION : 0;

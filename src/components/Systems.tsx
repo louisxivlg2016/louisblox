@@ -27,7 +27,7 @@ import { fishSystem } from '../game/fish';
 import { sleepSystem } from '../game/systems/sleepSystem';
 import { vehicleInteractionSystem, vehicleMovementSystem } from '../game/vehicles';
 import { vehicleCombatSystem } from '../game/systems/vehicleCombatSystem';
-import { BlockTarget, Player, PlayerMount, PlayerPosition, Sleep, TargetMesh, VehiclePosition } from '../game/traits';
+import { BlockTarget, PlacementMesh, Player, PlayerMount, PlayerPosition, Sleep, TargetMesh, VehiclePosition } from '../game/traits';
 import { footballControlSystem } from '../game/footballClient';
 import { mazeControlSystem } from '../game/mazeClient';
 import { heistControlSystem } from '../game/heistClient';
@@ -102,8 +102,10 @@ export function Systems({ spawn }: { spawn: { x: number; y: number; z: number } 
       const targetEntity = world.queryFirst(BlockTarget);
       const target = targetEntity?.get(BlockTarget);
       const mesh = targetEntity?.get(TargetMesh)?.value;
+      const placementMesh = targetEntity?.get(PlacementMesh)?.value;
       if (target) target.visible = false;
       if (mesh) mesh.visible = false;
+      if (placementMesh) placementMesh.visible = false;
       const store = useGameStore.getState();
       if (store.miningProgress !== 0) store.setMiningProgress(0);
     }

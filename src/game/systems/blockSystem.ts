@@ -15,7 +15,7 @@ import { MAX_BUILD_Y, MIN_WORLD_Y } from '../levels';
 import { useGameStore } from '../store';
 import { getItemMeta, isSword, isWoodBlock, miningSpeed } from '../items';
 import { changeInventory, hasInventory } from '../inventory';
-import { BlockTarget, Chunk, ChunkData, Player, PlayerPosition, TargetMesh } from '../traits';
+import { BlockTarget, Chunk, ChunkData, PlacementMesh, Player, PlayerPosition, TargetMesh } from '../traits';
 import { BLOCK_HARDNESS, BlockKind, isWaterBlock, raycastVoxel, voxelKey } from '../voxel';
 import type { VoxelHit } from '../voxel';
 import { miningMultiplier } from '../effects';
@@ -66,6 +66,16 @@ export function miningTarget(blocks: ReadonlyMap<string, import('../voxel').Voxe
   return block ? { block, x, y, z, normal: { ...target.normal }, distance: 0 } : currentHit;
 }
 
+function floatingPlacement(blocks: ReadonlyMap<string, import('../voxel').Voxel>, player: Vector3, store: ReturnType<typeof useGameStore.getState>) {
+  const kind = store.selected;
+  if (typeof kind !== 'number' || isCrop(kind) || isPainting(kind) || isLadder(kind) || isTrapdoor(kind) || isRail(kind) || isBed(kind) || isSlab(kind) || isSign(kind) || kind === BlockKind.Lantern || kind === BlockKind.ModernCeilingLight) return null;
+  const x = Math.round(origin.x + direction.x * 4);
+  const y = Math.round(origin.y + direction.y * 4);
+  const z = Math.round(origin.z + direction.z * 4);
+  if (y < MIN_WORLD_Y || y > MAX_BUILD_Y || blocks.has(voxelKey(x, y, z)) || intersectsPlayer(x, y, z, player) || !canRoleplayBuildAt(x, z) || !hasInventory(kind, store)) return null;
+  return { x, y, z, kind };
+}
+
 export function blockSystem(world: World, camera: Camera, dt: number, disabled = false, pendingActions?: { place: number; harvest: number; interact?: number }) {
   const playerEntity = world.queryFirst(Player);
   const targetEntity = world.queryFirst(BlockTarget);
@@ -85,6 +95,8 @@ export function blockSystem(world: World, camera: Camera, dt: number, disabled =
     target.miningProgress = 0;
     const mesh = targetEntity?.get(TargetMesh)?.value;
     if (mesh) mesh.visible = false;
+    const placementMesh = targetEntity?.get(PlacementMesh)?.value;
+    if (placementMesh) placementMesh.visible = false;
     if (store.miningProgress !== 0) store.setMiningProgress(0);
     consumeActions();
     return;
@@ -108,6 +120,12 @@ export function blockSystem(world: World, camera: Camera, dt: number, disabled =
   if (mesh) {
     mesh.visible = target.visible;
     mesh.position.copy(target.position);
+  }
+  const floating = hit ? null : floatingPlacement(blocks, player, store);
+  const placementMesh = targetEntity?.get(PlacementMesh)?.value;
+  if (placementMesh) {
+    placementMesh.visible = floating !== null;
+    if (floating) placementMesh.position.set(floating.x, floating.y, floating.z);
   }
 
   const kind = hit?.block.kind;
@@ -173,19 +191,11 @@ export function blockSystem(world: World, camera: Camera, dt: number, disabled =
   const actions = pendingActions ?? consumeActions();
   if (useGameStore.getState().mode !== 'play') return;
   if (!hit) {
-    if (actions.place > 0) {
-      const kind = useGameStore.getState().selected;
-      if (typeof kind === 'number' && !isCrop(kind) && !isPainting(kind) && !isLadder(kind) && !isTrapdoor(kind) && !isRail(kind) && !isBed(kind) && !isSlab(kind) && !isSign(kind) && kind !== BlockKind.Lantern && kind !== BlockKind.ModernCeilingLight) {
-        const x = Math.round(origin.x + direction.x * 4);
-        const y = Math.round(origin.y + direction.y * 4);
-        const z = Math.round(origin.z + direction.z * 4);
-        if (y >= MIN_WORLD_Y && y <= MAX_BUILD_Y && !blocks.has(voxelKey(x, y, z)) && !intersectsPlayer(x, y, z, player) && canRoleplayBuildAt(x, z) && hasInventory(kind, useGameStore.getState())) {
-          const placed = addVoxel(world, x, y, z, kind);
-          if (placed) {
-            playSound('placeBlock', 0.45);
-            if (useGameStore.getState().gameplayMode === 'survival' || useGameStore.getState().gameplayMode === 'planet') changeInventory(kind, -1);
-          }
-        }
+    if (actions.place > 0 && floating) {
+      const placed = addVoxel(world, floating.x, floating.y, floating.z, floating.kind);
+      if (placed) {
+        playSound('placeBlock', 0.45);
+        if (store.gameplayMode === 'survival' || store.gameplayMode === 'planet') changeInventory(floating.kind, -1);
       }
     }
     return;
