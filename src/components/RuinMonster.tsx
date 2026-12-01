@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { AdditiveBlending, Color, DataTexture, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, SRGBColorSpace } from 'three';
 import type { Group, Material, Vector3 } from 'three';
 import type { Entity } from 'koota';
-import { AnimalMesh, AnimalMotion, AnimalPosition, RuinBoss, RuinMonsterCombat } from '../game/traits';
+import { AnimalHit, AnimalMesh, AnimalMotion, AnimalPosition, RuinBoss, RuinMonsterCombat } from '../game/traits';
 
 function pixelTexture(base: number[], light: number[], dark: number[], seed: number) {
   const size = 16;
@@ -91,7 +91,12 @@ export function RuinMonsterModel({ entity }: { entity: Entity }) {
       else previousPosition.current = position.clone();
     }
     const stride = Math.sin(time * 6.5) * walkBlend.current;
-    if (body.current) body.current.position.y = Math.sin(time * 2.4) * 0.035 + Math.abs(stride) * 0.045;
+    const recoil = Math.max(0, (entity.get(AnimalHit)?.time ?? 0) / 0.24);
+    if (body.current) {
+      body.current.position.y = Math.sin(time * 2.4) * 0.035 + Math.abs(stride) * 0.045;
+      body.current.position.z = -0.28 * recoil;
+      body.current.rotation.x = -0.32 * recoil + Math.sin(time * 45) * 0.035 * recoil;
+    }
     if (leftLeg.current) leftLeg.current.rotation.x = stride * 0.38;
     if (rightLeg.current) rightLeg.current.rotation.x = -stride * 0.38;
     const combat = entity.get(RuinMonsterCombat);
