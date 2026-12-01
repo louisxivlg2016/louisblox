@@ -43,15 +43,15 @@ function addPrincessHair(root: Group, width: number, height: number, depth: numb
   hair.name = 'princess-back-hair';
   hair.position.y = offsetY;
   const material = new MeshLambertMaterial({ color: hairColor ?? '#5a321c' });
-  const back = new Mesh(new BoxGeometry(width * 0.32, height * 0.3, depth * 0.18), material);
-  back.position.set(0, floor + height * 0.76, -depth * 0.55);
+  const back = new Mesh(new BoxGeometry(width * 0.32, height * 0.3, depth * 0.05), material);
+  back.position.set(0, floor + height * 0.76, -depth * 0.615);
   hair.add(back);
   const crown = new Mesh(new BoxGeometry(width * 0.32, height * 0.075, depth * 0.52), material);
   crown.position.set(0, floor + height * 0.89, 0);
   hair.add(crown);
   for (const side of [-1, 1]) {
-    const strand = new Mesh(new BoxGeometry(width * 0.09, height * 0.26, depth * 0.12), material);
-    strand.position.set(side * width * 0.12, floor + height * 0.68, -depth * 0.62);
+    const strand = new Mesh(new BoxGeometry(width * 0.09, height * 0.26, depth * 0.04), material);
+    strand.position.set(side * width * 0.12, floor + height * 0.68, -depth * 0.66);
     hair.add(strand);
   }
   root.add(hair);
