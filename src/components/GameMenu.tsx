@@ -67,6 +67,7 @@ import { PlayerWorlds } from './PlayerWorlds';
 import { clearBattle } from '../game/battle';
 import { clearMinigames } from '../game/minigameSync';
 import { WorldLoadingOverlay } from './WorldLoadingOverlay';
+import { MenuDialog } from './MenuDialog';
 import { world } from '../game/world';
 import { Chunk, Player } from '../game/traits';
 
@@ -136,6 +137,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const [createInitialMultiplayer, setCreateInitialMultiplayer] = useState<boolean | undefined>(undefined);
   const [profileOpen, setProfileOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
+  const [modeBriefing, setModeBriefing] = useState<{ card: ModeCard; solo: boolean } | null>(null);
   const currentMode = useGameStore((state) => state.gameplayMode);
   const [browseMode, setBrowseMode] = useState<GameplayMode>(currentMode);
   useEffect(() => {
@@ -249,6 +251,13 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
     setBrowseMode(mode);
     setJoinOpen(true);
   };
+  const confirmModeBriefing = () => {
+    if (!modeBriefing) return;
+    const { card, solo } = modeBriefing;
+    setModeBriefing(null);
+    if (solo) openSoloMode(card.mode, card);
+    else openJoinMode(card.mode, card);
+  };
   return (
     <div className="menu-screen">
       <div className="menu-layout">
@@ -273,9 +282,8 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
               const playerCount = modePlayerCounts[card.mode] ?? 0;
               return (
                 <div className="world-card-shell" key={card.id ?? card.mode}>
-                  <button className={['world-card', card.className].filter(Boolean).join(' ')} data-world-mode={card.mode} data-world-template={card.template} aria-haspopup="dialog" onClick={() => openJoinMode(card.mode, card)} disabled={pendingWorld !== null}>
+                  <button className={['world-card', card.className].filter(Boolean).join(' ')} data-world-mode={card.mode} data-world-template={card.template} aria-haspopup="dialog" onClick={() => setModeBriefing({ card, solo: false })} disabled={pendingWorld !== null}>
                     <img src={card.image} alt={card.alt} />
-                    <span className="world-card-description">{card.description(enabled)}</span>
                     <span className="world-card-label"><strong>{card.name}</strong></span>
                     {!['skyfall', 'planet', 'deep-dive'].includes(card.mode) && card.template !== 'fortress' && <span className={['world-mode-tag', card.tagClass].filter(Boolean).join(' ')}>{card.tag(enabled)}</span>}
                     {enabled && <span className="world-mode-badges">
@@ -283,7 +291,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
                       <span className="world-mode-player-count" aria-label={`${playerCount} ${translate('joueur', 'player')}${playerCount > 1 ? 's' : ''} ${translate('en', 'in')} ${card.name}`}>{playerCount} {translate('joueur', 'player')}{playerCount > 1 ? 's' : ''}</span>
                     </span>}
                   </button>
-                  <button type="button" className="world-card-solo" data-solo-world-mode={card.mode} data-world-template={card.template} aria-label={translate(`Jouer à ${card.name} en solo`, `Play ${card.name} solo`, `Jugar a ${card.name} en solitario`)} onClick={() => openSoloMode(card.mode, card)} disabled={pendingWorld !== null}>Solo</button>
+                  <button type="button" className="world-card-solo" data-solo-world-mode={card.mode} data-world-template={card.template} aria-label={translate(`Jouer à ${card.name} en solo`, `Play ${card.name} solo`, `Jugar a ${card.name} en solitario`)} onClick={() => setModeBriefing({ card, solo: true })} disabled={pendingWorld !== null}>Solo</button>
                 </div>
               );
             })}
@@ -295,6 +303,17 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
           {full && <div className="world-limit-notice" role="alert"><strong>{translate(`Limite de ${MAX_WORLDS} mondes atteinte`, `${MAX_WORLDS}-world limit reached`)}</strong><span>{translate('Ouvre « Mes mondes » et supprimes-en un avant de créer ou de rejouer une partie.', 'Open “My worlds” and delete one before creating or replaying a game.')}</span></div>}
           {createOpen && <CreateWorldDialog initialMultiplayer={createInitialMultiplayer} onClose={() => setCreateOpen(false)} onCreate={(options) => create(options.mode, options.multiplayer, options)} onPlay={onPlay} />}
           {profileOpen && <ProfileDialog onClose={() => setProfileOpen(false)} />}
+          {modeBriefing && <MenuDialog title={translate(`Avant de jouer · ${modeBriefing.card.name}`, `Before playing · ${modeBriefing.card.name}`)} className="mode-briefing-modal" onClose={() => setModeBriefing(null)}>
+            <span className="mode-briefing-eyebrow">{translate('Avant de jouer', 'Before playing')}</span>
+            <h2>{modeBriefing.card.name}</h2>
+            <img className="mode-briefing-image" src={modeBriefing.card.image} alt={modeBriefing.card.alt} />
+            <p className="mode-briefing-description">{modeBriefing.card.description(enabled)}</p>
+            <span className="mode-briefing-tag">{modeBriefing.card.tag(modeBriefing.solo ? false : enabled)}</span>
+            <div className="mode-briefing-actions">
+              <button type="button" className="primary-button" data-start-mode={modeBriefing.card.mode} onClick={confirmModeBriefing}>{modeBriefing.solo || !enabled ? translate('Commencer à jouer', 'Start playing') : translate('Choisir un monde', 'Choose a world')}</button>
+              <button type="button" className="secondary-button" onClick={() => setModeBriefing(null)}>{translate('Retour aux modes', 'Back to modes')}</button>
+            </div>
+          </MenuDialog>}
           {enabled && joinOpen && (
             <div className="world-library-backdrop" onClick={(event) => { if (event.target === event.currentTarget) setJoinOpen(false); }}>
               <section className="world-library-modal" role="dialog" aria-modal="true" aria-label={translate('Rejoindre un monde', 'Join a world')}>
