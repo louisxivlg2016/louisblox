@@ -2,7 +2,7 @@ import { Box3, CanvasTexture, Color, NearestFilter, SRGBColorSpace, Vector3 } fr
 import type { BufferGeometry, Material } from 'three';
 import type { CharacterAppearance } from './appearance';
 
-type MaskRegion = 'skin' | 'skin-soft' | 'skin-protected' | 'boy-skin' | 'footballer-skin' | 'explorer-backpack' | 'hair' | 'eyes' | 'eyebrows' | 'uniform' | 'sleeves' | 'forearms' | 'classic-boy-band';
+type MaskRegion = 'skin' | 'skin-soft' | 'skin-protected' | 'boy-skin' | 'footballer-skin' | 'explorer-backpack' | 'crown' | 'hair' | 'eyes' | 'eyebrows' | 'uniform' | 'sleeves' | 'forearms' | 'classic-boy-band';
 
 function maskCanvas(geometry: BufferGeometry, bounds: Box3, region: MaskRegion, width: number, height: number, flipY: boolean, princessHair = false, frontSign = 1, eyeBottom = 0.69, eyeTop = 0.697, eyebrowBottom = 0.68, eyebrowTop = 0.735) {
   const canvas = document.createElement('canvas');
@@ -45,6 +45,8 @@ function maskCanvas(geometry: BufferGeometry, bounds: Box3, region: MaskRegion, 
             ? (head && vertical < 0.82) || (arm && vertical < 0.43)
           : region === 'boy-skin'
             ? (horizontal && vertical > 0.62 && vertical < 0.84) || (arm && vertical < 0.48)
+          : region === 'crown'
+            ? horizontal && vertical > 0.82
           : region === 'explorer-backpack'
             ? z * frontSign > size.z * 0.18 && Math.abs(x) < size.x * 0.3 && vertical > 0.34 && vertical < 0.82
           : region === 'footballer-skin'
@@ -212,6 +214,12 @@ export function colorCharacterMaterial(source: Material & { map?: import('three'
   const skinMask = maskCanvas(geometry, bounds, skinRegion, canvas.width, canvas.height, material.map.flipY, outfit === 'princess', frontSign).getImageData(0, 0, canvas.width, canvas.height).data;
   const softSkinMask = maskCanvas(geometry, bounds, softSkinRegion, canvas.width, canvas.height, material.map.flipY, outfit === 'princess', frontSign).getImageData(0, 0, canvas.width, canvas.height).data;
   const hairMask = maskCanvas(geometry, bounds, 'hair', canvas.width, canvas.height, material.map.flipY, princessHair, frontSign).getImageData(0, 0, canvas.width, canvas.height).data;
+  const crownMask = outfit === 'king' || outfit === 'princess' || outfit === 'louis15' ? maskCanvas(geometry, bounds, 'crown', canvas.width, canvas.height, material.map.flipY, false, frontSign).getImageData(0, 0, canvas.width, canvas.height).data : null;
+  if (crownMask) for (let index = 0; index < skinMask.length; index += 4) {
+    if (crownMask[index + 3] === 0) continue;
+    skinMask[index + 3] = 0;
+    softSkinMask[index + 3] = 0;
+  }
   const backpackMask = outfit === 'explorer' ? maskCanvas(geometry, bounds, 'explorer-backpack', canvas.width, canvas.height, material.map.flipY, false, frontSign).getImageData(0, 0, canvas.width, canvas.height).data : null;
   const eyeMask = maskCanvas(geometry, bounds, 'eyes', canvas.width, canvas.height, material.map.flipY, false, frontSign, outfit === 'princess' ? 0.79 : 0.69, outfit === 'princess' ? 0.85 : outfit === 'classic-girl' ? 0.72 : 0.697).getImageData(0, 0, canvas.width, canvas.height).data;
   const eyeAreaMask = maskCanvas(geometry, bounds, 'eyes', canvas.width, canvas.height, material.map.flipY, false, frontSign, outfit === 'princess' ? 0.7 : 0.655, outfit === 'princess' ? 0.87 : 0.697).getImageData(0, 0, canvas.width, canvas.height).data;
