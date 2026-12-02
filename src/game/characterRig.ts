@@ -9,6 +9,7 @@ import type { OutfitKind } from './outfits';
 
 type Part = 'body' | 'head' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg' | 'leftLowerLeg' | 'rightLowerLeg';
 type Rig = Partial<Record<Exclude<Part, 'body'>, Group>>;
+const CENTER_PIECE_OUTFITS = new Set(['delivery', 'police', 'thief', 'diver', 'miner', 'trader', 'king']);
 
 function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, material: Material, width: number, height: number, floor: number, legs: boolean, bounds: Box3, appearance?: Pick<CharacterAppearance, 'skinColor' | 'hairColor' | 'eyeColor' | 'eyebrowColor' | 'clothingColor' | 'originalHairColor' | 'originalSkinColor'>, allowGrayHair = false, princessHair = false, outfit?: OutfitKind | 'classic-girl' | 'classic-boy') {
   const geometry = source.clone().applyMatrix4(matrix);
@@ -33,8 +34,8 @@ function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, 
     const upperHeadStart = outfit === 'classic-girl' || outfit === 'classic-boy' ? 0.9 : 0.82;
     const cape = (outfit === 'king' || outfit === 'louis14') && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.45 && y < floor + height * 0.82;
     const deliveryBackpack = outfit === 'delivery' && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.65 && y > floor + height * 0.2 && y < floor + height * 0.86;
-    const deliveryCenter = outfit === 'delivery' && Math.abs(x) < width * 0.08 && y < floor + height * 0.36;
-    if (deliveryCenter) continue;
+    const centerPiece = CENTER_PIECE_OUTFITS.has(outfit ?? '') && minX > -width * 0.05 && maxX < width * 0.05 && y < floor + height * ((outfit === 'trader' || outfit === 'king') ? 0.48 : 0.36);
+    if (centerPiece) continue;
     if (cape || deliveryBackpack) part = 'body';
     else if (Math.abs(x) < width * 0.38 && y > floor + height * upperHeadStart || Math.abs(x) < width * headWidth && y > floor + height * headBottom) part = 'head';
     else if (outsideTorso && y > floor + height * 0.28 && y < floor + height * 0.82) part = `${side}Arm`;
