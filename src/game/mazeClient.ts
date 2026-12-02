@@ -164,6 +164,11 @@ export function mazeControlSystem(_world: World) {
   if (!socket && !useMultiplayerStore.getState().enabled) {
     const state = useMazeStore.getState();
     const position = _world.queryFirst(Player)?.get(PlayerPosition);
+    if ((state.phase === 'playground' || state.phase === 'finished' || state.phase === 'lost') && position && position.y < 6) {
+      respawnAtBase(_world, null, state.spawn ?? mazePlaygroundSpawn(0));
+      useMazeStore.setState({ notice: translate('Tu es tombé dans le vide · retour au départ !', 'You fell into the void · back to the start!') });
+      return true;
+    }
     if (state.phase === 'playground' && position && Math.abs(position.x - 128) <= 4 && position.z >= 90 && position.z <= 99 && position.y < 14) {
       const spawn = mazeSpawn(0);
       for (let index = 0; index < 12; index += 1) streamChunks(_world, spawn.x, spawn.z);

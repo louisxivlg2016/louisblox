@@ -39,12 +39,12 @@ function generateMazeVariant(cx: number, cz: number, course: number): GeneratedC
 
   for (let x = cx * CHUNK_SIZE; x < (cx + 1) * CHUNK_SIZE; x += 1) for (let z = cz * CHUNK_SIZE; z < (cz + 1) * CHUNK_SIZE; z += 1) {
     if (Math.abs(x - MAZE_PLAYGROUND_CENTER.x) > 36 || Math.abs(z - MAZE_PLAYGROUND_CENTER.z) > 36) continue;
-    put(x, 7, z, BlockKind.Stone);
-    put(x, 8, z, x >= 119 && x <= 137 ? BlockKind.Stone : BlockKind.ForestGrass);
+    const startPlatform = x >= 119 && x <= 137 && z >= 152 && z <= 160;
+    const finishPlatform = x >= 120 && x <= 136 && z <= 99;
+    if (startPlatform) put(x, 8, z, z % 2 === 0 ? BlockKind.ConcreteWhite : BlockKind.ConcreteLightBlue);
+    if (finishPlatform) put(x, 8, z, pathColor);
     if (Math.abs(x - MAZE_PLAYGROUND_CENTER.x) === 35 || Math.abs(z - MAZE_PLAYGROUND_CENTER.z) === 35) for (let y = 9; y <= 11; y += 1) put(x, y, z, BlockKind.Stone);
     if (inLava(z) && x >= 119 && x <= 137) put(x, 8, z, BlockKind.Wildfire);
-    if (x >= 119 && x <= 137 && z >= 152 && z <= 160) put(x, 8, z, z % 2 === 0 ? BlockKind.ConcreteWhite : BlockKind.ConcreteLightBlue);
-    if (x >= 120 && x <= 136 && z <= 99) put(x, 8, z, pathColor);
   }
 
   for (const [start, end] of bands) for (let z = start - 1; z <= end + 1; z += 2) {
