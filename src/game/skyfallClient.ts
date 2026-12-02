@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { World } from 'koota';
 import { useGameStore } from './store';
 import { Player, PlayerHealth, PlayerPosition } from './traits';
-import { explodeVoxels, getBlockIndex, loadLevel, removeVoxel } from './chunks';
+import { explodeVoxels, getBlockIndex, removeVoxel } from './chunks';
 import { voxelKey } from './voxel';
 import { BlockKind } from './voxel';
 import { respawnAtBase } from './battle';
@@ -16,24 +16,22 @@ const initial = { phase: 'waiting' as 'waiting' | 'running' | 'finished', starte
 export const useSkyfallStore = create<typeof initial>(() => ({ ...initial }));
 export function clearSkyfall() { useSkyfallStore.setState({ ...initial, blocks: [] }); }
 
-function restartSkyfall(world: World, fellIntoVoid = false) {
-  const state = useSkyfallStore.getState();
-  const bestMs = Math.max(state.bestMs, Date.now() - state.startedAt);
-  clearSkyfall();
-  useSkyfallStore.setState({ bestMs });
-  loadLevel(world, useGameStore.getState().generation, null);
-  useGameStore.getState().setNotice(fellIntoVoid ? translate('Chute dans le vide · tu réapparais !', 'Fell into the void · you respawn!') : translate('Partie perdue · nouvelle arène !', 'Game over · new arena!'));
+function handleSkyfallDeath(world: World, fellIntoVoid = false) {
+  respawnAtBase(world, null, SKYFALL_SPAWN);
+  world.queryFirst(Player)?.set(PlayerHealth, { value: 10, absorbed: 0 });
+  useGameStore.getState().setNotice(fellIntoVoid ? translate('Chute dans le vide · tu réapparais dans la même partie !', 'Fell into the void · you respawn in the same game!') : translate('Bloc dangereux · tu réapparais dans la même partie !', 'Dangerous block · you respawn in the same game!'));
 }
 
-function spawnBlock(state: typeof initial) {
+function spawnBlock(world: World, state: typeof initial) {
   const kinds: FallingBlock['kind'][] = ['tnt', 'anvil', 'safe', 'safe'];
   const elapsed = (Date.now() - state.startedAt) / 1000;
   const count = Math.min(4, 1 + Math.floor(elapsed / 20));
   const speedMultiplier = Math.min(3, 1 + elapsed / 45);
   const blocks = [...state.blocks];
+  const player = world.queryFirst(Player)?.get(PlayerPosition);
   for (let index = 0; index < count; index += 1) {
-    const kind = kinds[Math.floor(Math.random() * kinds.length)];
-    blocks.push({ id: crypto.randomUUID(), x: Math.round((Math.random() - 0.5) * 36), y: 26, z: Math.round((Math.random() - 0.5) * 36), kind, speed: SKYFALL_FALL_SPEEDS[kind] * speedMultiplier });
+    const kind = index === 0 ? 'safe' : kinds[Math.floor(Math.random() * kinds.length)];
+    blocks.push({ id: crypto.randomUUID(), x: kind === 'safe' && player ? Math.round(player.x) : Math.round((Math.random() - 0.5) * 36), y: 26, z: kind === 'safe' && player ? Math.round(player.z) : Math.round((Math.random() - 0.5) * 36), kind, speed: SKYFALL_FALL_SPEEDS[kind] * speedMultiplier });
   }
   useSkyfallStore.setState({ blocks, nextSpawnAt: Date.now() + Math.max(200, 800 - elapsed * 25) });
 }
@@ -48,7 +46,7 @@ export function skyfallControlSystem(world: World, dt: number) {
     state = useSkyfallStore.getState();
   }
   if (state.phase !== 'running') return true;
-  if (Date.now() >= state.nextSpawnAt) spawnBlock(state);
+  if (Date.now() >= state.nextSpawnAt) spawnBlock(world, state);
   const player = world.queryFirst(Player)?.get(PlayerPosition);
   const health = world.queryFirst(Player)?.get(PlayerHealth);
   if (!player || !health) return true;
@@ -58,7 +56,8 @@ export function skyfallControlSystem(world: World, dt: number) {
     const close = Math.hypot(player.x - block.x, player.z - block.z) < 1.1 && Math.abs(player.y + 0.8 - y) < 1.5;
     if (close && block.kind !== 'safe') {
       health.value = 0;
-      restartSkyfall(world);
+      useSkyfallStore.setState({ blocks: useSkyfallStore.getState().blocks.filter((entry) => entry.id !== block.id) });
+      handleSkyfallDeath(world);
       return true;
     }
     if (y > 7.5) {
@@ -78,7 +77,7 @@ export function skyfallControlSystem(world: World, dt: number) {
     }
   }
   if (player.y < 6.5 || health.value <= 0) {
-    restartSkyfall(world, player.y < 6.5);
+    handleSkyfallDeath(world, player.y < 6.5);
     return true;
   }
   useSkyfallStore.setState({ blocks: remaining });
