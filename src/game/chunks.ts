@@ -1005,7 +1005,9 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
     );
   }
   if (gameplayMode === 'pirates') spawnPirateCannons(world);
-  if (gameplayMode === 'skyfall' || gameplayMode === 'deep-dive') {
+  if (gameplayMode === 'skyfall') {
+    for (let cx = -1; cx <= 1; cx += 1) for (let cz = -1; cz <= 1; cz += 1) loadChunk(world, cx, cz);
+  } else if (gameplayMode === 'deep-dive') {
     loadChunk(world, 0, 0);
     loadChunk(world, 1, 0);
   } else for (let index = 0; index < 9; index += 1) streamChunks(world, spawn.x, spawn.z);
