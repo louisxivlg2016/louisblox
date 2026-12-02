@@ -51,7 +51,7 @@ function maskCanvas(geometry: BufferGeometry, bounds: Box3, region: MaskRegion, 
           : region === 'firefighter-skin'
             ? (head && vertical < 0.76) || (arm && vertical < 0.43)
           : region === 'crown'
-            ? horizontal && vertical > 0.82
+            ? horizontal && vertical > 0.87
           : region === 'explorer-backpack'
             ? z * frontSign > size.z * 0.18 && Math.abs(x) < size.x * 0.3 && vertical > 0.34 && vertical < 0.82
           : region === 'footballer-skin'
