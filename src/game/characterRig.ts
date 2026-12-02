@@ -143,8 +143,8 @@ export function animateCharacterRig(root: Object3D, time: number, walking: boole
   if (rig.rightArm && eating) rig.rightArm.rotation.x = 1.25 + bite * 0.65;
   else turn(rig.rightArm, seated ? -0.25 : -swing, delta);
   const straightLegs = root.userData.keepLegsStraight === true;
-  turn(rig.leftLeg, straightLegs ? 0 : seated ? 0.95 : -swing * 0.85, delta);
-  turn(rig.rightLeg, straightLegs ? 0 : seated ? 0.95 : swing * 0.85, delta);
+  turn(rig.leftLeg, straightLegs ? 0 : seated ? Math.PI / 2 : -swing * 0.85, delta);
+  turn(rig.rightLeg, straightLegs ? 0 : seated ? Math.PI / 2 : swing * 0.85, delta);
   turn(rig.leftLowerLeg, straightLegs ? 0 : seated ? -Math.PI / 2 : moving ? -Math.max(0, Math.sin(time * 8)) * 0.5 : 0, delta);
   turn(rig.rightLowerLeg, straightLegs ? 0 : seated ? -Math.PI / 2 : moving ? -Math.max(0, -Math.sin(time * 8)) * 0.5 : 0, delta);
 }

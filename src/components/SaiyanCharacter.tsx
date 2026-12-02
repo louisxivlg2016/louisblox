@@ -121,7 +121,7 @@ function SaiyanArm({ side, material, armRef }: { side: -1 | 1; material: Record<
   </group>;
 }
 
-export function SaiyanCharacter({ moving, airborne, remote = false }: { moving?: boolean; airborne?: boolean; remote?: boolean }) {
+export function SaiyanCharacter({ moving, airborne, remote = false, seated = false }: { moving?: boolean; airborne?: boolean; remote?: boolean; seated?: boolean }) {
   const body = useRef<Group>(null);
   const leftArm = useRef<Group>(null);
   const rightArm = useRef<Group>(null);
@@ -169,11 +169,11 @@ export function SaiyanCharacter({ moving, airborne, remote = false }: { moving?:
     const velocity = remote ? null : world.queryFirst(Player)?.get(PlayerVelocity);
     const walking = moving ?? Boolean(velocity && Math.hypot(velocity.x, velocity.z) > 0.1);
     const swing = walking ? Math.sin(time * 8) * 0.42 : 0;
-    if (leftLeg.current) leftLeg.current.rotation.x = swing;
-    if (rightLeg.current) rightLeg.current.rotation.x = -swing;
-    if (leftArm.current) leftArm.current.rotation.x = airborne ? -1.1 : -swing * 0.75;
-    if (rightArm.current) rightArm.current.rotation.x = airborne ? -1.1 : swing * 0.75;
-    if (body.current) body.current.position.y = walking ? Math.abs(Math.sin(time * 8)) * 0.035 : 0;
+    if (leftLeg.current) leftLeg.current.rotation.x = seated ? Math.PI / 2 : swing;
+    if (rightLeg.current) rightLeg.current.rotation.x = seated ? Math.PI / 2 : -swing;
+    if (leftArm.current) leftArm.current.rotation.x = seated ? -0.25 : airborne ? -1.1 : -swing * 0.75;
+    if (rightArm.current) rightArm.current.rotation.x = seated ? -0.25 : airborne ? -1.1 : swing * 0.75;
+    if (body.current) body.current.position.y = seated ? -0.45 : walking ? Math.abs(Math.sin(time * 8)) * 0.035 : 0;
     if (aura.current) {
       aura.current.rotation.y = time * 0.75;
       aura.current.scale.setScalar(1 + Math.sin(time * 4) * 0.06);
