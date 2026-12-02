@@ -13,7 +13,7 @@ import type { GalleryItemId } from './items';
 import { SEA_LEVEL } from './levels';
 import { spawnSapling } from './saplingLifecycle';
 import { useGameStore } from './store';
-import { Animal, Chunk, ChunkData, Player, PlayerBody, PlayerPosition, PlayerState, PlayerVelocity } from './traits';
+import { Animal, Chunk, ChunkData, Player, PlayerBody, PlayerPosition, PlayerState, PlayerVelocity, RuinMonster } from './traits';
 import { BlockKind, isWaterBlock, raycastVoxel, voxelKey } from './voxel';
 import { groundAt } from './vehicles';
 import { moveVoxelCharacter } from './systems/collisionSystem';
@@ -300,7 +300,9 @@ export function useGalleryItem(world: World, selected: GalleryItemId, origin: Ve
     }
     const saved = captured.get(selected);
     const target = findAnimalTarget(world, origin, direction, 5.5);
-    if (target && !saved) {
+    if (target && !saved && target.entity.has(RuinMonster)) {
+      store.setNotice(translate('Ce monstre ne peut pas être capturé ni apprivoisé.', 'This monster cannot be captured or tamed.', 'Este monstruo no puede ser capturado ni domesticado.'));
+    } else if (target && !saved) {
       captured.set(selected, target.kind);
       removeAnimal(world, target.entity);
       store.setNotice(translate(`${target.kind} capturé. Utilise encore l’objet pour le relâcher.`, `${target.kind} captured. Use the item again to release it.`));

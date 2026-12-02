@@ -1,6 +1,6 @@
 import type { Entity, World } from 'koota';
 import type { Vector3 } from 'three';
-import { Animal, AnimalHealth, AnimalId, AnimalLove, AnimalMesh, AnimalMotion, AnimalRest, AnimalTame, AnimalPosition, CamelLeash, Environment, Player, PlayerMount, PlayerPosition } from './traits';
+import { Animal, AnimalHealth, AnimalId, AnimalLove, AnimalMesh, AnimalMotion, AnimalRest, AnimalTame, AnimalPosition, CamelLeash, Environment, Player, PlayerMount, PlayerPosition, RuinMonster } from './traits';
 import type { AnimalKind } from './animals';
 import type { SelectedKind } from './items';
 import { storedAnimalSelection } from './items';
@@ -116,6 +116,7 @@ export function initTaming(world: World) {
 }
 
 export function applyTameState(world: World, entity: Entity, state?: Partial<TameRecord> & { tamed?: boolean; happiness?: number }) {
+  if (entity.has(RuinMonster) && state?.tamed !== false) return;
   initTaming(world);
   const id = entity.get(AnimalId);
   const kind = entity.get(Animal)?.kind;
@@ -351,6 +352,10 @@ export function feedAnimal(world: World, entity: Entity, selected: SelectedKind)
   const id = entity.get(AnimalId);
   if (!kind || !id) return false;
   const store = useGameStore.getState();
+  if (entity.has(RuinMonster)) {
+    store.setNotice(translate('Ce monstre ne peut pas être apprivoisé.', 'This monster cannot be tamed.', 'Este monstruo no puede ser domesticado.'));
+    return 'handled';
+  }
   const existing = records.get(world)!.get(id);
   const ownerId = existing?.ownerId ?? entity.get(AnimalTame)?.ownerId;
   if ((existing || isTamedAnimal(entity)) && ownerId !== playerIdentity()) {
