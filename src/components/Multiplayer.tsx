@@ -143,7 +143,7 @@ function RemoteAvatar({ playerId, name, state, character, outfit, wig, appearanc
 
   useFrame((_, delta) => {
     if (!group.current) return;
-    group.current.visible = state.dead !== true && !state.effects?.includes('invisibility');
+    group.current.visible = state.dead !== true && !state.effects?.includes('invisibility') && !state.mounted;
     const amount = 1 - Math.exp(-delta * 14);
     const seatedHeight = state.mounted && !isAnimalMount(state.vehicleKind) ? state.vehicleKind === 'car' ? 0.55 : 0.7 : 0;
     const lyingHeight = !state.mounted && state.emote === 'lie' ? 0.18 : 0;
