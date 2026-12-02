@@ -62,10 +62,12 @@ function centralKeep(blocks: Voxel[], cx: number, cz: number, centerX: number, t
     }
     put(blocks, cx, cz, centerX, y, 0, BlockKind.Stone);
     const [dx, dz] = spiral[(layer - 1) % spiral.length];
-    put(blocks, cx, cz, centerX + dx, y, dz, BlockKind.StairPine, true, layer % 2 === 0 ? 'east' : 'west');
+    const [nextDx, nextDz] = spiral[layer % spiral.length];
+    const facing = nextDx > 0 ? 'east' : nextDx < 0 ? 'west' : nextDz > 0 ? 'north' : 'south';
+    put(blocks, cx, cz, centerX + dx, y, dz, BlockKind.StairPine, true, facing);
   }
-  ring(blocks, cx, cz, centerX, 0, 26, 3, BlockKind.StairStone);
-  filledSquare(blocks, cx, cz, centerX, 0, 26, 2, BlockKind.GrayBrick);
+  ring(blocks, cx, cz, centerX, 0, 28, 3, BlockKind.StairStone);
+  filledSquare(blocks, cx, cz, centerX, 0, 28, 2, BlockKind.GrayBrick);
   for (let y = 27; y <= 29; y += 1) for (let dx = -2; dx <= 2; dx += 1) for (let dz = -2; dz <= 2; dz += 1) {
     if (Math.max(Math.abs(dx), Math.abs(dz)) !== 2) continue;
     const window = (dx === 0 && Math.abs(dz) === 2) || (dz === 0 && Math.abs(dx) === 2);
@@ -273,7 +275,7 @@ function well(blocks: Voxel[], cx: number, cz: number, centerX: number) {
 }
 
 function rampartStairs(blocks: Voxel[], cx: number, cz: number, centerX: number) {
-  for (const side of [-1, 1]) for (let step = 0; step < 10; step += 1) put(blocks, cx, cz, centerX + side * 9, 8 + step, 3 + step, BlockKind.StairStone, true, 'south');
+  for (const side of [-1, 1]) for (let step = 0; step < 10; step += 1) put(blocks, cx, cz, centerX + side * 9, 8 + step, 3 + step, BlockKind.StairStone, true, 'north');
 }
 
 function courtyardDetails(blocks: Voxel[], cx: number, cz: number, centerX: number) {
