@@ -33,6 +33,8 @@ function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, 
     const upperHeadStart = outfit === 'classic-girl' || outfit === 'classic-boy' ? 0.9 : 0.82;
     const cape = (outfit === 'king' || outfit === 'louis14') && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.45 && y < floor + height * 0.82;
     const deliveryBackpack = outfit === 'delivery' && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.65 && y > floor + height * 0.2 && y < floor + height * 0.86;
+    const deliveryCenter = outfit === 'delivery' && Math.abs(x) < width * 0.08 && y < floor + height * 0.36;
+    if (deliveryCenter) continue;
     if (cape || deliveryBackpack) part = 'body';
     else if (Math.abs(x) < width * 0.38 && y > floor + height * upperHeadStart || Math.abs(x) < width * headWidth && y > floor + height * headBottom) part = 'head';
     else if (outsideTorso && y > floor + height * 0.28 && y < floor + height * 0.82) part = `${side}Arm`;
@@ -115,14 +117,6 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
         pivot.add(mesh);
       }
     }
-  }
-  if (outfit === 'delivery') {
-    let legFront = bounds.getCenter(new Vector3()).z;
-    for (const piece of pieces) for (const part of ['leftLeg', 'rightLeg'] as const) for (const index of piece.indices[part]) legFront = Math.max(legFront, piece.geometry.getAttribute('position').getZ(index));
-    const panel = new Mesh(new BoxGeometry(width * 0.13, height * 0.28, 0.04), new MeshLambertMaterial({ color: '#1c3448' }));
-    panel.name = 'delivery-leg-center';
-    panel.position.set(0, floor + height * 0.24, legFront + 0.012);
-    root.add(panel);
   }
   if (rig.head) {
     const cover = new Mesh(new BoxGeometry(width * 0.24, height * 0.06, Math.max(0.12, (bounds.max.z - bounds.min.z) * 0.26)), animalMaterial(appearance ? appearanceSkinColor(appearance, 'boy') : '#c9926e'));
