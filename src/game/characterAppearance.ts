@@ -274,6 +274,7 @@ export function colorCharacterMaterial(source: Material & { map?: import('three'
         ? eyes
         : eyebrowMask[index + 3] > 0 && eyebrowDetails[index / 4] > 0 && eyebrowPixel(red, green, blue)
           ? eyebrows
+          : outfit === 'louis14' && hairMask[index + 3] > 0 && !skinPixel(red, green, blue) && !eyeMask[index + 3] && !eyebrowMask[index + 3] && Math.max(red, green, blue) < 180 ? hair
           : hairTipsMask && hairTipsMask[index + 3] > 0 && !skinPixel(red, green, blue) && Math.max(red, green, blue) < 105 ? hair
           : hairMask[index + 3] > 0 && !skinPixel(red, green, blue) && hairPixel(red, green, blue, allowGrayHair, outfit === 'princess' || outfit === 'footballer' || outfit === 'classic-girl' || outfit === 'classic-boy') ? hair
             : uniformPixel ? uniform : null;

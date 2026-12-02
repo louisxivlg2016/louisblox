@@ -13,7 +13,7 @@ export function CharacterOutfit({ outfit, wig = 'auto', moving, airborne, remote
   const localEmote = useEmoteStore((state) => state.current);
   const props = { moving, airborne, remote, seated, emote: remote ? emote : localEmote, headRef, appearance };
   const accessory = selectedWig(outfit, wig)
-    ? <Suspense fallback={null}><WigGlb kind={selectedWig(outfit, wig)!} /></Suspense>
+    ? <Suspense fallback={null}><WigGlb kind={selectedWig(outfit, wig)!} appearance={appearance && !appearance.originalHairColor ? appearance : undefined} /></Suspense>
     : null;
   if (outfit === 'saiyan') return <SaiyanCharacter moving={moving} airborne={airborne} remote={remote} />;
   if (outfit !== 'default') return <FullCharacterGlb outfit={outfit} {...props} profileAvatar={avatar} headAccessory={accessory} />;
