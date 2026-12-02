@@ -24,6 +24,7 @@ import { moveCabinPlayer } from './cabinPlayerSystem';
 import { keepOutOfSolidEntities } from '../solidEntities';
 import { useSaiyanStore } from '../saiyan';
 import { translate } from '../language';
+import { getItemMeta } from '../items';
 
 const GRAVITY = 24;
 const JUMP_SPEED = 8.4;
@@ -79,7 +80,10 @@ export function playerSystem(world: World, dt: number, spawn: { x: number; y: nu
   const pitch = Math.max(-Math.PI / 2 + 0.02, Math.min(Math.PI / 2 - 0.02, state.pitch - mouse.y * 0.004 - edge.y * dt * 3.2));
   const flightToggles = consumeFlightToggle();
   const canDoubleJump = hasEffect('doubleJump') && !state.grounded && !state.flying && (airJumps.get(world) ?? 0) < 1;
-  const flying = useSaiyanStore.getState().active ? true : ['pirates', 'football', 'maze', 'survival', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay'].includes(useGameStore.getState().gameplayMode) ? false : useGameStore.getState().selected !== 'parachute' && !canDoubleJump && flightToggles % 2 === 1 ? !state.flying : state.flying;
+  const selected = useGameStore.getState().selected;
+  const balloonSelected = typeof selected === 'string' && getItemMeta(selected).shape === 'balloon';
+  const flightForbidden = !balloonSelected && ['pirates', 'football', 'maze', 'survival', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay'].includes(useGameStore.getState().gameplayMode);
+  const flying = useSaiyanStore.getState().active ? true : flightForbidden ? false : selected !== 'parachute' && !canDoubleJump && flightToggles % 2 === 1 ? !state.flying : state.flying;
   if (health && health.value <= 0 && entity.get(PlayerMount)?.vehicle) dismount(world);
 
   const mount = entity.get(PlayerMount);

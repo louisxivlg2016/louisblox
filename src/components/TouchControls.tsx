@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { queueHarvest, queuePet, requestFlightToggle, setTouchKey, setTouchMouseButton, setTouchMovement } from '../game/input';
 import { useGameStore } from '../game/store';
+import { getItemMeta } from '../game/items';
 import { landPlane } from '../game/vehicles';
 import { world } from '../game/world';
 import { translate } from '../game/language';
@@ -68,7 +69,9 @@ export function TouchControls() {
   const football = useGameStore((state) => state.gameplayMode === 'football');
   const gameplayMode = useGameStore((state) => state.gameplayMode);
   const saiyanActive = useSaiyanStore((state) => state.active);
-  const flightAllowed = saiyanActive || !['pirates', 'football', 'maze', 'survival', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay'].includes(gameplayMode);
+  const selected = useGameStore((state) => state.selected);
+  const balloonSelected = typeof selected === 'string' && getItemMeta(selected).shape === 'balloon';
+  const flightAllowed = saiyanActive || balloonSelected || !['pirates', 'football', 'maze', 'survival', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay'].includes(gameplayMode);
   const riding = useGameStore((state) => state.riding);
   const plane = riding === 'plane';
   const pilot = useGameStore((state) => state.ridingRole === 'driver');
