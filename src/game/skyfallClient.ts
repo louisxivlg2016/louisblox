@@ -26,9 +26,15 @@ function restartSkyfall(world: World, fellIntoVoid = false) {
 
 function spawnBlock(state: typeof initial) {
   const kinds: FallingBlock['kind'][] = ['tnt', 'anvil', 'safe', 'safe'];
-  const kind = kinds[Math.floor(Math.random() * kinds.length)];
-  const block: FallingBlock = { id: crypto.randomUUID(), x: Math.round((Math.random() - 0.5) * 36), y: 26, z: Math.round((Math.random() - 0.5) * 36), kind, speed: SKYFALL_FALL_SPEEDS[kind] };
-  useSkyfallStore.setState({ blocks: [...state.blocks, block], nextSpawnAt: Date.now() + Math.max(350, 1100 - (Date.now() - state.startedAt) / 60) });
+  const elapsed = (Date.now() - state.startedAt) / 1000;
+  const count = Math.min(4, 1 + Math.floor(elapsed / 20));
+  const speedMultiplier = Math.min(3, 1 + elapsed / 45);
+  const blocks = [...state.blocks];
+  for (let index = 0; index < count; index += 1) {
+    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    blocks.push({ id: crypto.randomUUID(), x: Math.round((Math.random() - 0.5) * 36), y: 26, z: Math.round((Math.random() - 0.5) * 36), kind, speed: SKYFALL_FALL_SPEEDS[kind] * speedMultiplier });
+  }
+  useSkyfallStore.setState({ blocks, nextSpawnAt: Date.now() + Math.max(200, 800 - elapsed * 25) });
 }
 
 export function skyfallControlSystem(world: World, dt: number) {
@@ -50,11 +56,9 @@ export function skyfallControlSystem(world: World, dt: number) {
     const y = block.y - block.speed * dt;
     const close = Math.hypot(player.x - block.x, player.z - block.z) < 1.1 && Math.abs(player.y + 0.8 - y) < 1.5;
     if (close && block.kind !== 'safe') {
-      health.value = Math.max(0, health.value - (block.kind === 'anvil' ? 5 : 3));
-      if (health.value <= 0) {
-        restartSkyfall(world);
-        return true;
-      }
+      health.value = 0;
+      restartSkyfall(world);
+      return true;
     }
     if (y > 7.5) {
       remaining.push({ ...block, y });
@@ -63,7 +67,7 @@ export function skyfallControlSystem(world: World, dt: number) {
     if (block.kind === 'safe') addVoxel(world, block.x, 8, block.z, BlockKind.ConcreteLime, undefined, undefined, 0, undefined, undefined, false, true);
     else {
       explodeVoxels(world, block.x, 8, block.z, block.kind === 'anvil' ? 2.5 : 1.8);
-      if (Math.hypot(player.x - block.x, player.z - block.z) < 2.5) health.value = Math.max(0, health.value - 2);
+      if (Math.hypot(player.x - block.x, player.z - block.z) < 2.5) health.value = 0;
     }
   }
   if (player.y < 6.5 || health.value <= 0) {
