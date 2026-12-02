@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import type { World } from 'koota';
 import { useGameStore } from './store';
 import { Player, PlayerHealth, PlayerPosition } from './traits';
-import { addVoxel, explodeVoxels, loadLevel } from './chunks';
+import { explodeVoxels, getBlockIndex, loadLevel, removeVoxel } from './chunks';
+import { voxelKey } from './voxel';
 import { BlockKind } from './voxel';
 import { respawnAtBase } from './battle';
 import { SKYFALL_SPAWN } from './skyfallArena';
@@ -64,8 +65,14 @@ export function skyfallControlSystem(world: World, dt: number) {
       remaining.push({ ...block, y });
       continue;
     }
-    if (block.kind === 'safe') addVoxel(world, block.x, 8, block.z, BlockKind.ConcreteLime, undefined, undefined, 0, undefined, undefined, false, true);
-    else {
+    if (block.kind === 'safe') {
+      for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) {
+        const x = block.x + dx;
+        const z = block.z + dz;
+        const ground = getBlockIndex(world).get(voxelKey(x, 7, z));
+        if (ground) removeVoxel(world, { block: ground, x, y: 7, z, normal: { x: 0, y: 1, z: 0 }, distance: 0 }, true);
+      }
+    } else {
       explodeVoxels(world, block.x, 8, block.z, block.kind === 'anvil' ? 2.5 : 1.8);
       if (Math.hypot(player.x - block.x, player.z - block.z) < 2.5) health.value = 0;
     }
