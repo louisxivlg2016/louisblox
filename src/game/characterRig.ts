@@ -23,6 +23,9 @@ function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, 
     const x = (position.getX(a) + position.getX(b) + position.getX(c)) / 3;
     const y = (position.getY(a) + position.getY(b) + position.getY(c)) / 3;
     const z = (position.getZ(a) + position.getZ(b) + position.getZ(c)) / 3;
+    const minX = Math.min(position.getX(a), position.getX(b), position.getX(c));
+    const maxX = Math.max(position.getX(a), position.getX(b), position.getX(c));
+    const outsideTorso = minX > width * 0.32 || maxX < -width * 0.32;
     const side = x < 0 ? 'left' : 'right';
     let part: Part = 'body';
     const headWidth = 0.28;
@@ -32,7 +35,7 @@ function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, 
     const deliveryBackpack = outfit === 'delivery' && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.65 && y > floor + height * 0.2 && y < floor + height * 0.86;
     if (cape || deliveryBackpack) part = 'body';
     else if (Math.abs(x) < width * 0.38 && y > floor + height * upperHeadStart || Math.abs(x) < width * headWidth && y > floor + height * headBottom) part = 'head';
-    else if (Math.abs(x) > width * 0.25 && y > floor + height * 0.28 && y < floor + height * 0.82) part = `${side}Arm`;
+    else if (outsideTorso && y > floor + height * 0.28 && y < floor + height * 0.82) part = `${side}Arm`;
     else if (legs && outfit !== 'princess' && Math.abs(x) < width * 0.28 && y < floor + height * ((outfit === 'trader' || outfit === 'king') ? 0.48 : 0.36)) part = `${side}Leg`;
     indices[part].push(a, b, c);
   }
