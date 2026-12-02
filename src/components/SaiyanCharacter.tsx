@@ -191,7 +191,7 @@ export function SaiyanCharacter({ moving, airborne, remote = false }: { moving?:
           </mesh>;
         })}
       </group>
-      <group ref={body} rotation={[0, Math.PI, 0]} scale={0.9}>
+      <group ref={body} rotation={[0, Math.PI, 0]} scale={[0.86, 0.9, 0.9]}>
         <SaiyanLeg side={-1} material={material} legRef={leftLeg} />
         <SaiyanLeg side={1} material={material} legRef={rightLeg} />
 
@@ -226,6 +226,7 @@ export function SaiyanCharacter({ moving, airborne, remote = false }: { moving?:
         <Voxel position={[0, 1.775, 0.275]} size={[0.14, 0.03, 0.025]} material={material.dark} />
         <Voxel position={[0, 1.748, 0.263]} size={[0.075, 0.018, 0.018]} material={material.skinLight} />
 
+        <group name="saiyan-hair" position={[0, -0.17, 0.07]} scale={[1.18, 1.08, 1.08]}>
         <Voxel position={[0, 2.205, -0.015]} size={[0.68, 0.2, 0.58]} material={material.hair} />
         <Voxel position={[0, 2.09, -0.27]} size={[0.65, 0.34, 0.16]} material={material.hair} />
         <Voxel position={[-0.32, 2.09, 0.02]} size={[0.18, 0.36, 0.46]} material={material.hairShade} />
@@ -250,6 +251,7 @@ export function SaiyanCharacter({ moving, airborne, remote = false }: { moving?:
         <SteppedSpike position={[0, 2.18, -0.28]} width={0.4} depth={0.3} lean={[0, -0.1]} steps={4} material={material.hairShade} highlight={material.hair} />
         <SteppedSpike position={[-0.34, 2.08, 0.02]} width={0.3} depth={0.3} lean={[-0.1, 0.02]} steps={3} material={material.hairShade} highlight={material.hair} />
         <SteppedSpike position={[0.34, 2.08, 0.02]} width={0.3} depth={0.3} lean={[0.1, 0.02]} steps={3} material={material.hair} highlight={material.hairLight} />
+        </group>
       </group>
     </group>
   );
