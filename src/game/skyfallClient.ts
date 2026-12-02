@@ -2,16 +2,15 @@ import { create } from 'zustand';
 import type { World } from 'koota';
 import { useGameStore } from './store';
 import { Player, PlayerHealth, PlayerPosition } from './traits';
-import { explodeVoxels, getBlockIndex, removeVoxel } from './chunks';
+import { addVoxel, explodeVoxels, getBlockIndex } from './chunks';
 import { voxelKey } from './voxel';
 import { BlockKind } from './voxel';
 import { respawnAtBase } from './battle';
 import { SKYFALL_SPAWN } from './skyfallArena';
-import { world } from './world';
 import { translate } from './language';
 
 export type FallingBlock = { id: string; x: number; y: number; z: number; kind: 'tnt' | 'anvil' | 'safe'; speed: number };
-export const SKYFALL_FALL_SPEEDS: Readonly<Record<FallingBlock['kind'], number>> = { tnt: 12, anvil: 17, safe: 9.5 };
+export const SKYFALL_FALL_SPEEDS: Readonly<Record<FallingBlock['kind'], number>> = { tnt: 18, anvil: 24, safe: 16 };
 const initial = { phase: 'waiting' as 'waiting' | 'running' | 'finished', startedAt: 0, nextSpawnAt: 0, blocks: [] as FallingBlock[], bestMs: 0 };
 export const useSkyfallStore = create<typeof initial>(() => ({ ...initial }));
 export function clearSkyfall() { useSkyfallStore.setState({ ...initial, blocks: [] }); }
@@ -22,18 +21,24 @@ function handleSkyfallDeath(world: World, fellIntoVoid = false) {
   useGameStore.getState().setNotice(fellIntoVoid ? translate('Chute dans le vide · tu réapparais dans la même partie !', 'Fell into the void · you respawn in the same game!') : translate('Bloc dangereux · tu réapparais dans la même partie !', 'Dangerous block · you respawn in the same game!'));
 }
 
-function spawnBlock(world: World, state: typeof initial) {
+function spawnBlock(state: typeof initial) {
   const kinds: FallingBlock['kind'][] = ['tnt', 'anvil', 'safe', 'safe'];
   const elapsed = (Date.now() - state.startedAt) / 1000;
-  const count = Math.min(4, 1 + Math.floor(elapsed / 20));
-  const speedMultiplier = Math.min(3, 1 + elapsed / 45);
+  const count = Math.min(6, 2 + Math.floor(elapsed / 20));
+  const speedMultiplier = Math.min(2.5, 1 + elapsed / 45);
   const blocks = [...state.blocks];
-  const player = world.queryFirst(Player)?.get(PlayerPosition);
   for (let index = 0; index < count; index += 1) {
-    const kind = index === 0 ? 'safe' : kinds[Math.floor(Math.random() * kinds.length)];
-    blocks.push({ id: crypto.randomUUID(), x: kind === 'safe' && player ? Math.round(player.x) : Math.round((Math.random() - 0.5) * 36), y: 26, z: kind === 'safe' && player ? Math.round(player.z) : Math.round((Math.random() - 0.5) * 36), kind, speed: SKYFALL_FALL_SPEEDS[kind] * speedMultiplier });
+    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    blocks.push({ id: crypto.randomUUID(), x: Math.round((Math.random() - 0.5) * 40), y: 26, z: Math.round((Math.random() - 0.5) * 40), kind, speed: SKYFALL_FALL_SPEEDS[kind] * speedMultiplier });
   }
-  useSkyfallStore.setState({ blocks, nextSpawnAt: Date.now() + Math.max(200, 800 - elapsed * 25) });
+  useSkyfallStore.setState({ blocks, nextSpawnAt: Date.now() + Math.max(180, 600 - elapsed * 15) });
+}
+
+function landSafeBlock(world: World, x: number, z: number) {
+  const blocks = getBlockIndex(world);
+  let y = 8;
+  while (y < 40 && blocks.has(voxelKey(x, y, z))) y += 1;
+  addVoxel(world, x, y, z, BlockKind.ConcreteLime, undefined, undefined, 0, undefined, undefined, false, true);
 }
 
 export function skyfallControlSystem(world: World, dt: number) {
@@ -46,7 +51,7 @@ export function skyfallControlSystem(world: World, dt: number) {
     state = useSkyfallStore.getState();
   }
   if (state.phase !== 'running') return true;
-  if (Date.now() >= state.nextSpawnAt) spawnBlock(world, state);
+  if (Date.now() >= state.nextSpawnAt) spawnBlock(state);
   const player = world.queryFirst(Player)?.get(PlayerPosition);
   const health = world.queryFirst(Player)?.get(PlayerHealth);
   if (!player || !health) return true;
@@ -60,18 +65,17 @@ export function skyfallControlSystem(world: World, dt: number) {
       handleSkyfallDeath(world);
       return true;
     }
+    if (close) {
+      const trapped = addVoxel(world, Math.round(player.x), Math.floor(player.y + 0.5), Math.round(player.z), BlockKind.ConcreteLime, undefined, undefined, 0, undefined, undefined, false, true);
+      if (trapped) useGameStore.getState().setNotice(translate('Un bloc te bloque · casse-le pour sortir !', 'A block is trapping you · break it to get out!'));
+      continue;
+    }
     if (y > 7.5) {
       remaining.push({ ...block, y });
       continue;
     }
-    if (block.kind === 'safe') {
-      for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) {
-        const x = block.x + dx;
-        const z = block.z + dz;
-        const ground = getBlockIndex(world).get(voxelKey(x, 7, z));
-        if (ground) removeVoxel(world, { block: ground, x, y: 7, z, normal: { x: 0, y: 1, z: 0 }, distance: 0 }, true);
-      }
-    } else {
+    if (block.kind === 'safe') landSafeBlock(world, block.x, block.z);
+    else {
       explodeVoxels(world, block.x, 8, block.z, block.kind === 'anvil' ? 2.5 : 1.8);
       if (Math.hypot(player.x - block.x, player.z - block.z) < 2.5) health.value = 0;
     }
