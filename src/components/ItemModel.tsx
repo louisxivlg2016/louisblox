@@ -625,7 +625,7 @@ export function ItemModel({ kind, held = false, flipWeapons = false }: ModelProp
   else if (meta.category === 'armor') model = <ArmorModel color={meta.color} />;
   else if (meta.category === 'saddle') model = <SaddleModel />;
   else if (meta.shape === 'boat' || meta.shape === 'hovercraft') model = <BoatModel color={meta.color} hovercraft={meta.shape === 'hovercraft'} />;
-  else if (vehicleKind) model = <VehicleAssetModel kind={vehicleKind} color={meta.color} preview />;
+  else if (vehicleKind) model = kind === 'car_red' || kind === 'car_blue' ? <CarModel color={meta.color} /> : <VehicleAssetModel kind={vehicleKind} color={meta.color} preview />;
   else if (meta.shape) model = <GalleryGenericModel shape={meta.shape} color={meta.color} />;
   else model = <CarModel color={meta.color} />;
   return <group scale={held ? 0.58 : 1} rotation={[0, heldWeaponYaw(kind, flipWeapons) + (kind === 'cannon' ? Math.PI : 0), 0]}>{model}</group>;
