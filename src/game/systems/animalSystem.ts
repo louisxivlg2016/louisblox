@@ -396,6 +396,8 @@ export function animalSystem(world: World, dt: number) {
   const claimedDefenseTargets = new Set<Entity>();
 
   world.query(Animal, AnimalHealth, AnimalHit, AnimalPosition, AnimalMotion, AnimalMesh).updateEach(([animal, animalHealth, hit, position, motion, mesh], entity) => {
+    const previousX = position.x;
+    const previousZ = position.z;
     keepRuinMonsterHome(entity, position);
     const love = entity.get(AnimalLove);
     if (love) entity.set(AnimalLove, { time: Math.max(0, love.time - dt) });
@@ -698,7 +700,9 @@ export function animalSystem(world: World, dt: number) {
     if (animal.kind === 'zombie' && !tamed && player) separateZombieFromPlayer(world, position, motion, player, entity);
     if (mesh.value) {
       mesh.value.position.copy(position);
-      motion.displayYaw = turnToward(motion.displayYaw, motion.yaw, stepDt * 10);
+      const moved = Math.hypot(position.x - previousX, position.z - previousZ) > 0.0005;
+      if (!tamed || attentive || moved) motion.displayYaw = turnToward(motion.displayYaw, motion.yaw, stepDt * 10);
+      else motion.yaw = motion.displayYaw;
       if (animal.kind === 'zombie') mesh.value.rotation.z = Math.sin(motion.phase) * 0.035;
     }
   });
