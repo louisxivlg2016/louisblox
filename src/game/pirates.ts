@@ -48,8 +48,8 @@ export function generatePirateChunk(cx: number, cz: number, teams: readonly Pira
   for (let x = cx * CHUNK_SIZE; x < (cx + 1) * CHUNK_SIZE; x += 1) {
     for (let z = cz * CHUNK_SIZE; z < (cz + 1) * CHUNK_SIZE; z += 1) {
       if (Math.abs(x) > 64 || Math.abs(z) > 48) continue;
-      blocks.push({ x, y: 2, z, kind: BlockKind.Sand, protected: true });
-      blocks.push({ x, y: 4, z, kind: BlockKind.Water });
+      blocks.push({ x, y: 1, z, kind: BlockKind.Sand, protected: true });
+      for (let y = 2; y <= 4; y += 1) blocks.push({ x, y, z, kind: BlockKind.Water });
     }
   }
   for (const team of teams.length > 0 ? teams : PIRATE_TEAMS.slice(0, 2)) {

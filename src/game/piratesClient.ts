@@ -1,9 +1,10 @@
 import { create } from 'zustand';
+import type { World as KootaWorld } from 'koota';
 import { PIRATE_KITS, PIRATE_LOADOUT, PIRATE_OBJECTIVES } from './pirates';
 import { activePirateTeams, DEFAULT_PIRATE_TEAMS, isPirateTeam, setActivePirateTeams } from './pirateTeams';
 import type { PirateTeam } from './pirateTeams';
 import type { PirateKit } from './pirates';
-import { useBattleStore, respawnAtBase } from './battle';
+import { chooseBattleTeam, useBattleStore, respawnAtBase } from './battle';
 import { useGameStore } from './store';
 import { world } from './world';
 import type { Vector3 } from 'three';
@@ -26,6 +27,7 @@ type PirateState = {
 const initial = { kit: null, kits: {}, coins: {}, objectives: { red: 6, blue: 6, green: 6, yellow: 6 }, activeTeams: [...DEFAULT_PIRATE_TEAMS], eliminated: [], winner: null, prices: {} };
 export const usePirateStore = create<PirateState>(() => ({ ...initial, kits: {}, coins: {}, eliminated: [], prices: {} }));
 let socket: WebSocket | null = null;
+let preparedTeam: 'red' | 'blue' | null = null;
 let kitRequestPending = false;
 let activeTeamsRefreshTimer: number | undefined;
 
@@ -59,6 +61,20 @@ export function clearPirates() {
 
 function send(message: unknown) {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+}
+
+export function preparePirateTeam(team: 'red' | 'blue') {
+  preparedTeam = team;
+}
+
+export function applyPreparedPirateTeam(world: KootaWorld) {
+  if (!preparedTeam || useGameStore.getState().gameplayMode !== 'pirates') return false;
+  const team = preparedTeam;
+  preparedTeam = null;
+  useBattleStore.setState({ team, ready: true });
+  if (socket?.readyState === WebSocket.OPEN) chooseBattleTeam(team);
+  choosePirateKit();
+  return true;
 }
 
 export function choosePirateKit(_kit?: PirateKit) {

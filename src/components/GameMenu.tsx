@@ -18,6 +18,7 @@ import mazeEnUrl from '../../assets/menu/english/maze-mode.webp';
 import mazeEsUrl from '../../assets/menu/spanish/laberinto.webp';
 import { MenuActionBar } from './MenuActionBar';
 import { countPlayersByMode, listPublicWorlds } from '../game/publicWorlds';
+import { preparePirateTeam } from '../game/piratesClient';
 import { CreateWorldDialog } from './CreateWorldDialog';
 import { ProfileDialog } from './ProfileDialog';
 import { WorldLibrary } from './WorldLibrary';
@@ -139,6 +140,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const [profileOpen, setProfileOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
   const [modeBriefing, setModeBriefing] = useState<{ card: ModeCard; solo: boolean } | null>(null);
+  const [pirateTeam, setPirateTeam] = useState<'red' | 'blue'>('red');
   const currentMode = useGameStore((state) => state.gameplayMode);
   const [browseMode, setBrowseMode] = useState<GameplayMode>(currentMode);
   useEffect(() => {
@@ -255,6 +257,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const confirmModeBriefing = () => {
     if (!modeBriefing) return;
     const { card, solo } = modeBriefing;
+    if (card.mode === 'pirates') preparePirateTeam(pirateTeam);
     setModeBriefing(null);
     if (solo) openSoloMode(card.mode, card);
     else openJoinMode(card.mode, card);
@@ -310,6 +313,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
             <img className="mode-briefing-image" src={modeBriefing.card.image} alt={modeBriefing.card.alt} />
             <p className="mode-briefing-description">{modeBriefing.card.description(enabled)}</p>
             <span className="mode-briefing-tag">{modeBriefing.card.tag(modeBriefing.solo ? false : enabled)}</span>
+            {modeBriefing.card.mode === 'pirates' && <div className="mode-briefing-team"><strong>{translate('Choisis ton équipage', 'Choose your crew', 'Elige tu tripulación')}</strong><div><button type="button" className="battle-red" data-pirate-team="red" aria-pressed={pirateTeam === 'red'} onClick={() => setPirateTeam('red')}>{translate('Rouge', 'Red', 'Rojo')}</button><button type="button" className="battle-blue" data-pirate-team="blue" aria-pressed={pirateTeam === 'blue'} onClick={() => setPirateTeam('blue')}>{translate('Bleu', 'Blue', 'Azul')}</button></div><small>{translate('Tu apparaîtras directement sur ton bateau pirate.', 'You will spawn directly on your pirate ship.', 'Aparecerás directamente en tu barco pirata.')}</small></div>}
             <div className="mode-briefing-actions">
               <button type="button" className="primary-button" data-start-mode={modeBriefing.card.mode} onClick={confirmModeBriefing}>{modeBriefing.solo || !enabled ? translate('Commencer à jouer', 'Start playing') : translate('Choisir un monde', 'Choose a world')}</button>
               <button type="button" className="secondary-button" onClick={() => setModeBriefing(null)}>{translate('Retour aux modes', 'Back to modes')}</button>

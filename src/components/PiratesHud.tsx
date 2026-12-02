@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useBattleStore } from '../game/battle';
 import { battleTeamColor } from '../game/battleArena';
 import type { PirateTeam } from '../game/pirateTeams';
-import { buyPirateItem, isPirateEliminated, usePirateStore } from '../game/piratesClient';
+import { applyPreparedPirateTeam, buyPirateItem, isPirateEliminated, usePirateStore } from '../game/piratesClient';
+import { world } from '../game/world';
 import { PIRATE_SHOP } from '../game/pirates';
 import { releasePointerForOverlay, requestPlay } from '../game/input';
 import { useMultiplayerStore } from '../game/multiplayerStore';
@@ -32,6 +33,9 @@ export function PiratesHud() {
   const health = useBattleStore((state) => state.health);
   const winner = usePirateStore((state) => state.winner);
   const [shopOpen, setShopOpen] = useState(false);
+  useEffect(() => {
+    if (gameplayMode === 'pirates') applyPreparedPirateTeam(world);
+  }, [gameplayMode]);
   useEffect(() => {
     if (gameplayMode !== 'pirates' || mode !== 'play' || !winner) return;
     setShopOpen(false);
