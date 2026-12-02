@@ -155,7 +155,7 @@ export function BoutiquePanel() {
               </div>
             </>}
             </fieldset>
-            {outfit !== 'firefighter' && outfit !== 'louis15' && <>
+            {outfit !== 'firefighter' && outfit !== 'louis15' && outfit !== 'knight' && <>
               <h3>{translate('Couleur des yeux', 'Eye color')}</h3>
               <div className="appearance-options">{EYE_COLORS.map((color) => <button key={color} className={`color-swatch ${appearance.eyeColor === color ? 'active' : ''}`} style={{ backgroundColor: color }} onClick={() => setAppearance({ eyeColor: color })} aria-label={`Eyes ${color}`} />)}</div>
             </>}
