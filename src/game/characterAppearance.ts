@@ -26,6 +26,7 @@ function maskCanvas(geometry: BufferGeometry, bounds: Box3, region: MaskRegion, 
     const arm = Math.abs(x) > size.x * 0.25 && vertical < 0.82 && (vertical > 0.48 || Math.abs(x) > size.x * 0.3 && vertical > 0.24);
     const eyes = z * frontSign > 0 && Math.abs(x) > size.x * 0.035 && Math.abs(x) < size.x * 0.14 && vertical > eyeBottom && vertical < eyeTop;
     const eyebrows = z * frontSign > 0 && Math.abs(x) > size.x * 0.025 && Math.abs(x) < size.x * 0.18 && vertical > eyebrowBottom && vertical < eyebrowTop;
+    const boyForehead = horizontal && vertical >= 0.84 && vertical < 0.94 && z * frontSign > 0 && z * frontSign < size.z * 0.47;
     const lowerStrand = princessHair && z * frontSign > 0 && Math.abs(x) > size.x * 0.13 && Math.abs(x) < size.x * 0.33 && vertical > 0.38 && vertical < 0.7;
     const visible = region === 'classic-boy-band'
       ? horizontal && Math.abs(x) < size.x * 0.22 && vertical > 0.34 && vertical < 0.67
@@ -46,7 +47,7 @@ function maskCanvas(geometry: BufferGeometry, bounds: Box3, region: MaskRegion, 
           : region === 'skin-protected'
             ? (head && vertical < 0.82) || (arm && vertical < 0.43)
           : region === 'boy-skin'
-            ? (horizontal && vertical > 0.62 && vertical < 0.84) || (arm && vertical < 0.48)
+            ? (horizontal && vertical > 0.62 && vertical < 0.84) || boyForehead || (arm && vertical < 0.48)
           : region === 'firefighter-skin'
             ? (head && vertical < 0.76) || (arm && vertical < 0.43)
           : region === 'crown'
