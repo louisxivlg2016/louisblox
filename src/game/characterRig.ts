@@ -116,6 +116,14 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
       }
     }
   }
+  if (outfit === 'delivery') {
+    let legFront = bounds.getCenter(new Vector3()).z;
+    for (const piece of pieces) for (const part of ['leftLeg', 'rightLeg'] as const) for (const index of piece.indices[part]) legFront = Math.max(legFront, piece.geometry.getAttribute('position').getZ(index));
+    const panel = new Mesh(new BoxGeometry(width * 0.13, height * 0.28, 0.04), new MeshLambertMaterial({ color: '#1c3448' }));
+    panel.name = 'delivery-leg-center';
+    panel.position.set(0, floor + height * 0.24, legFront + 0.012);
+    root.add(panel);
+  }
   if (rig.head) {
     const cover = new Mesh(new BoxGeometry(width * 0.24, height * 0.06, Math.max(0.12, (bounds.max.z - bounds.min.z) * 0.26)), animalMaterial(appearance ? appearanceSkinColor(appearance, 'boy') : '#c9926e'));
     cover.name = 'head-neck-cover';
