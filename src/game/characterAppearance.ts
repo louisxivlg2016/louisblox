@@ -2,7 +2,7 @@ import { Box3, CanvasTexture, Color, NearestFilter, SRGBColorSpace, Vector3 } fr
 import type { BufferGeometry, Material } from 'three';
 import type { CharacterAppearance } from './appearance';
 
-type MaskRegion = 'skin' | 'skin-soft' | 'skin-protected' | 'boy-skin' | 'firefighter-skin' | 'footballer-skin' | 'explorer-backpack' | 'crown' | 'cape' | 'hair' | 'eyes' | 'princess-iris' | 'eyebrows' | 'uniform' | 'sleeves' | 'forearms';
+type MaskRegion = 'skin' | 'skin-soft' | 'skin-protected' | 'boy-skin' | 'girl-skin' | 'girl-hair' | 'firefighter-skin' | 'footballer-skin' | 'explorer-backpack' | 'crown' | 'cape' | 'hair' | 'eyes' | 'princess-iris' | 'eyebrows' | 'uniform' | 'sleeves' | 'forearms';
 
 function maskCanvas(geometry: BufferGeometry, bounds: Box3, region: MaskRegion, width: number, height: number, flipY: boolean, princessHair = false, frontSign = 1, eyeBottom = 0.69, eyeTop = 0.697, eyebrowBottom = 0.68, eyebrowTop = 0.735) {
   const canvas = document.createElement('canvas');
@@ -42,6 +42,10 @@ function maskCanvas(geometry: BufferGeometry, bounds: Box3, region: MaskRegion, 
         ? eyebrows
         : region === 'hair'
           ? horizontal && (vertical > 0.67 || lowerStrand) && !eyes
+          : region === 'girl-hair'
+            ? horizontal && (vertical > 0.82 || lowerStrand || Math.abs(x) > size.x * 0.28 && vertical > 0.67) && !eyes
+          : region === 'girl-skin'
+            ? (head && vertical < 0.82 && !lowerStrand) || (arm && vertical < 0.48)
           : region === 'skin-protected'
             ? (head && vertical < 0.82) || (arm && vertical < 0.43)
           : region === 'boy-skin'
@@ -172,11 +176,11 @@ export function colorCharacterMaterial(source: Material & { map?: import('three'
   context.drawImage(material.map.image as CanvasImageSource, 0, 0);
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
   const frontSign = detectFaceFront(geometry, bounds, pixels.data, canvas.width, canvas.height, material.map.flipY);
-  const skinRegion = outfit === 'footballer' ? 'footballer-skin' : outfit === 'classic-boy' ? 'boy-skin' : outfit === 'firefighter' ? 'firefighter-skin' : outfit === 'military' || outfit === 'explorer' ? 'skin-protected' : 'skin';
-  const softSkinRegion = outfit === 'footballer' ? 'footballer-skin' : outfit === 'classic-boy' ? 'boy-skin' : outfit === 'firefighter' ? 'firefighter-skin' : outfit === 'military' || outfit === 'explorer' ? 'forearms' : 'skin-soft';
-  const skinMask = maskCanvas(geometry, bounds, skinRegion, canvas.width, canvas.height, material.map.flipY, outfit === 'princess', frontSign).getImageData(0, 0, canvas.width, canvas.height).data;
-  const softSkinMask = maskCanvas(geometry, bounds, softSkinRegion, canvas.width, canvas.height, material.map.flipY, outfit === 'princess', frontSign).getImageData(0, 0, canvas.width, canvas.height).data;
-  const hairMask = maskCanvas(geometry, bounds, 'hair', canvas.width, canvas.height, material.map.flipY, princessHair, frontSign).getImageData(0, 0, canvas.width, canvas.height).data;
+  const skinRegion = outfit === 'footballer' ? 'footballer-skin' : outfit === 'classic-boy' ? 'boy-skin' : outfit === 'classic-girl' ? 'girl-skin' : outfit === 'firefighter' ? 'firefighter-skin' : outfit === 'military' || outfit === 'explorer' ? 'skin-protected' : 'skin';
+  const softSkinRegion = outfit === 'footballer' ? 'footballer-skin' : outfit === 'classic-boy' ? 'boy-skin' : outfit === 'classic-girl' ? 'girl-skin' : outfit === 'firefighter' ? 'firefighter-skin' : outfit === 'military' || outfit === 'explorer' ? 'forearms' : 'skin-soft';
+  const skinMask = maskCanvas(geometry, bounds, skinRegion, canvas.width, canvas.height, material.map.flipY, princessHair, frontSign).getImageData(0, 0, canvas.width, canvas.height).data;
+  const softSkinMask = maskCanvas(geometry, bounds, softSkinRegion, canvas.width, canvas.height, material.map.flipY, princessHair, frontSign).getImageData(0, 0, canvas.width, canvas.height).data;
+  const hairMask = maskCanvas(geometry, bounds, outfit === 'classic-girl' ? 'girl-hair' : 'hair', canvas.width, canvas.height, material.map.flipY, princessHair, frontSign).getImageData(0, 0, canvas.width, canvas.height).data;
   const crownMask = outfit === 'king' || outfit === 'princess' || outfit === 'louis15' ? maskCanvas(geometry, bounds, 'crown', canvas.width, canvas.height, material.map.flipY, false, frontSign).getImageData(0, 0, canvas.width, canvas.height).data : null;
   if (crownMask) for (let index = 0; index < skinMask.length; index += 4) {
     if (crownMask[index + 3] === 0) continue;
@@ -252,7 +256,7 @@ export function colorCharacterMaterial(source: Material & { map?: import('three'
         : eyebrowMask[index + 3] > 0 && eyebrowDetails[index / 4] > 0 && eyebrowPixel(red, green, blue)
           ? eyebrows
           : outfit === 'louis14' && hairMask[index + 3] > 0 && !skinPixel(red, green, blue) && !eyeMask[index + 3] && !eyebrowMask[index + 3] && Math.max(red, green, blue) < 180 ? hair
-          : hairMask[index + 3] > 0 && !skinPixel(red, green, blue) && hairPixel(red, green, blue, allowGrayHair, outfit === 'king' || outfit === 'princess' || outfit === 'footballer' || outfit === 'classic-girl' || outfit === 'classic-boy') ? hair
+          : hairMask[index + 3] > 0 && (outfit === 'classic-girl' || !skinPixel(red, green, blue)) && hairPixel(red, green, blue, allowGrayHair, outfit === 'king' || outfit === 'princess' || outfit === 'footballer' || outfit === 'classic-girl' || outfit === 'classic-boy') ? hair
             : uniformPixel ? uniform : null;
     if (!target) continue;
     if (target === eyebrows) eyebrowPixels += 1;
