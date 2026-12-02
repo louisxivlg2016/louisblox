@@ -225,7 +225,7 @@ export function colorCharacterMaterial(source: Material & { map?: import('three'
     softSkinMask[index + 3] = 0;
   }
   const backpackMask = outfit === 'explorer' ? maskCanvas(geometry, bounds, 'explorer-backpack', canvas.width, canvas.height, material.map.flipY, false, frontSign).getImageData(0, 0, canvas.width, canvas.height).data : null;
-  const eyeMask = maskCanvas(geometry, bounds, outfit === 'princess' ? 'princess-iris' : 'eyes', canvas.width, canvas.height, material.map.flipY, false, frontSign, outfit === 'princess' ? 0.79 : 0.69, outfit === 'princess' ? 0.85 : outfit === 'classic-girl' ? 0.72 : 0.697).getImageData(0, 0, canvas.width, canvas.height).data;
+  const eyeMask = maskCanvas(geometry, bounds, outfit === 'princess' ? 'princess-iris' : 'eyes', canvas.width, canvas.height, material.map.flipY, false, frontSign, outfit === 'princess' ? 0.79 : 0.69, outfit === 'princess' ? 0.85 : outfit === 'classic-girl' || outfit === 'classic-boy' ? 0.74 : 0.697).getImageData(0, 0, canvas.width, canvas.height).data;
   const eyeAreaMask = maskCanvas(geometry, bounds, 'eyes', canvas.width, canvas.height, material.map.flipY, false, frontSign, outfit === 'princess' ? 0.7 : 0.655, outfit === 'princess' ? 0.87 : 0.697).getImageData(0, 0, canvas.width, canvas.height).data;
   const eyebrowMask = maskCanvas(geometry, bounds, 'eyebrows', canvas.width, canvas.height, material.map.flipY, false, frontSign, 0.69, 0.697, outfit === 'princess' ? 0.84 : outfit === 'classic-girl' ? 0.72 : outfit === 'classic-boy' ? 0.697 : 0.68, outfit === 'princess' ? 0.86 : outfit === 'classic-girl' ? 0.75 : 0.725).getImageData(0, 0, canvas.width, canvas.height).data;
   for (let index = 0; index < eyebrowMask.length; index += 4) {
@@ -281,7 +281,7 @@ export function colorCharacterMaterial(source: Material & { map?: import('three'
         ? skin
         : skinMask[index + 3] > 0 && (skinPixel(red, green, blue) || softSkinMask[index + 3] > 0 && skinPixel(red, green, blue, true))
       ? skin
-      : eyeMask[index + 3] > 0 && (outfit === 'princess' || outfit === 'classic-girl' || outfit === 'footballer' || outfit === 'police' || eyeDetails[index / 4] > 0) && (outfit !== 'princess' || Math.min(red, green, blue) < 150) && irisPixel(red, green, blue)
+      : eyeMask[index + 3] > 0 && (outfit === 'princess' || outfit === 'classic-girl' || outfit === 'classic-boy' || outfit === 'footballer' || outfit === 'police' || eyeDetails[index / 4] > 0) && (outfit !== 'princess' || Math.min(red, green, blue) < 150) && irisPixel(red, green, blue)
         ? eyes
         : eyebrowMask[index + 3] > 0 && eyebrowDetails[index / 4] > 0 && eyebrowPixel(red, green, blue)
           ? eyebrows

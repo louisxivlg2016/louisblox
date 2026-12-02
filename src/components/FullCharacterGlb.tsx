@@ -36,6 +36,7 @@ import thiefUrl from '../../assets/models/full-thief.glb';
 import diverUrl from '../../assets/models/full-diver.glb';
 import deliveryUrl from '../../assets/models/full-delivery.glb';
 import { PoliceSunglasses } from './PoliceSunglasses';
+import { PixelPart } from './ItemModel';
 import { createHeadIdle } from '../game/headIdle';
 
 type FullCharacterModel = Exclude<OutfitKind, 'default'> | 'classic-girl' | 'classic-boy';
@@ -113,6 +114,7 @@ function FullCharacter({ outfit, moving, airborne, remote = false, seated = fals
       <primitive object={character} scale={scale} rotation={[0, Math.PI, 0]} />
       {headAccessory && head ? createPortal(<group name="costume-wig" position={[0, outfit === 'king' || outfit === 'soldier' ? -1.36 : -1.3, 0]}>{headAccessory}</group>, head) : null}
       {outfit === 'police' && head ? createPortal(<PoliceSunglasses />, head) : null}
+      {outfit === 'classic-boy' && head && appearance ? createPortal(<group>{[-1, 1].map((side) => <PixelPart key={side} position={[side * 0.11, 0.21, 0.26]} size={[0.09, 0.07, 0.025]} color={appearance.eyeColor} />)}</group>, head) : null}
     </group>
   );
 }
