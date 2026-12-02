@@ -119,6 +119,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const configure = useMultiplayerStore((state) => state.configure);
   const setEnabled = useMultiplayerStore((state) => state.setEnabled);
   const [pendingWorld, setPendingWorld] = useState<string | null>(null);
+  const loadingSelection = useRef<{ mode: GameplayMode; template?: WorldTemplate } | null>(null);
   const loadingStartedAt = useRef(0);
   const launchTimer = useRef<number | null>(null);
   const launchWorld = () => {
@@ -142,6 +143,8 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const [modeBriefing, setModeBriefing] = useState<{ card: ModeCard; solo: boolean } | null>(null);
   const [pirateTeam, setPirateTeam] = useState<'red' | 'blue'>('red');
   const currentMode = useGameStore((state) => state.gameplayMode);
+  const currentTemplate = useGameStore((state) => state.worldTemplate);
+  const loadingCard = MODE_CARDS().find((card) => card.mode === (loadingSelection.current?.mode ?? currentMode) && (card.mode !== 'pirates' || (card.template ?? 'nature') === (loadingSelection.current?.template ?? currentTemplate)));
   const [browseMode, setBrowseMode] = useState<GameplayMode>(currentMode);
   useEffect(() => {
     try {
@@ -205,6 +208,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const create = (gameplayMode: GameplayMode, sharedOverride?: boolean, options?: import('./CreateWorldDialog').CreateWorldOptions) => {
     if (pendingWorld !== null) return;
     if (full) return;
+    loadingSelection.current = { mode: gameplayMode, template: options?.template ?? 'nature' };
     loadingStartedAt.current = Date.now();
     clearBattle();
     clearMinigames();
@@ -303,7 +307,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
           {enabled && <PlayerWorlds onPlay={onPlay} />}
           <MenuActionBar multiplayer={enabled} onMultiplayer={() => setEnabled(true)} onCreate={() => { setCreateInitialMultiplayer(undefined); setCreateOpen(true); }} onProfile={() => setProfileOpen(true)} createDisabled={full} />
           {enabled && error && <p className="multiplayer-error" role="alert">{error}</p>}
-          {pendingWorld && <WorldLoadingOverlay multiplayer={enabled} />}
+          {pendingWorld && <WorldLoadingOverlay multiplayer={enabled} image={loadingCard?.image} name={loadingCard?.name} alt={loadingCard?.alt} />}
           {full && <div className="world-limit-notice" role="alert"><strong>{translate(`Limite de ${MAX_WORLDS} mondes atteinte`, `${MAX_WORLDS}-world limit reached`)}</strong><span>{translate('Ouvre « Mes mondes » et supprimes-en un avant de créer ou de rejouer une partie.', 'Open “My worlds” and delete one before creating or replaying a game.')}</span></div>}
           {createOpen && <CreateWorldDialog initialMultiplayer={createInitialMultiplayer} onClose={() => setCreateOpen(false)} onCreate={(options) => create(options.mode, options.multiplayer, options)} onPlay={onPlay} />}
           {profileOpen && <ProfileDialog onClose={() => setProfileOpen(false)} />}
