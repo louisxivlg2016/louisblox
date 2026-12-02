@@ -32,6 +32,10 @@ export function clearHeistLife() {
 const route = [{ x: -20, z: 0 }, { x: 20, z: 0 }, { x: 0, z: -20 }, { x: 0, z: 20 }];
 const destination = { x: 35, z: -12 };
 
+function isInPrison(point: { x: number; y: number; z: number }) {
+  return point.y >= 6 && point.x >= 24 && point.x <= 46 && point.z >= 33 && point.z <= 52;
+}
+
 export function alertHeistPolice() {
   useHeistLifeStore.setState({ wantedUntil: Date.now() + 15000 });
 }
@@ -92,19 +96,24 @@ export function heistLifeSystem(world: World, dt: number) {
   const car = useHeistLifeStore.getState().policeCar;
   if (car) {
     const vehicle = world.query(Vehicle).find((entity) => entity.get(Vehicle)?.id === car.id);
-    const target = Date.now() < state.wantedUntil ? player : destination;
+    const playerInPrison = isInPrison(player);
+    const target = Date.now() < state.wantedUntil && !playerInPrison ? player : destination;
     const dx = target.x - car.x;
     const dz = target.z - car.z;
     const distance = Math.hypot(dx, dz);
     car.yaw = Math.atan2(-dx, -dz);
     const step = Math.min(distance, dt * 10);
-    car.x += dx / Math.max(distance, 0.001) * step;
-    car.z += dz / Math.max(distance, 0.001) * step;
+    const nextX = car.x + dx / Math.max(distance, 0.001) * step;
+    const nextZ = car.z + dz / Math.max(distance, 0.001) * step;
+    if (!isInPrison({ x: nextX, y: car.y, z: nextZ }) || isInPrison(car)) {
+      car.x = nextX;
+      car.z = nextZ;
+    }
     if (vehicle) {
       vehicle.get(VehiclePosition)!.set(car.x, car.y, car.z);
       vehicle.set(VehicleMotion, { yaw: car.yaw, speed: distance > 0.3 ? 10 : 0 });
     }
-    if (Date.now() < state.wantedUntil && distance < 2.5 && now >= state.lastCarArrestAt) {
+    if (Date.now() < state.wantedUntil && !playerInPrison && distance < 2.5 && now >= state.lastCarArrestAt) {
       useHeistLifeStore.setState({ lastCarArrestAt: now + 5000 });
       window.dispatchEvent(new CustomEvent('louisblox:police-car-arrest'));
     }
