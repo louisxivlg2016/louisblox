@@ -29,7 +29,7 @@ function maskCanvas(geometry: BufferGeometry, bounds: Box3, region: MaskRegion, 
     const boyForehead = horizontal && vertical >= 0.84 && vertical < 0.94 && z * frontSign > 0 && z * frontSign < size.z * 0.47;
     const lowerStrand = princessHair && z * frontSign > 0 && Math.abs(x) > size.x * 0.13 && Math.abs(x) < size.x * 0.33 && vertical > 0.38 && vertical < 0.7;
     const girlLowerStrand = princessHair && z * frontSign > size.z * 0.25 && Math.abs(x) > size.x * 0.13 && Math.abs(x) < size.x * 0.33 && vertical > 0.38 && vertical < 0.82;
-    const girlFace = z * frontSign < size.z * 0.45 && Math.abs(x) < size.x * 0.22 && vertical > 0.65 && vertical < 0.82;
+    const girlFace = z * frontSign < size.z * 0.45 && Math.abs(x) < size.x * 0.25 && vertical > 0.62 && vertical < 0.88;
     const visible = region === 'uniform'
         ? vertical > 0.36 && vertical < 0.67
       : region === 'sleeves'
@@ -49,7 +49,7 @@ function maskCanvas(geometry: BufferGeometry, bounds: Box3, region: MaskRegion, 
           : region === 'girl-face'
             ? girlFace
           : region === 'girl-skin'
-            ? (head && vertical < 0.82 && !lowerStrand) || (arm && vertical < 0.48)
+            ? girlFace || (arm && vertical < 0.48)
           : region === 'skin-protected'
             ? (head && vertical < 0.82) || (arm && vertical < 0.43)
           : region === 'boy-skin'
