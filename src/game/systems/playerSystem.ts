@@ -10,7 +10,7 @@ import { BlockKind, voxelKey } from '../voxel';
 import { AnimalMotion, AnimalPosition, CamelLeash, HorseRider, Player, PlayerBody, PlayerCollider, PlayerHealth, PlayerMount, PlayerPosition, PlayerState, PlayerVelocity, Sleep } from '../traits';
 import { moveVoxelCharacter } from './collisionSystem';
 import { BATTLE_LIMIT } from '../battleArena';
-import { useBattleStore } from '../battle';
+import { respawnAtBase, useBattleStore } from '../battle';
 import { resetEmote, useEmoteStore } from '../emotes';
 import { CITY_LIMIT, isCityMode } from '../worldMode';
 import { hasEffect, jumpMultiplier, movementMultiplier } from '../effects';
@@ -23,6 +23,7 @@ import { animalSeatOffset } from '../mounts';
 import { moveCabinPlayer } from './cabinPlayerSystem';
 import { keepOutOfSolidEntities } from '../solidEntities';
 import { useSaiyanStore } from '../saiyan';
+import { translate } from '../language';
 
 const GRAVITY = 24;
 const JUMP_SPEED = 8.4;
@@ -114,6 +115,13 @@ export function playerSystem(world: World, dt: number, spawn: { x: number; y: nu
   const shifting = isDown('ShiftLeft') || isDown('ShiftRight');
   const blocks = getBlockIndex(world);
   const swimming = getSwimState(blocks, position);
+  if (useGameStore.getState().gameplayMode === 'pirates' && swimming.inWater && health && health.value > 0) {
+    entity.set(PlayerHealth, { value: 0, absorbed: 0 });
+    useGameStore.getState().setNotice(translate('Tu es tombé dans l’eau ! Réapparition sur ton bateau.', 'You fell into the water! Respawning on your ship.', '¡Caíste al agua! Reapareces en tu barco.'));
+    respawnAtBase(world, useBattleStore.getState().team);
+    updateHud(world, position, health, false, dt);
+    return;
+  }
   const inWater = !flying && swimming.inWater;
   const parachuting = useGameStore.getState().selected === 'parachute' && !flying && !state.grounded && !inWater && velocity.y < 0;
   const ladderAt = (y: number) => {
