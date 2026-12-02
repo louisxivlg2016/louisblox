@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
-import { useWorld } from 'koota/react';
+import { useQueryFirst, useWorld } from 'koota/react';
 import { Color, FogExp2 } from 'three';
+import type { Group } from 'three';
 import { getBlockIndex, loadLevel, touchChunk } from '../game/chunks';
 import { refreshSeasonTextures } from '../game/chunkGeometry';
 import { useSeasonStore } from '../game/seasons';
@@ -36,7 +37,7 @@ import { FootballReferee } from './FootballReferee';
 import { PirateWorld } from './PirateWorld';
 import { ExtinguisherSprays } from './ExtinguisherSpray';
 import { PIRATE_LOADOUT } from '../game/pirates';
-import { Chunk } from '../game/traits';
+import { Chunk, Environment } from '../game/traits';
 import { ConstructionGuide } from './ConstructionGuide';
 import { CustomWorldObjects } from './CustomWorldObjects';
 import { HeistLoot } from './HeistModels';
@@ -55,15 +56,32 @@ const clouds = [
   [2, 25, 20, 1.1],
 ] as const;
 
-function Clouds({ daylight }: { daylight: number }) {
-  const color = daylight > 0.35 ? '#f4fbff' : '#40516a';
+function Clouds({ daylight, rainy }: { daylight: number; rainy: boolean }) {
+  const entity = useQueryFirst(Environment);
+  const group = useRef<Group>(null);
+  const cloudGroups = useRef<(Group | null)[]>([]);
+  const color = rainy ? '#a9b2b9' : daylight > 0.35 ? '#f4fbff' : '#40516a';
+  useFrame(({ camera }) => {
+    if (!group.current) return;
+    if (!entity) {
+      group.current.visible = false;
+      return;
+    }
+    group.current.visible = entity.get(Environment)!.roofY === 100000;
+    group.current.position.set(camera.position.x, camera.position.y, camera.position.z);
+    cloudGroups.current.forEach((cloud, index) => {
+      if (!cloud) return;
+      const [x, y, z] = clouds[index];
+      cloud.position.set(rainy ? x * 0.22 : x, rainy ? 15 + index % 2 : y, rainy ? z * 0.22 : z);
+    });
+  });
   return (
-    <group>
+    <group ref={group}>
       {clouds.map(([x, y, z, scale], index) => (
-        <group key={index} position={[x, y, z]} scale={scale}>
-          <mesh><boxGeometry args={[5, 1, 2]} /><meshLambertMaterial color={color} /></mesh>
-          <mesh position={[-1.5, 0.7, 0]}><boxGeometry args={[2, 1, 2]} /><meshLambertMaterial color={color} /></mesh>
-          <mesh position={[1, 0.5, 0]}><boxGeometry args={[2.5, 1, 2]} /><meshLambertMaterial color={color} /></mesh>
+        <group key={index} ref={(cloud) => { cloudGroups.current[index] = cloud; }} position={[x, y, z]} scale={scale}>
+          <mesh><boxGeometry args={[5, 1, 2]} /><meshLambertMaterial color={color} transparent opacity={rainy ? 0.82 : 1} depthWrite={!rainy} /></mesh>
+          <mesh position={[-1.5, 0.7, 0]}><boxGeometry args={[2, 1, 2]} /><meshLambertMaterial color={color} transparent opacity={rainy ? 0.82 : 1} depthWrite={!rainy} /></mesh>
+          <mesh position={[1, 0.5, 0]}><boxGeometry args={[2.5, 1, 2]} /><meshLambertMaterial color={color} transparent opacity={rainy ? 0.82 : 1} depthWrite={!rainy} /></mesh>
         </group>
       ))}
     </group>
@@ -121,7 +139,7 @@ function Atmosphere() {
         <sphereGeometry args={[4, 20, 14]} />
         <meshBasicMaterial color="#e5edff" fog={false} />
       </mesh>
-      <Clouds daylight={daylight} />
+      <Clouds daylight={daylight} rainy={rainy} />
     </>
   );
 }

@@ -21,15 +21,16 @@ function initialMixedSeasons(): Season[] {
   }
 }
 
-export const useSeasonStore = create<{ season: Season; mixedSeasons: Season[]; setSeason: (season: Season) => void; setMixedSeasons: (seasons: Season[]) => void }>((set) => ({
+export const useSeasonStore = create<{ season: Season; mixedSeasons: Season[]; revision: number; setSeason: (season: Season) => void; setMixedSeasons: (seasons: Season[]) => void }>((set) => ({
   season: initialSeason(),
   mixedSeasons: initialMixedSeasons(),
+  revision: 0,
   setSeason: (season) => {
     try {
       localStorage.setItem('louisblox-season', season);
     } catch {
     }
-    set({ season });
+    set((state) => ({ season, revision: state.revision + 1 }));
   },
   setMixedSeasons: (seasons) => {
     const mixedSeasons = [...new Set(seasons.filter((season) => season !== 'auto'))].slice(0, 4);

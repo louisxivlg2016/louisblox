@@ -99,6 +99,7 @@ export const Environment = trait(() => ({
   biome: 'prairie' as import('./levels').Biome,
   uiTimer: 0,
   saveTimer: 0,
+  roofY: 100000,
 }));
 export const RainMaterial = trait(() => ({ value: null as import('three').ShaderMaterial | null }));
 export const SnowMaterial = trait(() => ({ value: null as import('three').ShaderMaterial | null }));

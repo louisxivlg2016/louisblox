@@ -45,12 +45,15 @@ export function environmentSystem(world: World, delta: number, camera: Camera) {
   let roofY = 100000;
   const roofX = Math.round(camera.position.x);
   const roofZ = Math.round(camera.position.z);
-  for (let y = Math.ceil(camera.position.y); y <= Math.ceil(camera.position.y) + 30; y += 1) {
-    const block = blocks.get(voxelKey(roofX, y, roofZ));
-    if (!block || isWaterBlock(block.kind)) continue;
-    roofY = y + 0.5;
-    break;
+  roofLoop: for (let y = Math.ceil(camera.position.y); y <= Math.ceil(camera.position.y) + 30; y += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) {
+      const block = blocks.get(voxelKey(roofX + dx, y, roofZ + dz));
+      if (!block || isWaterBlock(block.kind)) continue;
+      roofY = y + 0.5;
+      break roofLoop;
+    }
   }
+  environment.roofY = roofY;
 
   const rain = entity.get(RainMaterial)?.value;
   const snow = entity.get(SnowMaterial)?.value;
