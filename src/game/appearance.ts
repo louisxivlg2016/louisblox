@@ -13,12 +13,12 @@ export type CharacterAppearance = {
 export const DEFAULT_APPEARANCE: CharacterAppearance = {
   skinColor: '#f0d0b0',
   hairColor: '#b5944b',
-  eyeColor: '#6f4d35',
+  eyeColor: '#2f8f46',
   eyebrowColor: null,
   clothingColor: null,
   hairStyle: 'short',
-  originalHairColor: false,
-  originalSkinColor: false,
+  originalHairColor: true,
+  originalSkinColor: true,
 };
 
 export function defaultAppearance(character: 'boy' | 'girl'): CharacterAppearance {
