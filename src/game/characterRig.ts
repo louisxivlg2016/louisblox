@@ -1,4 +1,4 @@
-import { Box3, BoxGeometry, BufferGeometry, Group, MathUtils, Mesh, MeshLambertMaterial, Vector3 } from 'three';
+import { Box3, BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, MathUtils, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import type { Material, Object3D } from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import { animalMaterial } from './animalTextures';
@@ -11,8 +11,71 @@ type Part = 'body' | 'head' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg' | 
 type Rig = Partial<Record<Exclude<Part, 'body'>, Group>>;
 const CENTER_PIECE_OUTFITS = new Set(['delivery', 'police', 'thief', 'diver', 'miner', 'trader', 'king']);
 
+type CutVertex = { position: Vector3; values: Record<string, number[]> };
+
+function cutCenterPiece(geometry: BufferGeometry, width: number, height: number, floor: number, outfit?: OutfitKind | 'classic-girl' | 'classic-boy') {
+  if (!CENTER_PIECE_OUTFITS.has(outfit ?? '')) return geometry;
+  const halfWidth = width * (outfit === 'diver' ? 0.09 : 0.06);
+  const legTop = floor + height * ((outfit === 'trader' || outfit === 'king') ? 0.48 : 0.36);
+  const position = geometry.getAttribute('position');
+  const index = geometry.index;
+  const attributes = Object.fromEntries(Object.keys(geometry.attributes).map((name) => [name, geometry.getAttribute(name)]));
+  const output = Object.fromEntries(Object.entries(attributes).map(([name, attribute]) => [name, { values: [] as number[], itemSize: attribute.itemSize }]));
+  const outputIndices: number[] = [];
+  const read = (vertexIndex: number): CutVertex => ({
+    position: new Vector3().fromBufferAttribute(position, vertexIndex),
+    values: Object.fromEntries(Object.entries(attributes).map(([name, attribute]) => {
+      const values = [];
+      for (let component = 0; component < attribute.itemSize; component += 1) values.push(attribute.getComponent(vertexIndex, component));
+      return [name, values];
+    })),
+  });
+  const interpolate = (a: CutVertex, b: CutVertex, amount: number): CutVertex => ({
+    position: a.position.clone().lerp(b.position, amount),
+    values: Object.fromEntries(Object.entries(a.values).map(([name, values]) => [name, values.map((value, component) => value + (b.values[name][component] - value) * amount)])),
+  });
+  const append = (vertex: CutVertex) => {
+    const nextIndex = outputIndices.length;
+    for (const [name, attribute] of Object.entries(output)) attribute.values.push(...vertex.values[name]);
+    outputIndices.push(nextIndex);
+  };
+  const appendPolygon = (polygon: CutVertex[]) => {
+    for (let corner = 1; corner < polygon.length - 1; corner += 1) {
+      append(polygon[0]);
+      append(polygon[corner]);
+      append(polygon[corner + 1]);
+    }
+  };
+  const clip = (polygon: CutVertex[], boundary: number, keepGreater: boolean) => {
+    const result: CutVertex[] = [];
+    for (let corner = 0; corner < polygon.length; corner += 1) {
+      const current = polygon[corner];
+      const next = polygon[(corner + 1) % polygon.length];
+      const currentInside = keepGreater ? current.position.x >= boundary - 0.000001 : current.position.x <= boundary + 0.000001;
+      const nextInside = keepGreater ? next.position.x >= boundary - 0.000001 : next.position.x <= boundary + 0.000001;
+      if (currentInside) result.push(current);
+      if (currentInside === nextInside || Math.abs(next.position.x - current.position.x) < 0.000001) continue;
+      result.push(interpolate(current, next, (boundary - current.position.x) / (next.position.x - current.position.x)));
+    }
+    return result;
+  };
+  for (let offset = 0; offset < (index?.count ?? position.count); offset += 3) {
+    const vertices = [index?.getX(offset) ?? offset, index?.getX(offset + 1) ?? offset + 1, index?.getX(offset + 2) ?? offset + 2].map(read);
+    const centerY = vertices.reduce((sum, vertex) => sum + vertex.position.y, 0) / 3;
+    if (centerY >= legTop) appendPolygon(vertices);
+    else {
+      appendPolygon(clip(vertices, -halfWidth, false));
+      appendPolygon(clip(vertices, halfWidth, true));
+    }
+  }
+  const result = new BufferGeometry();
+  for (const [name, attribute] of Object.entries(output)) result.setAttribute(name, new Float32BufferAttribute(attribute.values, attribute.itemSize));
+  result.setIndex(outputIndices);
+  return result;
+}
+
 function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, material: Material, width: number, height: number, floor: number, legs: boolean, bounds: Box3, appearance?: Pick<CharacterAppearance, 'skinColor' | 'hairColor' | 'eyeColor' | 'eyebrowColor' | 'clothingColor' | 'originalHairColor' | 'originalSkinColor'>, allowGrayHair = false, princessHair = false, outfit?: OutfitKind | 'classic-girl' | 'classic-boy') {
-  const geometry = source.clone().applyMatrix4(matrix);
+  const geometry = cutCenterPiece(source.clone().applyMatrix4(matrix), width, height, floor, outfit);
   const position = geometry.getAttribute('position');
   const index = geometry.index;
   const indices: Record<Part, number[]> = { body: [], head: [], leftArm: [], rightArm: [], leftLeg: [], rightLeg: [], leftLowerLeg: [], rightLowerLeg: [] };
@@ -34,8 +97,6 @@ function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, 
     const upperHeadStart = outfit === 'classic-girl' || outfit === 'classic-boy' ? 0.9 : 0.82;
     const cape = (outfit === 'king' || outfit === 'louis14') && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.45 && y < floor + height * 0.82;
     const deliveryBackpack = outfit === 'delivery' && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.65 && y > floor + height * 0.2 && y < floor + height * 0.86;
-    const centerPiece = CENTER_PIECE_OUTFITS.has(outfit ?? '') && minX > -width * 0.05 && maxX < width * 0.05 && y < floor + height * ((outfit === 'trader' || outfit === 'king') ? 0.48 : 0.36);
-    if (centerPiece) continue;
     if (cape || deliveryBackpack) part = 'body';
     else if (Math.abs(x) < width * 0.38 && y > floor + height * upperHeadStart || Math.abs(x) < width * headWidth && y > floor + height * headBottom) part = 'head';
     else if (outsideTorso && y > floor + height * 0.28 && y < floor + height * 0.82) part = `${side}Arm`;
