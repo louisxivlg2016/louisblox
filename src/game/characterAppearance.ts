@@ -207,8 +207,8 @@ export function colorCharacterMaterial(source: Material & { map?: import('three'
   context.drawImage(material.map.image as CanvasImageSource, 0, 0);
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
   const frontSign = detectFaceFront(geometry, bounds, pixels.data, canvas.width, canvas.height, material.map.flipY);
-  const skinRegion = outfit === 'footballer' ? 'footballer-skin' : outfit === 'military' || outfit === 'explorer' ? 'skin-protected' : 'skin';
-  const softSkinRegion = outfit === 'footballer' ? 'footballer-skin' : outfit === 'military' || outfit === 'explorer' ? 'forearms' : 'skin-soft';
+  const skinRegion = outfit === 'footballer' ? 'footballer-skin' : outfit === 'military' || outfit === 'explorer' || outfit === 'classic-boy' ? 'skin-protected' : 'skin';
+  const softSkinRegion = outfit === 'footballer' ? 'footballer-skin' : outfit === 'military' || outfit === 'explorer' || outfit === 'classic-boy' ? 'forearms' : 'skin-soft';
   const skinMask = maskCanvas(geometry, bounds, skinRegion, canvas.width, canvas.height, material.map.flipY, outfit === 'princess', frontSign).getImageData(0, 0, canvas.width, canvas.height).data;
   const softSkinMask = maskCanvas(geometry, bounds, softSkinRegion, canvas.width, canvas.height, material.map.flipY, outfit === 'princess', frontSign).getImageData(0, 0, canvas.width, canvas.height).data;
   const hairMask = maskCanvas(geometry, bounds, 'hair', canvas.width, canvas.height, material.map.flipY, princessHair, frontSign).getImageData(0, 0, canvas.width, canvas.height).data;
