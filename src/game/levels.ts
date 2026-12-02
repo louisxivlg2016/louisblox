@@ -174,12 +174,12 @@ export function generateChunk(cx: number, cz: number, seed = 73421): GeneratedCh
   const maxX = minX + CHUNK_SIZE;
   const maxZ = minZ + CHUNK_SIZE;
 
-  const put = (x: number, y: number, z: number, kind: BlockKind, overwrite = true, growth?: number) => {
+  const put = (x: number, y: number, z: number, kind: BlockKind, overwrite = true, growth?: number, facing?: Voxel['facing'], text?: string) => {
     if (x < minX || x >= maxX || z < minZ || z >= maxZ || y < MIN_WORLD_Y || y > MAX_BUILD_Y) return;
     const treePart = kind === BlockKind.Wood || kind === BlockKind.Leaves || kind === BlockKind.PineLeaves || kind === BlockKind.AutumnLeaves || kind === BlockKind.JungleLeaves || kind === BlockKind.JungleVine || kind === BlockKind.Apple;
     if (treePart && biomeAt(x, z, seed) === 'winter' && heightAt(x, z, seed) > 14) return;
     const key = voxelKey(x, y, z);
-    if (overwrite || !blocks.has(key)) blocks.set(key, { x, y, z, kind, ...(growth !== undefined ? { growth } : {}), ...(kind === BlockKind.Water ? { floodSource: true } : {}) });
+    if (overwrite || !blocks.has(key)) blocks.set(key, { x, y, z, kind, ...(growth !== undefined ? { growth } : {}), ...(facing ? { facing } : {}), ...(text ? { text } : {}), ...(kind === BlockKind.Water ? { floodSource: true } : {}) });
   };
 
   for (let x = minX; x < maxX; x += 1) {
