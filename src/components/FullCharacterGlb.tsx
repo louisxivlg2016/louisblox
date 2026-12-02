@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { createPortal, useFrame } from '@react-three/fiber';
 import { Box3, Mesh } from 'three';
-import { hideCharacterHair, removeClassicBoyBand } from '../game/characterAppearance';
+import { hideCharacterHair } from '../game/characterAppearance';
 import type { Object3D } from 'three';
 import { animateCharacterRig, createCharacterRig } from '../game/characterRig';
 import type { Ref, ReactNode } from 'react';
@@ -61,12 +61,6 @@ function FullCharacter({ outfit, moving, airborne, remote = false, seated = fals
   const scale = 2.05 / fullCharacterHeights[outfit];
   const character = useMemo(() => {
     const source = scene.clone(true);
-    if (outfit === 'classic-boy') {
-      const bounds = new Box3().setFromObject(source);
-      source.traverse((object) => {
-        if (object instanceof Mesh && !Array.isArray(object.material)) object.material = removeClassicBoyBand(object.material, object.geometry, bounds);
-      });
-    }
     if (headAccessory) {
       const bounds = new Box3().setFromObject(source);
       source.traverse((object) => {
