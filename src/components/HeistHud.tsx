@@ -51,6 +51,7 @@ export function HeistHud() {
         <span>{translate(`Butin ${score}/10 000`, `Loot ${score}/10,000`)}</span>
         {carried > 0 && <span>{translate(`Dans ton dos : ${carried}`, `On your back: ${carried}`)}</span>}
         <small>{role === 'guard' ? translate('Gardien', 'Guard') : translate('Voleur', 'Thief')} · {coins} {translate('pièces', 'coins')}</small>
+        {role && <button type="button" className="secondary-button" data-heist-change-role onClick={() => chooseHeistRole(role === 'thief' ? 'guard' : 'thief')}>{translate('Changer d’équipe', 'Change team', 'Cambiar de equipo')}</button>}
         <small>{translate(`Voleurs ${Math.min(5, thieves)}/5 · Gardiens ${Math.min(5, guards)}/5`, `Thieves ${Math.min(5, thieves)}/5 · Guards ${Math.min(5, guards)}/5`)}</small>
         {botDetecting && <small>{translate('GARDIEN · DÉTECTÉ !', 'GUARD · SPOTTED!')}</small>}
         {role === 'thief' && grappleReadyAt > Date.now() && <small>{translate(`Grappin ${Math.ceil((grappleReadyAt - Date.now()) / 1000)} s`, `Grapple ${Math.ceil((grappleReadyAt - Date.now()) / 1000)} s`)}</small>}

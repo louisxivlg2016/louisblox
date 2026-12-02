@@ -24,6 +24,21 @@ import { useCharacterStore } from './characterStore';
 import { alertHeistPolice, clearHeistLife, heistLifeSystem } from './heistLife';
 
 export type HeistRole = 'thief' | 'guard';
+function roleStorageKey() { return 'louisblox-heist-role'; }
+function savedRole(): HeistRole | null {
+  try {
+    const role = localStorage.getItem(roleStorageKey());
+    return role === 'thief' || role === 'guard' ? role : null;
+  } catch {
+    return null;
+  }
+}
+function rememberRole(role: HeistRole) {
+  try {
+    localStorage.setItem(roleStorageKey(), role);
+  } catch {
+  }
+}
 type HeistPhase = 'prep' | 'running' | 'finished';
 type Trap = { x: number; y: number; z: number };
 type GuardBot = { enabled: boolean; x: number; y: number; z: number; yaw: number; waypoint: number; hits: number; nextArrestAt: number; detecting: boolean; health: number; stunnedUntil: number };
@@ -53,7 +68,7 @@ const initial = {
   traps: [] as Trap[],
   bot: { enabled: false, x: -35, y: 8.51, z: -25, yaw: 0, waypoint: 0, hits: 0, nextArrestAt: 0, detecting: false, health: 5, stunnedUntil: 0 } as GuardBot,
 };
-export const useHeistStore = create<typeof initial>(() => ({ ...initial, roles: {}, lootRespawns: {}, carriedLootIds: [], prison: [], gadgets: {}, traps: [] }));
+export const useHeistStore = create<typeof initial>(() => ({ ...initial, role: savedRole(), roles: {}, lootRespawns: {}, carriedLootIds: [], prison: [], gadgets: {}, traps: [] }));
 let socket: WebSocket | null = null;
 let policeCarArrestListenerReady = false;
 function ensurePoliceCarArrestListener() {
@@ -68,12 +83,16 @@ function ensurePoliceCarArrestListener() {
     send({ type: 'heist-bot-arrest' });
   });
 }
-export function setHeistSocket(next: WebSocket | null) { socket = next; }
+export function setHeistSocket(next: WebSocket | null) {
+  socket = next;
+  const role = useHeistStore.getState().role;
+  if (socket && role) send({ type: 'heist-team', role });
+}
 export function clearHeist() {
   socket = null;
   stopHeistAlarm();
   clearHeistLife();
-  useHeistStore.setState({ ...initial, roles: {}, lootRespawns: {}, carriedLootIds: [], prison: [], gadgets: {}, traps: [], bot: { ...initial.bot } });
+  useHeistStore.setState({ ...initial, role: savedRole(), roles: {}, lootRespawns: {}, carriedLootIds: [], prison: [], gadgets: {}, traps: [], bot: { ...initial.bot } });
 }
 function send(message: unknown) {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
@@ -108,6 +127,7 @@ function loadout(role: HeistRole, prison = false) {
   useGameStore.setState({ hotbarSlots: slots, selected, selectedSlot: prison ? 1 : 0 });
 }
 export function chooseHeistRole(role: HeistRole) {
+  rememberRole(role);
   if (offline()) {
     useHeistStore.setState({ role, endsAt: Date.now() + 30000 });
     loadout(role);
@@ -336,6 +356,7 @@ const prisonWaypoints = [
   { x: 29, y: 8.51, z: 46 },
 ];
 const botWasImprisoned = new WeakMap<KootaWorld, boolean>();
+const restoredRoleWorlds = new WeakSet<KootaWorld>();
 
 function detectedByGuard(world: KootaWorld, bot: GuardBot, player: Vector3, distance: number) {
   if (distance > 10 || Math.abs(player.y - bot.y) > 4) return false;
@@ -438,6 +459,10 @@ export function heistControlSystem(world: KootaWorld, camera: Camera, actions: {
   else if (current.phase === 'running' && Date.now() >= current.endsAt) useHeistStore.setState({ phase: 'finished', winner: 'guards' });
   const player = world.queryFirst(Player)?.get(PlayerPosition);
   if (!player) return true;
+  if (current.role && !restoredRoleWorlds.has(world)) {
+    loadout(current.role, current.prison.includes(localId()));
+    restoredRoleWorlds.add(world);
+  }
   updateHeistBot(world, dt, current, player);
   heistLifeSystem(world, dt);
   keepGuardsOutsideHideout(world, current.role);
@@ -533,7 +558,10 @@ export function receiveHeistState(value: unknown) {
   const previous = useHeistStore.getState();
   if (typeof data.alarmUntil === 'number' && data.alarmUntil > previous.alarmUntil && data.alarmUntil > Date.now()) playHeistAlarm();
   const role = roles[localId()] ?? previous.role;
-  if (role && role !== previous.role) loadout(role, prison.includes(localId()));
+  if (role && role !== previous.role) {
+    rememberRole(role);
+    loadout(role, prison.includes(localId()));
+  }
   const alarmPosition = data.alarmPosition && typeof data.alarmPosition === 'object' ? data.alarmPosition as { x: number; y: number; z: number } : previous.alarmPosition;
   useHeistStore.setState({
     role,
