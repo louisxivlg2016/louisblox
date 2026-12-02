@@ -15,7 +15,7 @@ type CutVertex = { position: Vector3; values: Record<string, number[]> };
 
 function cutCenterPiece(geometry: BufferGeometry, width: number, height: number, floor: number, outfit?: OutfitKind | 'classic-girl' | 'classic-boy') {
   if (!CENTER_PIECE_OUTFITS.has(outfit ?? '')) return geometry;
-  const halfWidth = width * (outfit === 'diver' ? 0.09 : 0.06);
+  const halfWidth = width * (outfit === 'diver' ? 0.05 : 0.04);
   const legTop = floor + height * ((outfit === 'trader' || outfit === 'king') ? 0.48 : 0.36);
   const position = geometry.getAttribute('position');
   const index = geometry.index;
