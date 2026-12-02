@@ -1,5 +1,5 @@
 import type { PlayerAttachment } from './index';
-import { MAZE_PLAYGROUND_BOUNDS, mazePlaygroundSpawn } from '../src/game/mazePlayground';
+import { mazeCourseFinishZ, mazePlaygroundBounds, mazePlaygroundSpawn } from '../src/game/mazePlayground';
 
 type Phase = 'playground' | 'waiting' | 'ready' | 'countdown' | 'running' | 'finished';
 type PlayerSocket = { socket: WebSocket; attachment: PlayerAttachment };
@@ -32,6 +32,7 @@ export class MazeEngine {
     this.notice = 'The referee is preparing the start';
     this.barriersOpen = false;
     this.course = 0;
+    this.startedAt = Date.now();
     this.lanes.clear();
     if (this.room.mode() === 'maze') this.room.barriers(false);
     this.spawnAll();
@@ -111,9 +112,10 @@ export class MazeEngine {
 
   constrainState(player: PlayerAttachment, state: NonNullable<PlayerAttachment['state']>) {
     state.flying = false;
-    if (this.phase === 'playground' || this.phase === 'finished' && this.course < 99) {
-      state.x = Math.max(MAZE_PLAYGROUND_BOUNDS.minX, Math.min(MAZE_PLAYGROUND_BOUNDS.maxX, state.x));
-      state.z = Math.max(MAZE_PLAYGROUND_BOUNDS.minZ, Math.min(MAZE_PLAYGROUND_BOUNDS.maxZ, state.z));
+    if (this.phase === 'playground' || this.phase === 'finished') {
+      const bounds = mazePlaygroundBounds(this.course);
+      state.x = Math.max(bounds.minX, Math.min(bounds.maxX, state.x));
+      state.z = Math.max(bounds.minZ, Math.min(bounds.maxZ, state.z));
       return;
     }
     if (this.room.owner(player.playerId) && state.y > 15.5) {
@@ -135,10 +137,18 @@ export class MazeEngine {
     if (this.room.mode() !== 'maze') return;
     const now = Date.now();
     if (this.phase === 'playground') {
-      if (!player.state || Math.abs(player.state.x - 128) > 4 || player.state.z < 90 || player.state.z > 99 || player.state.y >= 14) return;
-      this.phase = 'waiting';
-      this.notice = 'Maze unlocked! Take your places!';
-      this.spawnAll();
+      const finishZ = mazeCourseFinishZ(this.course);
+      if (!player.state || Math.abs(player.state.x - 128) > 4 || player.state.z < finishZ - 4 || player.state.z > finishZ + 5 || player.state.y >= 14) return;
+      this.phase = 'finished';
+      this.winner = player.playerId;
+      this.winnerName = player.name;
+      this.finishMs = this.startedAt ? Math.max(0, now - this.startedAt) : 0;
+      this.startedAt = 0;
+      const final = this.course === 99;
+      if (!final) this.course += 1;
+      this.notice = final ? 'All 100 courses complete!' : `Course ${this.course + 1}/100 unlocked!`;
+      this.spawnPlayground();
+      this.whistle();
       this.update();
       void this.room.save();
       return;
@@ -183,11 +193,7 @@ export class MazeEngine {
     const final = this.course === 99;
     this.notice = final ? 'All 100 courses complete!' : `${player.name} found the exit! Course ${this.course + 1}/100 unlocked!`;
     if (!final) this.course += 1;
-    if (!final && this.course < 99) this.spawnPlayground();
-    else {
-      this.phase = final ? 'finished' : 'waiting';
-      this.spawnAll();
-    }
+    this.spawnPlayground();
     this.whistle();
     this.update();
     void this.room.save();
@@ -205,8 +211,10 @@ export class MazeEngine {
       return true;
     }
     if (data.type === 'maze-continue' && this.phase === 'finished') {
-      this.phase = this.course === 99 ? 'waiting' : 'playground';
-      this.notice = this.course === 99 ? 'Final level · the Maze!' : `Course ${this.course + 1}/100 · reach the cake!`;
+      if (this.course === 99) this.course = 0;
+      this.phase = 'playground';
+      this.startedAt = Date.now();
+      this.notice = `Course ${this.course + 1}/100 · reach the cake!`;
       this.spawnAll();
       this.update();
       void this.room.save();

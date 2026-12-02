@@ -6,8 +6,8 @@ import { useMultiplayerStore } from './multiplayerStore';
 import { Chunk, Player, PlayerPosition, PlayerState } from './traits';
 import { getBlockIndex, replaceVoxel, streamChunks } from './chunks';
 import { world } from './world';
-import { MAZE_BARRIERS, MAZE_OVERVIEW, mazeSpawn } from './maze';
-import { MAZE_PLAYGROUND_BOUNDS, mazePlaygroundSpawn } from './mazePlayground';
+import { MAZE_BARRIERS, MAZE_OVERVIEW } from './maze';
+import { mazeCourseFinishZ, mazePlaygroundBounds, mazePlaygroundSpawn } from './mazePlayground';
 import { playWhistle } from './audio';
 import { BlockKind, voxelKey } from './voxel';
 import { releasePointerForOverlay, stopMining } from './input';
@@ -39,39 +39,51 @@ function applyMazeBarriers(open: boolean) {
   }
 }
 
-function startSoloMaze() {
+function startSoloCourse() {
   if (useGameStore.getState().gameplayMode !== 'maze') return;
-  const spawn = mazeSpawn(0);
-  applyMazeBarriers(false);
-  respawnAtBase(world, null, spawn);
-  world.queryFirst(Player)?.set(PlayerState, { yaw: 0, pitch: 0 });
-  useMazeStore.setState({ phase: 'countdown', phaseUntil: Date.now() + 3000, startedAt: 0, winner: null, winnerName: null, finishMs: 0, notice: translate('Prépare-toi pour le départ', 'Get ready for the start'), barriersOpen: false, overview: false, spawn });
-}
-
-export function requestMazeStart() {
-  if (socket?.readyState === WebSocket.OPEN) send('maze-start');
-  else if (!useMultiplayerStore.getState().enabled) startSoloMaze();
-}
-export function requestMazeReset() {
-  if (socket?.readyState === WebSocket.OPEN) send('maze-reset');
-  else if (!useMultiplayerStore.getState().enabled) startSoloMaze();
-}
-
-export function continueMazeCourse() {
   const course = useMazeCourseStore.getState().index;
-  if (course === 99 && !socket) {
-    startSoloMaze();
-    return;
-  }
-  if (socket?.readyState === WebSocket.OPEN) {
-    send('maze-continue');
-    return;
-  }
   const spawn = mazePlaygroundSpawn(0);
   for (let index = 0; index < 12; index += 1) streamChunks(world, spawn.x, spawn.z);
   respawnAtBase(world, null, spawn);
   world.queryFirst(Player)?.set(PlayerState, { yaw: 0, pitch: 0 });
-  useMazeStore.setState({ phase: 'playground', notice: translate(`Parcours ${course + 1}/100 · atteins le gâteau`, `Course ${course + 1}/100 · reach the cake`), spawn, overview: false });
+  useMazeStore.setState({ phase: 'playground', phaseUntil: 0, startedAt: Date.now(), winner: null, winnerName: null, finishMs: 0, notice: translate(`Parcours ${course + 1}/100 · atteins le gâteau`, `Course ${course + 1}/100 · reach the cake`), barriersOpen: false, overview: false, spawn });
+}
+
+export function requestMazeStart() {
+  if (socket?.readyState === WebSocket.OPEN) send('maze-start');
+  else if (!useMultiplayerStore.getState().enabled) startSoloCourse();
+}
+export function requestMazeReset() {
+  if (socket?.readyState === WebSocket.OPEN) send('maze-reset');
+  else if (!useMultiplayerStore.getState().enabled) startSoloCourse();
+}
+
+export function continueMazeCourse() {
+  if (socket?.readyState === WebSocket.OPEN) {
+    send('maze-continue');
+    return;
+  }
+  if (useMultiplayerStore.getState().enabled) return;
+  if (useMazeCourseStore.getState().index === 99 && useMazeStore.getState().phase === 'finished') {
+    useMazeCourseStore.getState().setCourse(0);
+    useGameStore.setState({ generation: useGameStore.getState().generation + 1 });
+  }
+  startSoloCourse();
+}
+
+function completeSoloCourse(gameWorld: World) {
+  const current = useMazeStore.getState();
+  const previousCourse = useMazeCourseStore.getState().index;
+  const final = previousCourse === 99;
+  const course = final ? previousCourse : useMazeCourseStore.getState().nextCourse();
+  if (!final) useGameStore.setState({ generation: useGameStore.getState().generation + 1 });
+  const spawn = mazePlaygroundSpawn(0);
+  for (let index = 0; index < 12; index += 1) streamChunks(gameWorld, spawn.x, spawn.z);
+  respawnAtBase(gameWorld, null, spawn);
+  gameWorld.queryFirst(Player)?.set(PlayerState, { yaw: 0, pitch: 0 });
+  playWhistle('goal');
+  releasePointerForOverlay();
+  useMazeStore.setState({ phase: 'finished', phaseUntil: 0, startedAt: 0, winner: 'solo', winnerName: useMultiplayerStore.getState().playerName, finishMs: current.startedAt ? Date.now() - current.startedAt : 0, notice: final ? translate('Les 100 parcours sont terminés !', 'All 100 courses complete!') : translate(`Parcours ${course + 1}/100 débloqué`, `Course ${course + 1}/100 unlocked`), whistleToken: current.whistleToken + 1, spawn, overview: false });
 }
 
 function number(value: unknown, fallback: number) {
@@ -126,6 +138,7 @@ export function receiveMazeSpawn(value: unknown) {
 
 export function toggleMazeOverview() {
   const state = useMazeStore.getState();
+  if (state.phase === 'playground' || state.phase === 'finished' || state.phase === 'lost') return;
   const overview = !state.overview;
   const spawn = overview ? MAZE_OVERVIEW : state.spawn;
   useMazeStore.setState({ overview });
@@ -142,8 +155,7 @@ export function isMazeFrozen() {
 
 export function mazeBounds() {
   const phase = useMazeStore.getState().phase;
-  const finalResult = useMazeCourseStore.getState().index === 99 && (phase === 'finished' || phase === 'lost');
-  if (!finalResult && (phase === 'playground' || phase === 'finished' || phase === 'lost')) return MAZE_PLAYGROUND_BOUNDS;
+  if (phase === 'playground' || phase === 'finished' || phase === 'lost') return mazePlaygroundBounds();
   return useMazeStore.getState().overview ? { minX: -2, maxX: 2, minZ: 22, maxZ: 26 } : { minX: -21.5, maxX: 21.5, minZ: -24.5, maxZ: 24.5 };
 }
 
@@ -169,11 +181,9 @@ export function mazeControlSystem(_world: World) {
       useMazeStore.setState({ notice: translate('Tu es tombé dans le vide · retour au départ !', 'You fell into the void · back to the start!') });
       return true;
     }
-    if (state.phase === 'playground' && position && Math.abs(position.x - 128) <= 4 && position.z >= 90 && position.z <= 99 && position.y < 14) {
-      const spawn = mazeSpawn(0);
-      for (let index = 0; index < 12; index += 1) streamChunks(_world, spawn.x, spawn.z);
-      respawnAtBase(_world, null, spawn);
-      useMazeStore.setState({ phase: 'ready', phaseUntil: Date.now() + 1500, notice: translate('Prépare-toi pour le départ', 'Get ready for the start'), spawn, overview: false });
+    const finishZ = mazeCourseFinishZ(useMazeCourseStore.getState().index);
+    if (state.phase === 'playground' && position && Math.abs(position.x - 128) <= 4 && position.z >= finishZ - 4 && position.z <= finishZ + 5 && position.y < 14) {
+      completeSoloCourse(_world);
       return true;
     }
     if (state.phase === 'ready' && Date.now() >= state.phaseUntil) {
@@ -187,19 +197,7 @@ export function mazeControlSystem(_world: World) {
       useMazeStore.setState({ phase: 'running', startedAt: Date.now(), notice: 'Trouve la ligne jaune au nord du labyrinthe.', barriersOpen: true });
     }
     const current = useMazeStore.getState();
-    if (current.phase === 'running' && position && Math.abs(position.x - 18) <= 2 && position.z >= -25 && position.z <= -22 && Math.abs(position.y - 8.51) < 4) {
-      playWhistle('goal');
-      releasePointerForOverlay();
-      const previousCourse = useMazeCourseStore.getState().index;
-      const final = previousCourse === 99;
-      const course = final ? previousCourse : useMazeCourseStore.getState().nextCourse();
-      if (!final) useGameStore.setState({ generation: useGameStore.getState().generation + 1 });
-      const spawn = final || course === 99 ? mazeSpawn(0) : mazePlaygroundSpawn(0);
-      for (let index = 0; index < 12; index += 1) streamChunks(_world, spawn.x, spawn.z);
-      respawnAtBase(_world, null, spawn);
-      _world.queryFirst(Player)?.set(PlayerState, { yaw: 0, pitch: 0 });
-      useMazeStore.setState({ phase: final || course < 99 ? 'finished' : 'ready', phaseUntil: final || course < 99 ? 0 : Date.now() + 1500, winner: 'solo', winnerName: useMultiplayerStore.getState().playerName, finishMs: Date.now() - current.startedAt, notice: final ? translate('Les 100 parcours sont terminés !', 'All 100 courses complete!') : course === 99 ? translate('Niveau final · le Labyrinthe', 'Final level · the Maze') : translate(`Parcours ${course + 1}/100 débloqué`, `Course ${course + 1}/100 unlocked`), whistleToken: current.whistleToken + 1, spawn, overview: false });
-    }
+    if (current.phase === 'running' && position && Math.abs(position.x - 18) <= 2 && position.z >= -25 && position.z <= -22 && Math.abs(position.y - 8.51) < 4) completeSoloCourse(_world);
   }
   stopMining();
   return true;
