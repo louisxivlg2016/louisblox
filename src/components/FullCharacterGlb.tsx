@@ -38,12 +38,21 @@ import deliveryUrl from '../../assets/models/full-delivery.glb';
 import { PoliceSunglasses } from './PoliceSunglasses';
 import { PixelPart } from './ItemModel';
 import { createHeadIdle } from '../game/headIdle';
+import { appearanceHairColor } from '../game/appearance';
 
 type FullCharacterModel = Exclude<OutfitKind, 'default'> | 'classic-girl' | 'classic-boy';
 const models: Partial<Record<FullCharacterModel, string>> = { king: kingUrl, military: militaryUrl, knight: knightUrl, explorer: explorerUrl, princess: princessUrl, louis14: louis14Url, louis15: louis15Url, pirate: pirateUrl, corsair: corsairUrl, footballer: footballerUrl, worker: workerUrl, miner: minerUrl, thief: thiefUrl, diver: diverUrl, delivery: deliveryUrl, firefighter: firefighterUrl, police: policeUrl, soldier: soldierUrl, 'classic-girl': classicGirlUrl, 'classic-boy': classicBoyUrl, trader: traderUrl, saiyan: kingUrl };
 
 export function hasFullCharacter(_outfit: OutfitKind, _wig: WigSelection = 'auto') {
   return true;
+}
+
+function Louis14FaceDetails({ appearance }: { appearance: CharacterAppearance }) {
+  const hair = appearanceHairColor(appearance, 'boy');
+  return <group>
+    {[-1, 1].map((side) => <PixelPart key={`eye-${side}`} position={[side * 0.11, 0.21, 0.26]} size={[0.05, 0.04, 0.02]} color={appearance.eyeColor} />)}
+    {[-1, 1].map((side) => <PixelPart key={`tip-${side}`} position={[side * 0.2, -0.15, 0.26]} size={[0.08, 0.25, 0.05]} color={hair} />)}
+  </group>;
 }
 
 function FullCharacter({ outfit, moving, airborne, remote = false, seated = false, emote = null, headRef, appearance, headAccessory, profileAvatar = 'pixel' }: { outfit: FullCharacterModel; moving?: boolean; airborne?: boolean; remote?: boolean; seated?: boolean; emote?: EmoteKind | null; headRef?: Ref<Object3D>; appearance?: CharacterAppearance; headAccessory?: ReactNode; profileAvatar?: import('../game/avatar').ProfileAvatarKind }) {
@@ -115,6 +124,7 @@ function FullCharacter({ outfit, moving, airborne, remote = false, seated = fals
       {headAccessory && head ? createPortal(<group name="costume-wig" position={[0, outfit === 'king' || outfit === 'soldier' ? -1.36 : -1.3, 0]}>{headAccessory}</group>, head) : null}
       {outfit === 'police' && head ? createPortal(<PoliceSunglasses />, head) : null}
       {outfit === 'classic-boy' && head && appearance ? createPortal(<group>{[-1, 1].map((side) => <PixelPart key={side} position={[side * 0.11, 0.21, 0.26]} size={[0.09, 0.07, 0.025]} color={appearance.eyeColor} />)}</group>, head) : null}
+      {outfit === 'louis14' && head && appearance ? createPortal(<Louis14FaceDetails appearance={appearance} />, head) : null}
     </group>
   );
 }
