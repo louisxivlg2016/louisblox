@@ -77,6 +77,10 @@ export function Backpack() {
     && (!isPaintballGun(item.id) || item.id === WHITE_PAINTBALL_GUN_ID)
     && (!survival || query !== '' || inventoryCount(item.id, inventory) > 0),
   );
+  const visibleBlockItems = HOTBAR_BLOCKS.filter((kind) => !isCrop(kind) && !isPainting(kind) && matchesSearch(kind) && (!survival || query !== '' || inventoryCount(kind, inventory) > 0));
+  const visibleCropItems = CROP_KINDS.filter((kind) => matchesSearch(kind) && (!survival || query !== '' || inventoryCount(kind, inventory) > 0));
+  const visiblePaintingItems = PAINTING_KINDS.filter((kind) => matchesSearch(kind) && (!survival || query !== '' || inventoryCount(kind, inventory) > 0));
+  const visibleEquipmentItems = ITEM_ORDER.filter((kind) => getItemMeta(kind).category !== 'food' && matchesSearch(kind) && (!survival || query !== '' || inventoryCount(kind, inventory) > 0));
   const visibleFoodItems = [
     ...ITEM_ORDER.filter((kind) => getItemMeta(kind).category === 'food'),
     ...GALLERY_ITEMS.filter((item) => item.category === 'Fishes' || item.category === 'Foods & Consumables').map((item) => item.id),
@@ -137,15 +141,15 @@ export function Backpack() {
             ['animals', translate('Animaux', 'Animals')],
             ['gallery', translate('Galerie', 'Gallery')],
           ] as const).map(([key, label]) => <label key={key}><input type="checkbox" checked={sections[key]} onChange={() => toggleSection(key)} /> {label}</label>)}</fieldset>
-          {sections.blocks && <><p className="backpack-label">{survival ? translate('Ressources récoltées', 'Gathered resources') : translate('Blocs, portes et trappes', 'Blocks, doors, and trapdoors')}</p>
-          <div className="backpack-blocks">{HOTBAR_BLOCKS.filter((kind) => !isCrop(kind) && !isPainting(kind) && matchesSearch(kind) && (!survival || query !== '' || inventoryCount(kind, inventory) > 0)).map(itemButton)}</div></>}
-          {sections.crops && <><p className="backpack-label">{translate('Graines et plants · sur herbe ou terre · E pour récolter quand c’est mûr', 'Seeds and crops · on grass or dirt · E to harvest when ripe')}</p>
-          <div className="backpack-blocks">{CROP_KINDS.filter((kind) => matchesSearch(kind) && (!survival || query !== '' || inventoryCount(kind, inventory) > 0)).map(itemButton)}</div></>}
-          {sections.paintings && <><p className="backpack-label">{translate('Tableaux décoratifs · choisis un tableau puis pose-le sur la paroi verticale d’un bloc', 'Decorative paintings · choose a painting and place it on the vertical side of a block')}</p>
-          <div className="backpack-blocks" data-painting-category>{PAINTING_KINDS.filter((kind) => matchesSearch(kind) && (!survival || query !== '' || inventoryCount(kind, inventory) > 0)).map(itemButton)}</div></>}
-          {sections.items && <><p className="backpack-label">{survival ? translate('Objets fabriqués', 'Crafted items') : translate('Pioches, pelles, épées, armures et équipement · clic gauche pour miner ou utiliser', 'Pickaxes, shovels, swords, armor, and equipment · left click to mine or use')}</p>
-          <div className="backpack-blocks">{ITEM_ORDER.filter((kind) => matchesSearch(kind) && (!survival || query !== '' || inventoryCount(kind, inventory) > 0)).map(itemButton)}</div></>}
-          {sections.food && <><p className="backpack-label">{translate('Poisson et nourriture · sélectionne un aliment pour le manger', 'Fish & Food · select a food to eat it')}</p>
+          {sections.blocks && visibleBlockItems.length > 0 && <><p className="backpack-label">{survival ? translate('Ressources récoltées', 'Gathered resources') : translate('Blocs, portes et trappes', 'Blocks, doors, and trapdoors')}</p>
+          <div className="backpack-blocks">{visibleBlockItems.map(itemButton)}</div></>}
+          {sections.crops && visibleCropItems.length > 0 && <><p className="backpack-label">{translate('Graines et plants · sur herbe ou terre · E pour récolter quand c’est mûr', 'Seeds and crops · on grass or dirt · E to harvest when ripe')}</p>
+          <div className="backpack-blocks">{visibleCropItems.map(itemButton)}</div></>}
+          {sections.paintings && visiblePaintingItems.length > 0 && <><p className="backpack-label">{translate('Tableaux décoratifs · choisis un tableau puis pose-le sur la paroi verticale d’un bloc', 'Decorative paintings · choose a painting and place it on the vertical side of a block')}</p>
+          <div className="backpack-blocks" data-painting-category>{visiblePaintingItems.map(itemButton)}</div></>}
+          {sections.items && visibleEquipmentItems.length > 0 && <><p className="backpack-label">{survival ? translate('Objets fabriqués', 'Crafted items') : translate('Pioches, pelles, épées, armures et équipement · clic gauche pour miner ou utiliser', 'Pickaxes, shovels, swords, armor, and equipment · left click to mine or use')}</p>
+          <div className="backpack-blocks">{visibleEquipmentItems.map(itemButton)}</div></>}
+          {sections.food && visibleFoodItems.length > 0 && <><p className="backpack-label">{translate('Poisson et nourriture · sélectionne un aliment pour le manger', 'Fish & Food · select a food to eat it')}</p>
           <div className="backpack-blocks" data-food-category>{visibleFoodItems.map(itemButton)}</div></>}
           {survival && <CraftingPanel />}
           {sections.animals && <><p className="backpack-label">{translate('Animaux rangés · choisis un animal pour le faire ressortir près de toi', 'Stored animals · choose an animal to release it near you')}</p>
