@@ -28,7 +28,7 @@ import { useRemotePlayerStore } from '../multiplayerStore';
 import { playerIdentity } from '../playerIdentity';
 import { animalSay, findTreeShelter } from '../animalCompanionship';
 import { eatFoundFood, foundFoodFor } from '../animalFeeding';
-import { ruinMonsterAttackSystem } from '../ruinMonsterAttacks';
+import { ruinFireballSystem, ruinMonsterAttackSystem } from '../ruinMonsterAttacks';
 import { useHomeStore } from '../homes';
 
 type Motion = {
@@ -375,6 +375,7 @@ export function animalSystem(world: World, dt: number) {
   }
   clocks.set(world, 0);
   dt = elapsed;
+  ruinFireballSystem(world, dt);
   if (!isAnimalAuthority()) {
     world.query(Animal, AnimalHit, AnimalMesh).updateEach(([, hit, mesh]) => {
       hit.time = Math.max(0, hit.time - dt);

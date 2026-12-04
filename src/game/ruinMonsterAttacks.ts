@@ -89,7 +89,12 @@ export function ruinMonsterAttackSystem(world: World, dt: number) {
     }
   });
   if (!playerAlive) world.query(RuinMonsterCombat, AnimalMotion).updateEach(([, motion]) => { motion.hunting = false; });
+}
 
+export function ruinFireballSystem(world: World, dt: number) {
+  const playerEntity = world.queryFirst(Player);
+  const player = playerEntity?.get(PlayerPosition);
+  const playerAlive = Boolean(player && (playerEntity?.get(PlayerHealth)?.value ?? 0) > 0);
   const blocks = getBlockIndex(world);
   world.query(RuinFireball, RuinFireballPosition, RuinFireballVelocity).updateEach(([fireball, position, velocity], entity) => {
     if (fireball.owner === 'monster' && !playerAlive) {
