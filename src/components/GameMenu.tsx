@@ -146,7 +146,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const [pirateTeam, setPirateTeam] = useState<'red' | 'blue'>('red');
   const currentMode = useGameStore((state) => state.gameplayMode);
   const currentTemplate = useGameStore((state) => state.worldTemplate);
-  const loadingCard = MODE_CARDS().find((card) => card.mode === (loadingSelection.current?.mode ?? currentMode) && (card.mode !== 'pirates' || (card.template ?? 'nature') === (loadingSelection.current?.template ?? currentTemplate)));
+  const loadingCard = MODE_CARDS().find((card) => card.mode === (loadingSelection.current?.mode ?? currentMode) && (!card.template || card.template === (loadingSelection.current?.template ?? currentTemplate)));
   const [browseMode, setBrowseMode] = useState<GameplayMode>(currentMode);
   useEffect(() => {
     try {

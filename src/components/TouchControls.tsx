@@ -181,10 +181,10 @@ export function TouchControls() {
           {translate('Caméra', 'Camera', 'Cámara')}
         </button>
         {fireWarrior && !riding && <div className="saiyan-touch-actions" aria-label={translate('Pouvoirs de feu', 'Fire powers')}>
-          <button type="button" className="touch-button" onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); fireSaiyanAttack('single'); }}>Feu</button>
-          <button type="button" className="touch-button" onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); fireSaiyanAttack('burst'); }}>Rafale</button>
-          <button type="button" className="touch-button" onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); fireSaiyanAttack('nova'); }}>Nova</button>
-          <button type="button" className="touch-button" onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); fireSaiyanAttack('rain'); }}>Pluie</button>
+          <button type="button" className="touch-button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); fireSaiyanAttack('single'); }}>Feu</button>
+          <button type="button" className="touch-button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); fireSaiyanAttack('burst'); }}>Rafale</button>
+          <button type="button" className="touch-button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); fireSaiyanAttack('nova'); }}>Nova</button>
+          <button type="button" className="touch-button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); fireSaiyanAttack('rain'); }}>Pluie</button>
         </div>}
       </div>
     </div>

@@ -80,7 +80,7 @@ export function App() {
           frameloop={mode === 'play' ? 'always' : 'demand'}
           dpr={0.5}
           camera={{ fov: 72, near: 0.05, far: 280, position: [0, 10, 0] }}
-          gl={{ antialias: false, powerPreference: 'default', preserveDrawingBuffer: true }}
+          gl={{ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }}
           fallback={null}
           onCreated={(r3f) => {
             const { gl, camera } = r3f;

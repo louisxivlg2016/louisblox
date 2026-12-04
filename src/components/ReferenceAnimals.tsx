@@ -155,6 +155,6 @@ export function ReferenceTrader({ entity }: { entity: Entity }) {
   });
   return <group ref={group} name={survivor ? 'reference-survivor' : 'reference-trader'} userData={{ source: 'Hunyuan' }}>
     <primitive object={character} />
-    {survivor && <group name="survivor-rifle" position={[0.3, 1.2, 0.48]} rotation={[0, Math.PI, 0]} scale={0.55}><ItemModel kind="rifle_auto" held /></group>}
+    {survivor && <group name="survivor-rifle" position={[0.3, 1.2, 0.6]} rotation={[0, Math.PI, 0]} scale={0.85}><ItemModel kind="rifle_auto" held /></group>}
   </group>;
 }

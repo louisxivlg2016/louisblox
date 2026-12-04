@@ -272,7 +272,7 @@ const seasonColors = new Map<Exclude<Season, 'auto'>, Color>([
   ['spring', new Color('#a8ff9a')],
   ['summer', new Color('#70c96a')],
   ['autumn', new Color('#ff9b55')],
-  ['winter', new Color('#dceeff')],
+  ['winter', new Color('#ffffff')],
 ]);
 
 export function buildChunkGeometry(blocks: Voxel[], blockIndex: Map<string, Voxel>, lookup = createChunkLookup(blocks, blockIndex)) {

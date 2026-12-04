@@ -112,7 +112,7 @@ export function BoutiquePanel() {
                 );
               })}
             </div>
-            {(outfit === 'king' || outfit === 'soldier' || outfit === 'louis14' || outfit === 'louis15') && <>
+            {(outfit === 'king' || outfit === 'soldier' || outfit === 'louis15') && <>
               <p className="backpack-label">{translate('Perruque ou pas', 'Wig or no wig', 'Peluca o no')}</p>
               <div className="outfit-grid wig-grid">
                 {WIG_ORDER.filter((kind) => kind !== 'auto').map((kind) => {

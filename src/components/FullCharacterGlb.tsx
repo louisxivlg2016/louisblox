@@ -38,13 +38,14 @@ import deliveryUrl from '../../assets/models/full-delivery.glb';
 import vegetaUrl from '../../assets/models/full-vegeta.glb';
 import gokuUrl from '../../assets/models/full-goku.glb';
 import roseUrl from '../../assets/models/full-rose.glb';
+import saiyanUrl from '../../assets/models/full-saiyan.glb';
 import { PoliceSunglasses } from './PoliceSunglasses';
 import { PixelPart } from './ItemModel';
 import { createHeadIdle } from '../game/headIdle';
 import { appearanceHairColor, appearanceSkinColor } from '../game/appearance';
 
-type FullCharacterModel = Exclude<OutfitKind, 'default'> | 'classic-girl' | 'classic-boy';
-const models: Partial<Record<FullCharacterModel, string>> = { king: kingUrl, military: militaryUrl, knight: knightUrl, explorer: explorerUrl, princess: princessUrl, louis14: louis14Url, louis15: louis15Url, pirate: pirateUrl, corsair: corsairUrl, footballer: footballerUrl, worker: workerUrl, miner: minerUrl, thief: thiefUrl, diver: diverUrl, delivery: deliveryUrl, firefighter: firefighterUrl, police: policeUrl, soldier: soldierUrl, 'classic-girl': classicGirlUrl, 'classic-boy': classicBoyUrl, trader: traderUrl, saiyan: kingUrl, vegeta: vegetaUrl, goku: gokuUrl, rose: roseUrl };
+export type FullCharacterModel = Exclude<OutfitKind, 'default'> | 'classic-girl' | 'classic-boy';
+const models: Partial<Record<FullCharacterModel, string>> = { king: kingUrl, military: militaryUrl, knight: knightUrl, explorer: explorerUrl, princess: princessUrl, louis14: louis14Url, louis15: louis15Url, pirate: pirateUrl, corsair: corsairUrl, footballer: footballerUrl, worker: workerUrl, miner: minerUrl, thief: thiefUrl, diver: diverUrl, delivery: deliveryUrl, firefighter: firefighterUrl, police: policeUrl, soldier: soldierUrl, 'classic-girl': classicGirlUrl, 'classic-boy': classicBoyUrl, trader: traderUrl, saiyan: saiyanUrl, vegeta: vegetaUrl, goku: gokuUrl, rose: roseUrl };
 
 export function hasFullCharacter(_outfit: OutfitKind, _wig: WigSelection = 'auto') {
   return true;
@@ -135,4 +136,32 @@ function FullCharacter({ outfit, moving, airborne, remote = false, seated = fals
 
 export function FullCharacterGlb(props: Parameters<typeof FullCharacter>[0]) {
   return <Suspense fallback={null}><FullCharacter {...props} /></Suspense>;
+}
+
+export function FirstPersonArmGlb({ outfit, side, appearance }: { outfit: FullCharacterModel; side: 'left' | 'right'; appearance?: CharacterAppearance }) {
+  const { scene } = useGLTF(models[outfit] ?? explorerUrl);
+  const arm = useMemo(() => {
+    const character = createCharacterRig(scene, outfit, 1, outfit === 'saiyan' ? undefined : appearance);
+    const source = character.getObjectByName(`${side}-arm`);
+    const clone = (source ?? character).clone(true);
+    clone.name = `first-person-${side}-arm`;
+    clone.scale.setScalar(0.65);
+    clone.position.set(side === 'left' ? -0.43 : 0.42, -0.05, -0.8);
+    clone.rotation.set(-0.35, side === 'left' ? -0.086 : 0.084, side === 'left' ? -0.215 : 0.21);
+    clone.traverse((object) => {
+      if (!(object instanceof Mesh)) return;
+      const materials = (Array.isArray(object.material) ? object.material : [object.material]).map((material) => {
+        const clone = material.clone();
+        clone.depthTest = false;
+        clone.depthWrite = false;
+        clone.fog = false;
+        return clone;
+      });
+      object.material = Array.isArray(object.material) ? materials : materials[0];
+      object.frustumCulled = false;
+      object.renderOrder = 10;
+    });
+    return clone;
+  }, [scene, outfit, side, appearance]);
+  return <primitive object={arm} />;
 }

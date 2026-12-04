@@ -1,6 +1,6 @@
 import type { Entity, World } from 'koota';
 import { Vector3 } from 'three';
-import { addVoxel, batchVoxelEdits, getBlockIndex, getWorldSeed, removeVoxel, streamChunks } from './chunks';
+import { batchVoxelEdits, getBlockIndex, getWorldSeed, removeVoxel, streamChunks } from './chunks';
 import { playSound } from './audio';
 import { nearestVillageAt } from './villages';
 import { villageChurchAt } from './villageBuildings';
@@ -11,7 +11,6 @@ import { groundAt } from './vehicles';
 import { useGameStore } from './store';
 import { translate } from './language';
 import { Explosion, ExplosionMaterial, ExplosionMesh, ExplosionPosition, Ghost, GhostMesh, GhostPosition, Player, PlayerBody, PlayerPosition, PlayerState, PlayerVelocity } from './traits';
-import { BlockKind } from './voxel';
 import type { Voxel } from './voxel';
 
 type Bounds = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -147,11 +146,6 @@ function explodeStructure(world: World, key: string, haunt: Haunt) {
       ExplosionMesh(),
       ExplosionMaterial(),
     );
-  }
-  for (let index = 0; index < 24; index += 1) {
-    const x = centerX + index % 7 - 3;
-    const z = centerZ + Math.floor(index / 7) * 2 - 5;
-    addVoxel(world, x, ground + 1, z, BlockKind.Wildfire, undefined, undefined, -1, undefined, undefined, false, true);
   }
   for (const entity of world.query(Ghost)) destroyGhost(entity);
   useGameStore.getState().setNotice(translate(`Les fantômes ont fait exploser le ${haunt.label} ! Tu as été projeté dehors.`, 'The ghosts destroyed the structure! You were thrown outside.', '¡Los fantasmas destruyeron la estructura! Saliste expulsado.'));

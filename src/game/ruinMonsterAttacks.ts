@@ -38,10 +38,15 @@ function aimed(world: World, origin: Vector3, target: Vector3, speed: number, an
   spawnFireball(world, origin, direction.clone().multiplyScalar(speed), 5, owner);
 }
 
-function radial(world: World, origin: Vector3, count: number, speed: number, owner: 'monster' | 'player' = 'monster') {
+function radial(world: World, origin: Vector3, count: number, speed: number, owner: 'monster' | 'player' = 'monster', aim?: Vector3) {
+  const forward = (aim ?? new Vector3(0, 1, 0)).clone().normalize();
+  const reference = Math.abs(forward.y) > 0.95 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0);
+  const right = new Vector3().crossVectors(reference, forward).normalize();
+  const vertical = new Vector3().crossVectors(forward, right).normalize();
   for (let index = 0; index < count; index += 1) {
     const angle = index / count * Math.PI * 2;
-    spawnFireball(world, origin, new Vector3(Math.sin(angle) * speed, 0, Math.cos(angle) * speed), 5, owner);
+    const velocity = right.clone().multiplyScalar(Math.cos(angle)).addScaledVector(vertical, Math.sin(angle)).multiplyScalar(speed);
+    spawnFireball(world, origin, velocity, 5, owner);
   }
 }
 
@@ -137,7 +142,7 @@ export function fireSaiyanAttack(kind: 'single' | 'burst' | 'nova' | 'rain') {
   const target = origin.clone().addScaledVector(direction, 24);
   if (kind === 'single') aimed(gameWorld, origin, target, 18, 0, 'player');
   else if (kind === 'burst') for (const angle of [-0.26, -0.13, 0, 0.13, 0.26]) aimed(gameWorld, origin, target, 17, angle, 'player');
-  else if (kind === 'nova') radial(gameWorld, origin, 16, 12, 'player');
+  else if (kind === 'nova') radial(gameWorld, origin, 16, 12, 'player', direction);
   else {
     for (let index = 0; index < 7; index += 1) {
       const angle = index / 7 * Math.PI * 2;

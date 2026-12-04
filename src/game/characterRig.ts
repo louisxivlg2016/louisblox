@@ -98,7 +98,7 @@ function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, 
     const z = (position.getZ(a) + position.getZ(b) + position.getZ(c)) / 3;
     const minX = Math.min(position.getX(a), position.getX(b), position.getX(c));
     const maxX = Math.max(position.getX(a), position.getX(b), position.getX(c));
-    const outsideTorso = outfit === 'king' ? minX > width * 0.32 || maxX < -width * 0.32 : Math.abs(x) > width * (outfit === 'saiyan' ? 0.16 : 0.26);
+    const outsideTorso = outfit === 'saiyan' ? minX > width * 0.24 || maxX < -width * 0.24 : outfit === 'king' ? minX > width * 0.32 || maxX < -width * 0.32 : Math.abs(x) > width * 0.26;
     const side = x < 0 ? 'left' : 'right';
     let part: Part = 'body';
     const headWidth = 0.28;
@@ -210,7 +210,7 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
         const kneeHeight = 0.24;
         const pivotY = floor + height * (part === 'head' ? 0.68 : part.endsWith('Arm') ? 0.7 : lowerLeg ? kneeHeight : hipHeight);
         const pivotX = part === 'head' ? 0 : side * width * (part.endsWith('Arm') ? outfit === 'saiyan' ? 0.24 : 0.28 : (outfit === 'trader' || outfit === 'king') ? 0.16 : 0.12);
-        const separation = part.endsWith('Arm') ? width * (outfit === 'king' ? 0.004 : 0.015) : part.endsWith('Leg') ? width * (outfit === 'police' || outfit === 'king' ? 0.0015 : 0.002) : 0;
+        const separation = part.endsWith('Arm') ? width * (outfit === 'delivery' ? 0.025 : outfit === 'military' ? 0.008 : outfit === 'king' ? 0.004 : 0.015) : part.endsWith('Leg') ? width * (outfit === 'police' || outfit === 'king' ? 0.0015 : 0.002) : 0;
         let pivot = rig[part];
         if (!pivot) {
           pivot = new Group();

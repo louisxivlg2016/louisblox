@@ -74,12 +74,6 @@ export function fireSystem(world: World, dt: number) {
         return;
       }
       fire.age += dt;
-      if (fire.generation < 0 && fire.age >= 8) {
-        const block = blocks.get(voxelKey(position.x, position.y, position.z));
-        if (block?.kind === fire.kind) removeVoxel(world, hitAt(block));
-        else extinguishFireAt(world, position.x, position.y, position.z);
-        return;
-      }
       fire.spreadIn = Math.max(0, fire.spreadIn - dt);
     });
 
@@ -89,7 +83,7 @@ export function fireSystem(world: World, dt: number) {
       const fire = entity.get(Fire);
       const position = entity.get(FirePosition);
       if (!fire || !position) return [];
-      return entity === mainFire && fire.generation >= 0 && fire.spreadIn <= 0 && blocks.get(voxelKey(position.x, position.y, position.z))?.kind === fire.kind ? [entity] : [];
+      return entity === mainFire && fire.spreadIn <= 0 && blocks.get(voxelKey(position.x, position.y, position.z))?.kind === fire.kind ? [entity] : [];
     });
     for (const entity of candidates) {
       const fire = entity.get(Fire)!;

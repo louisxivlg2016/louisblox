@@ -22,8 +22,8 @@ function seasonalPalette(original: string[]) {
 
 function seasonalGroundPalette(original: string[]) {
   const season = useSeasonStore.getState().season;
-  if (season === 'winter') return ['#e5eef2', '#f3f7f8', '#ffffff', '#d9e5eb', '#edf3f5'];
-  if (season === 'autumn') return ['#a59b48', '#b3a653', '#c0b45f', '#9b9142', '#cbc06b'];
+  if (season === 'winter') return ['#f4f4f4', '#ffffff', '#ffffff', '#eeeeee', '#fafafa'];
+  if (season === 'autumn') return ['#b84b18', '#d96a1b', '#ed8628', '#a63d12', '#f39a32'];
   if (season === 'spring') return ['#69a947', '#76b653', '#83b95b', '#69b34d', '#8ac563'];
   return original;
 }
@@ -69,7 +69,7 @@ export function texture(kind: BlockKind, face: 'side' | 'top' | 'bottom') {
   const foliage = kind === BlockKind.Leaves || kind === BlockKind.PineLeaves || kind === BlockKind.AutumnLeaves || kind === BlockKind.JungleLeaves || kind === BlockKind.JungleVine;
   const sapling = isSapling(kind);
   let palette = grassy && face === 'top' ? seasonalGroundPalette(palettes[kind]) : foliage || sapling ? seasonalPalette(palettes[kind]) : palettes[kind];
-  if (grassy && face !== 'top') palette = palettes[BlockKind.Dirt];
+  if (grassy && face !== 'top' && useSeasonStore.getState().season !== 'winter' && useSeasonStore.getState().season !== 'autumn') palette = palettes[BlockKind.Dirt];
 
   for (let x = 0; x < 16; x += 1) {
     for (let y = 0; y < 16; y += 1) {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { createPortal, useFrame, useThree } from '@react-three/fiber';
 import type { Group, Texture } from 'three';
 import { appearanceSkinColor } from '../game/appearance';
@@ -19,6 +19,7 @@ import { isCarpet, isPainting, isSlab, isStair, isUtilityBlock, slabSource, stai
 import { StairModel } from './StairModel';
 import { SlabModel } from './SlabModel';
 import { PaintingModel } from './PaintingBlocks';
+import { FirstPersonArmGlb } from './FullCharacterGlb';
 
 function createSkinTexture(base: string) {
   const canvas = document.createElement('canvas');
@@ -107,7 +108,7 @@ export function Hands() {
   return createPortal(
     <>
       <group visible={!eating}>
-      {[-0.43, 0.42].map((x) => <SleevedArm key={x} x={x} skinTexture={skinTexture} clothingTexture={clothingTexture} sleeveLength={outfit === 'footballer' ? 0.16 : 0.28} />)}
+      {(['left', 'right'] as const).map((side, index) => <Suspense key={side} fallback={<SleevedArm x={index === 0 ? -0.43 : 0.42} skinTexture={skinTexture} clothingTexture={clothingTexture} sleeveLength={outfit === 'footballer' ? 0.16 : 0.28} />}><FirstPersonArmGlb outfit={outfit === 'default' ? character === 'girl' ? 'classic-girl' : 'classic-boy' : outfit} side={side} appearance={appearance} /></Suspense>)}
       {typeof selected === 'number' ? (
         selected === BlockKind.Tnt || selected === BlockKind.Candle || selected === BlockKind.Campfire || selected === BlockKind.Wildfire ? (
           <group position={[0.46, -0.3, -1.04]} rotation={[0.08, 0.15, 0]} scale={0.32}>

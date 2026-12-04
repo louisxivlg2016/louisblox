@@ -6,7 +6,7 @@ import { CROP_KINDS } from './extraBlocks';
 import type { Voxel } from './voxel';
 
 export const CHUNK_SIZE = 16;
-export const VIEW_DISTANCE = 4;
+export const VIEW_DISTANCE = 3;
 export const SEA_LEVEL = 5;
 export const MIN_WORLD_Y = -256;
 export const MAX_BUILD_Y = Number.MAX_SAFE_INTEGER;

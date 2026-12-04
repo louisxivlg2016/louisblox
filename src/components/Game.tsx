@@ -97,6 +97,8 @@ function Atmosphere() {
   const angle = (environment.dayProgress - 0.25) * Math.PI * 2;
   const daylight = Math.max(0.08, Math.min(1, Math.sin(angle) * 0.9 + 0.3));
   const rainy = environment.weather !== 'clear';
+  const season = useSeasonStore((state) => state.season);
+  const seasonalSky = season === 'autumn' ? '#e99a52' : season === 'winter' ? '#f4f7fa' : null;
   const skyDaylight = Math.max(0, (daylight - 0.2) / 0.8);
   const center = camera.position;
   const cameraBlock = getBlockIndex(world).get(voxelKey(Math.floor(center.x + 0.5), Math.floor(center.y + 0.5), Math.floor(center.z + 0.5)));
@@ -108,16 +110,20 @@ function Atmosphere() {
     ? new Color('#101010')
     : underwater
       ? waterColor
-      : rainy
-        ? new Color('#46515b').lerp(new Color('#89949c'), daylight)
-        : new Color('#000000').lerp(new Color('#55b5ef'), skyDaylight);
+      : seasonalSky
+        ? new Color(seasonalSky)
+        : rainy
+          ? new Color('#46515b').lerp(new Color('#89949c'), daylight)
+          : new Color('#000000').lerp(new Color('#55b5ef'), skyDaylight);
   const fogColor = enclosed
     ? new Color('#101010')
     : underwater
       ? waterColor
-      : rainy
-        ? new Color('#56616a').lerp(new Color('#9aa4ab'), daylight)
-        : new Color('#000000').lerp(new Color('#8bc8ed'), skyDaylight);
+      : seasonalSky
+        ? new Color(seasonalSky)
+        : rainy
+          ? new Color('#56616a').lerp(new Color('#9aa4ab'), daylight)
+          : new Color('#000000').lerp(new Color('#8bc8ed'), skyDaylight);
   const sunPosition: [number, number, number] = [center.x + Math.cos(angle) * 100, center.y + Math.sin(angle) * 100, center.z - 50];
   const moonPosition: [number, number, number] = [center.x - Math.cos(angle) * 100, center.y - Math.sin(angle) * 100, center.z - 50];
   const sunVisible = !underwater && !rainy && Math.sin(angle) > -0.05;
