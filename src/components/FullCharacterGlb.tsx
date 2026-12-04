@@ -146,10 +146,23 @@ export function FirstPersonArmGlb({ outfit, side, appearance }: { outfit: FullCh
     const clone = (source ?? character).clone(true);
     clone.name = `first-person-${side}-arm`;
     clone.scale.setScalar(0.65);
-    clone.position.set(side === 'left' ? -0.43 : 0.42, -0.05, -0.8);
+    clone.position.set(side === 'left' ? -0.43 : 0.42, -0.45, -0.72);
     clone.rotation.set(-0.35, side === 'left' ? -0.086 : 0.084, side === 'left' ? -0.215 : 0.21);
     clone.traverse((object) => {
       if (!(object instanceof Mesh)) return;
+      const geometry = object.geometry.clone();
+      const position = geometry.getAttribute('position');
+      const index = geometry.index;
+      const indices: number[] = [];
+      for (let offset = 0; offset < (index?.count ?? position.count); offset += 3) {
+        const a = index?.getX(offset) ?? offset;
+        const b = index?.getX(offset + 1) ?? offset + 1;
+        const c = index?.getX(offset + 2) ?? offset + 2;
+        const y = (position.getY(a) + position.getY(b) + position.getY(c)) / 3;
+        if (y <= 0.02) indices.push(a, b, c);
+      }
+      geometry.setIndex(indices);
+      object.geometry = geometry;
       const materials = (Array.isArray(object.material) ? object.material : [object.material]).map((material) => {
         const clone = material.clone();
         clone.depthTest = false;
