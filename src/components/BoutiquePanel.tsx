@@ -44,7 +44,6 @@ import { isWarriorArena } from '../game/warriorArena';
 
 const SKIN_COLORS = ['#f0c7a6', '#e7a0aa', '#c98962', '#966045', '#704735', '#493329'];
 const HAIR_COLORS = ['#49382f', '#25232a', '#8a5838', '#d6b46a', '#d7d0c3', '#a74a82', '#4e79a7', '#50844a'];
-const EYE_COLORS = ['#273b4b', '#3d6e45', '#6f4d35', '#4e79a7', '#784da0', '#a13c3c'];
 const CLOTHING_COLORS = ['#4d83a7', '#9a5f9f', '#8e303d', '#526647', '#c467a5', '#2d467f', '#b98a53', '#35434c'];
 const OUTFIT_IMAGES: Record<OutfitKind, string> = { default: defaultBoyUrl, king: kingAvatarUrl, military: militaryAvatarUrl, knight: knightAvatarUrl, explorer: explorerAvatarUrl, princess: princessAvatarUrl, louis14: louis14AvatarUrl, louis15: louis15AvatarUrl, pirate: pirateAvatarUrl, corsair: corsairAvatarUrl, footballer: footballerAvatarUrl, firefighter: firefighterAvatarUrl, worker: workerAvatarUrl, miner: minerAvatarUrl, police: policeAvatarUrl, soldier: soldierAvatarUrl, trader: traderAvatarUrl, thief: thiefAvatarUrl, diver: diverAvatarUrl, delivery: deliveryAvatarUrl, saiyan: saiyanAvatarUrl, vegeta: vegetaAvatarUrl, goku: gokuAvatarUrl, rose: roseAvatarUrl };
 
@@ -163,10 +162,6 @@ export function BoutiquePanel() {
               </div>
             </>}
             </fieldset>
-            {outfit !== 'firefighter' && outfit !== 'louis15' && outfit !== 'knight' && <>
-              <h3>{translate('Couleur des yeux', 'Eye color')}</h3>
-              <div className="appearance-options">{EYE_COLORS.map((color) => <button key={color} className={`color-swatch ${appearance.eyeColor === color ? 'active' : ''}`} style={{ backgroundColor: color }} onClick={() => setAppearance({ eyeColor: color })} aria-label={`Eyes ${color}`} />)}</div>
-            </>}
             {<>
               <h3>{translate('Couleur des vêtements', 'Clothing color')}</h3>
               <div className="appearance-options">
