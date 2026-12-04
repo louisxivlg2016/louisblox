@@ -325,8 +325,10 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
           {modeBriefing && <MenuDialog title={translate(`Avant de jouer · ${modeBriefing.card.name}`, `Before playing · ${modeBriefing.card.name}`)} className="mode-briefing-modal" onClose={() => setModeBriefing(null)}>
             <span className="mode-briefing-eyebrow">{translate('Avant de jouer', 'Before playing')}</span>
             <h2>{modeBriefing.card.name}</h2>
-            <img className="mode-briefing-image" src={modeBriefing.card.image} alt={modeBriefing.card.alt} />
+            <img className={['mode-briefing-image', modeBriefing.card.mode === 'battle' && 'mode-briefing-arena-image'].filter(Boolean).join(' ')} src={modeBriefing.card.image} alt={modeBriefing.card.alt} />
             <p className="mode-briefing-description">{modeBriefing.card.description(enabled)}</p>
+            <span className="mode-briefing-costumes-label">{translate('Tous les costumes', 'All costumes', 'Todos los disfraces')}</span>
+            <img className="mode-briefing-costumes-image" src={charactersLoadingUrl} alt={translate('Tous les costumes disponibles', 'All available costumes', 'Todos los disfraces disponibles')} />
             <span className="mode-briefing-tag">{modeBriefing.card.tag(modeBriefing.solo ? false : enabled)}</span>
             {modeBriefing.card.mode === 'pirates' && <div className="mode-briefing-team"><strong>{translate('Choisis ton équipage', 'Choose your crew', 'Elige tu tripulación')}</strong><div><button type="button" className="battle-red" data-pirate-team="red" aria-pressed={pirateTeam === 'red'} onClick={() => setPirateTeam('red')}>{translate('Rouge', 'Red', 'Rojo')}</button><button type="button" className="battle-blue" data-pirate-team="blue" aria-pressed={pirateTeam === 'blue'} onClick={() => setPirateTeam('blue')}>{translate('Bleu', 'Blue', 'Azul')}</button></div><small>{translate('Tu apparaîtras directement sur ton bateau pirate.', 'You will spawn directly on your pirate ship.', 'Aparecerás directamente en tu barco pirata.')}</small></div>}
             <div className="mode-briefing-actions">
