@@ -8,7 +8,7 @@ import { appearanceHairColor, appearanceSkinColor } from './appearance';
 import type { OutfitKind } from './outfits';
 
 type Part = 'body' | 'head' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg' | 'leftLowerLeg' | 'rightLowerLeg';
-type Rig = Partial<Record<Exclude<Part, 'body'>, Group>>;
+type Rig = Partial<Record<Exclude<Part, 'body'>, Group>> & { hair?: Group };
 const CENTER_PIECE_OUTFITS = new Set(['delivery', 'police', 'worker', 'thief', 'diver', 'miner', 'trader', 'king', 'saiyan', 'vegeta', 'goku', 'rose']);
 const CAPPED_LEG_OUTFITS = new Set(['police', 'worker', 'miner']);
 
@@ -167,6 +167,35 @@ function createLegCap(geometry: BufferGeometry, indices: number[], side: number,
   return cap;
 }
 
+function addSaiyanHairRig(rig: Rig, height: number) {
+  const head = rig.head;
+  if (!head) return;
+  const hair = new Group();
+  hair.name = 'goku-hair';
+  const hairLine = height * 0.14;
+  for (const child of [...head.children]) {
+    if (!(child instanceof Mesh)) continue;
+    const geometry = child.geometry.clone();
+    const position = geometry.getAttribute('position');
+    const index = geometry.index;
+    const hairIndices: number[] = [];
+    const headIndices: number[] = [];
+    for (let offset = 0; offset < (index?.count ?? position.count); offset += 3) {
+      const a = index?.getX(offset) ?? offset;
+      const b = index?.getX(offset + 1) ?? offset + 1;
+      const c = index?.getX(offset + 2) ?? offset + 2;
+      const y = (position.getY(a) + position.getY(b) + position.getY(c)) / 3;
+      (y > hairLine ? hairIndices : headIndices).push(a, b, c);
+    }
+    child.geometry = geometry.clone().setIndex(headIndices);
+    if (hairIndices.length > 0) hair.add(new Mesh(geometry.clone().setIndex(hairIndices), child.material));
+  }
+  if (hair.children.length > 0) {
+    head.add(hair);
+    rig.hair = hair;
+  }
+}
+
 export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind, 'default'> | 'classic-girl' | 'classic-boy', scale: number, appearance?: Pick<CharacterAppearance, 'skinColor' | 'hairColor' | 'eyeColor' | 'eyebrowColor' | 'clothingColor' | 'originalHairColor' | 'originalSkinColor'>, removeWig = false) {
   const scene = SkeletonUtils.clone(source);
   scene.updateMatrixWorld(true);
@@ -238,6 +267,7 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
     rig.head.add(cover);
   }
   if (outfit === 'princess') addPrincessHair(rig.head ?? root, width, height, bounds.max.z - bounds.min.z, floor, rig.head ? -(floor + height * 0.68) : 0, appearance ? appearanceHairColor(appearance, 'girl') : undefined);
+  if (outfit === 'saiyan') addSaiyanHairRig(rig, height);
   root.userData.rig = rig;
   root.userData.armSwing = outfit === 'saiyan' ? 0.55 : 0.32;
   root.userData.keepLegsStraight = outfit === 'diver';
@@ -266,6 +296,10 @@ export function animateCharacterRig(root: Object3D, time: number, walking: boole
   turn(rig.rightLeg, straightLegs ? 0 : seated ? Math.PI / 2 : swing * 0.85, delta);
   turn(rig.leftLowerLeg, straightLegs ? 0 : seated ? -Math.PI / 2 : moving ? -Math.max(0, Math.sin(time * 7)) * 0.5 : 0, delta);
   turn(rig.rightLowerLeg, straightLegs ? 0 : seated ? -Math.PI / 2 : moving ? -Math.max(0, -Math.sin(time * 7)) * 0.5 : 0, delta);
+  if (rig.hair) {
+    rig.hair.rotation.x = MathUtils.damp(rig.hair.rotation.x, moving ? Math.sin(time * 7 + 0.8) * 0.055 : 0, 10, delta);
+    rig.hair.rotation.z = MathUtils.damp(rig.hair.rotation.z, moving ? Math.sin(time * 7) * 0.09 : 0, 10, delta);
+  }
 }
 
 export function attachCharacterHand(avatar: Object3D | null, hand: Group | null, fullCharacter: boolean) {

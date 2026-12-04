@@ -9,6 +9,7 @@ import { AnimalHit, AnimalMotion, AnimalPosition, Player, PlayerHealth, PlayerPo
 import { hasFireWarrior, hasGoldenWarrior } from './saiyan';
 import { findBattleTarget } from './battleCombat';
 import { requestBattleHit } from './battle';
+import { playerCameraAim } from './playerCamera';
 import { world as gameWorld } from './world';
 import { raycastVoxel } from './voxel';
 
@@ -137,8 +138,7 @@ export function fireSaiyanAttack(kind: 'single' | 'burst' | 'nova' | 'rain') {
   if (now < (saiyanAttackTimes.get(kind) ?? 0)) return false;
   const activeFireballs = gameWorld.query(RuinFireball).filter((fireball) => fireball.get(RuinFireball)?.owner === 'player').length;
   if (activeFireballs + saiyanAttackCosts[kind] > MAX_SAIYAN_FIREBALLS) return false;
-  const direction = new Vector3(-Math.sin(state.yaw) * Math.cos(state.pitch), Math.sin(state.pitch), -Math.cos(state.yaw) * Math.cos(state.pitch)).normalize();
-  const origin = position.clone().add(new Vector3(0, 1.62, 0)).addScaledVector(direction, 0.8);
+  const { origin, direction } = playerCameraAim(position, state);
   const target = origin.clone().addScaledVector(direction, 24);
   if (kind === 'single') aimed(gameWorld, origin, target, 18, 0, 'player');
   else if (kind === 'burst') for (const angle of [-0.26, -0.13, 0, 0.13, 0.26]) aimed(gameWorld, origin, target, 17, angle, 'player');

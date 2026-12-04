@@ -24,6 +24,7 @@ import { useMazeStore } from '../game/mazeClient';
 import { useFootballStore } from '../game/footballClient';
 import { useMazeCourseStore } from '../game/mazeCourses';
 import { RendererBoundary } from './RendererBoundary';
+import { setPlayerCamera } from '../game/playerCamera';
 
 function RendererRecovery() {
   const gl = useThree((state) => state.gl);
@@ -84,6 +85,7 @@ export function App() {
           fallback={null}
           onCreated={(r3f) => {
             const { gl, camera } = r3f;
+            setPlayerCamera(camera);
             if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') Object.assign(window, {
               louisbloxRenderer: gl,
               louisbloxDebug: async () => {
