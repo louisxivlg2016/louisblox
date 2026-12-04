@@ -265,7 +265,7 @@ export function FirstPersonArmGlb({ outfit, side, appearance }: { outfit: FullCh
     });
     clone.scale.setScalar(armHeight > 0 ? 0.44 / armHeight : 0.65);
     clone.position.set(side === 'left' ? -0.43 : 0.42, -0.45, -0.72);
-    clone.rotation.set(-0.35, side === 'left' ? -0.086 : 0.084, side === 'left' ? -0.215 : 0.21);
+    clone.rotation.set(-0.35, side === 'left' ? -0.086 : 0.084, Math.PI + (side === 'left' ? -0.215 : 0.21));
     return clone;
   }, [scene, outfit, side, appearance]);
   return <primitive object={arm} />;

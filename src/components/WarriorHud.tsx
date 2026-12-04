@@ -38,7 +38,7 @@ export function WarriorHud() {
   const setOutfit = useCharacterStore((state) => state.setOutfit);
   const arena = isWarriorArena();
   useEffect(() => {
-    if (!arena || mode !== 'play' || !enabled || status !== 'online' || team || !ready) return;
+    if (!arena || mode !== 'play' || team || enabled && (status !== 'online' || !ready)) return;
     clearInput();
     if (document.pointerLockElement) document.exitPointerLock();
     useGameStore.getState().setMode('pause');
@@ -51,7 +51,7 @@ export function WarriorHud() {
       useBattleStore.setState({ team: nextTeam, teams: { [localPlayerId ?? 'solo']: nextTeam } });
       setOutfit(outfit);
       respawnAtBase(world, nextTeam);
-      useGameStore.getState().setMode('play');
+      void requestPlay();
       return;
     }
     if (chooseBattleTeam(nextTeam)) {
