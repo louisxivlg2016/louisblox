@@ -159,7 +159,7 @@ export function FirstPersonArmGlb({ outfit, side, appearance }: { outfit: FullCh
         const b = index?.getX(offset + 1) ?? offset + 1;
         const c = index?.getX(offset + 2) ?? offset + 2;
         const y = (position.getY(a) + position.getY(b) + position.getY(c)) / 3;
-        if (y <= 0.02) indices.push(a, b, c);
+        if (y <= 0.12) indices.push(a, b, c);
       }
       geometry.setIndex(indices);
       object.geometry = geometry;
