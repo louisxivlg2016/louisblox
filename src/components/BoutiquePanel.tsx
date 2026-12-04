@@ -40,6 +40,7 @@ import { saveWorld } from '../game/save';
 import { world } from '../game/world';
 import { useMultiplayerStore } from '../game/multiplayerStore';
 import { useSaiyanStore } from '../game/saiyan';
+import { isWarriorArena } from '../game/warriorArena';
 
 const SKIN_COLORS = ['#f0c7a6', '#e7a0aa', '#c98962', '#966045', '#704735', '#493329'];
 const HAIR_COLORS = ['#49382f', '#25232a', '#8a5838', '#d6b46a', '#d7d0c3', '#a74a82', '#4e79a7', '#50844a'];
@@ -60,6 +61,7 @@ export function BoutiquePanel() {
   const setWig = useCharacterStore((state) => state.setWig);
   const setAppearance = useCharacterStore((state) => state.setAppearance);
   const battle = useGameStore((state) => state.gameplayMode === 'battle');
+  const warrior = isWarriorArena();
   const gameplayMode = useGameStore((state) => state.gameplayMode);
   const saiyanActive = useSaiyanStore((state) => state.active);
   const [tab, setTab] = useState<'shop' | 'settings'>('shop');
@@ -102,7 +104,7 @@ export function BoutiquePanel() {
                 const item = OUTFITS()[kind];
                 const locked = kind === 'saiyan' && !saiyanActive;
                 return (
-                  <button key={kind} className={`outfit-card ${outfit === kind ? 'active' : ''}`} onClick={() => setOutfit(kind)} disabled={battle && kind !== 'military' || locked} aria-pressed={outfit === kind} title={locked ? translate('Mange la viande d’un monstre bleu ou doré pour le débloquer.', 'Eat blue or golden monster meat to unlock it.', 'Come carne de monstruo azul o dorada para desbloquearlo.') : undefined}>
+                  <button key={kind} className={`outfit-card ${outfit === kind ? 'active' : ''}`} onClick={() => setOutfit(kind)} disabled={battle && (warrior ? kind !== outfit : kind !== 'military') || locked} aria-pressed={outfit === kind} title={locked ? translate('Mange la viande d’un monstre bleu ou doré pour le débloquer.', 'Eat blue or golden monster meat to unlock it.', 'Come carne de monstruo azul o dorada para desbloquearlo.') : undefined}>
                     <img className="outfit-swatch outfit-character-image" src={kind === 'default' && character === 'girl' ? defaultGirlUrl : OUTFIT_IMAGES[kind]} alt={item.name} />
                     <strong>{item.name}</strong>
                     <small>{locked ? translate('Viande de monstre bleu ou doré requise.', 'Blue or golden monster meat required.', 'Requiere carne de monstruo azul o dorada.') : item.description}</small>

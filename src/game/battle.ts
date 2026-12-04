@@ -10,8 +10,9 @@ import { useEffectStore } from './effects';
 import { pirateSpawn } from './pirates';
 import { pirateFortressSpawn } from './pirateFortress';
 import { footballSpawn } from './footballArena';
+import { isWarriorArena, warriorSpawn } from './warriorArena';
 
-export type BattleHitKind = 'bullet' | 'rifle' | 'arrow' | 'bomb' | 'melee';
+export type BattleHitKind = 'bullet' | 'rifle' | 'arrow' | 'bomb' | 'melee' | 'fireball';
 export type BattleEvent = { id: string; killerName: string; victimName: string };
 type Scores = { red: number; blue: number };
 
@@ -72,6 +73,7 @@ export function clearBattle() {
 export function respawnAtBase(world: World, team: BattleTeam | null, position = useGameStore.getState().gameplayMode === 'pirates' ? useGameStore.getState().worldTemplate === 'fortress' ? pirateFortressSpawn(team === 'blue' ? 'blue' : 'red') : pirateSpawn(team === 'blue' || team === 'green' || team === 'yellow' ? team : 'red') : useGameStore.getState().gameplayMode === 'football' ? footballSpawn(team === 'blue' ? 'blue' : 'red') : battleSpawn(team)) {
   const player = world.queryFirst(Player);
   if (!player) return;
+  if (isWarriorArena()) position = warriorSpawn(team);
   useEffectStore.getState().reset();
   if (player.get(PlayerMount)?.vehicle) dismount(world);
   player.get(PlayerPosition)?.set(position.x, position.y, position.z);

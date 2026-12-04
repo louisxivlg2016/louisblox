@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { useCharacterStore } from './characterStore';
 import { useGameStore } from './store';
+import { isWarriorArena } from './warriorArena';
 
 function initialActive() {
   try {
@@ -19,6 +20,11 @@ export function hasGoldenWarrior() {
 export function hasFlyingWarrior() {
   const outfit = useCharacterStore.getState().outfit;
   return hasGoldenWarrior() || outfit === 'goku' || outfit === 'vegeta' || outfit === 'rose';
+}
+
+export function hasFireWarrior() {
+  const outfit = useCharacterStore.getState().outfit;
+  return hasGoldenWarrior() || isWarriorArena() && (outfit === 'saiyan' || outfit === 'goku' || outfit === 'vegeta' || outfit === 'rose');
 }
 
 export function activateSaiyan() {

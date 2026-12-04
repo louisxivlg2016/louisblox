@@ -590,6 +590,10 @@ export function MultiplayerConnection() {
           applyFishSnapshots(world, data.fish.filter(isFishSnapshot));
           return;
         }
+        if (data.type === 'warrior-denied') {
+          useGameStore.getState().setNotice(translate('Ce guerrier est déjà choisi dans cette arène.', 'This warrior is already taken in this arena.'));
+          return;
+        }
         if (data.type === 'battle-state') {
           receiveBattleState(data);
           return;
@@ -666,7 +670,7 @@ export function MultiplayerConnection() {
           return;
         }
         if (data.type === 'world' && (data.seed === null || typeof data.seed === 'number') && Array.isArray(data.edits)) {
-          pendingWorld.current = { seed: data.seed, edits: data.edits as Array<[string, ChunkEdit]>, gameplayMode: isGameplayMode(data.gameplayMode) ? data.gameplayMode : 'creative', worldId: typeof data.worldId === 'string' ? data.worldId : undefined, worldName: typeof data.worldName === 'string' ? data.worldName : undefined, template: data.template === 'city-ancient' || data.template === 'city-modern' || data.template === 'custom' || data.template === 'fortress' ? data.template : 'nature', customWorld: sanitizeCustomWorld(data.customWorld) ?? undefined, protection: isWorldProtection(data.protection) ? data.protection : undefined, deadAnimals: Array.isArray(data.deadAnimals) ? data.deadAnimals.filter(isDeathId) : [], deadTraders: Array.isArray(data.deadTraders) ? data.deadTraders.filter(isDeathId) : [] };
+          pendingWorld.current = { seed: data.seed, edits: data.edits as Array<[string, ChunkEdit]>, gameplayMode: isGameplayMode(data.gameplayMode) ? data.gameplayMode : 'creative', worldId: typeof data.worldId === 'string' ? data.worldId : undefined, worldName: typeof data.worldName === 'string' ? data.worldName : undefined, template: data.template === 'city-ancient' || data.template === 'city-modern' || data.template === 'custom' || data.template === 'fortress' || data.template === 'warrior-arena' ? data.template : 'nature', customWorld: sanitizeCustomWorld(data.customWorld) ?? undefined, protection: isWorldProtection(data.protection) ? data.protection : undefined, deadAnimals: Array.isArray(data.deadAnimals) ? data.deadAnimals.filter(isDeathId) : [], deadTraders: Array.isArray(data.deadTraders) ? data.deadTraders.filter(isDeathId) : [] };
           applyPendingWorld();
           return;
         }

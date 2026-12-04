@@ -39,6 +39,7 @@ import { PirateWorld } from './PirateWorld';
 import { ExtinguisherSprays } from './ExtinguisherSpray';
 import { PIRATE_LOADOUT } from '../game/pirates';
 import { Chunk, Environment } from '../game/traits';
+import { isWarriorArena } from '../game/warriorArena';
 import { ConstructionGuide } from './ConstructionGuide';
 import { CustomWorldObjects } from './CustomWorldObjects';
 import { HeistLoot } from './HeistModels';
@@ -169,7 +170,7 @@ export function Game() {
     if (gameplayMode === 'pirates') useGameStore.setState({ hotbarSlots: [...PIRATE_LOADOUT], selected: PIRATE_LOADOUT[0], selectedSlot: 0 });
   }, [gameplayMode]);
   useEffect(() => {
-    if (gameplayMode === 'battle' && outfit !== 'military') setOutfit('military');
+    if (gameplayMode === 'battle' && !isWarriorArena() && outfit !== 'military') setOutfit('military');
     if (gameplayMode === 'pirates' && outfit !== 'pirate' && outfit !== 'corsair') setOutfit('pirate');
     if (gameplayMode === 'football' && outfit !== 'footballer') setOutfit('footballer');
     if (gameplayMode === 'delivery' && outfit !== 'delivery') setOutfit('delivery');

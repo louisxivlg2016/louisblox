@@ -7,6 +7,8 @@ import { useGameStore } from '../game/store';
 import { MatchResultActions } from './MatchResultActions';
 import { MultiplayerWaitNotice } from './MultiplayerWaitNotice';
 import { translate } from '../game/language';
+import { isWarriorArena } from '../game/warriorArena';
+import { WarriorHud } from './WarriorHud';
 
 export function BattleHud() {
   const gameplayMode = useGameStore((state) => state.gameplayMode);
@@ -24,12 +26,14 @@ export function BattleHud() {
   const events = useBattleStore((state) => state.events);
   const deadUntil = useBattleStore((state) => state.deadUntil);
   const winner = useBattleStore((state) => state.winner);
+  const arena = isWarriorArena();
   useEffect(() => {
-    if (mode !== 'play' || gameplayMode !== 'battle' || !enabled || status !== 'online' || team || !ready) return;
+    if (arena || mode !== 'play' || gameplayMode !== 'battle' || !enabled || status !== 'online' || team || !ready) return;
     clearInput();
     if (document.pointerLockElement) document.exitPointerLock();
     useGameStore.getState().setMode('pause');
-  }, [gameplayMode, enabled, status, team, mode, ready]);
+  }, [arena, gameplayMode, enabled, status, team, mode, ready]);
+  if (arena) return <WarriorHud />;
   const selectTeam = (nextTeam: 'red' | 'blue' | 'solo') => {
     if (chooseBattleTeam(nextTeam)) void requestPlay();
   };

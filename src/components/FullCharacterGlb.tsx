@@ -68,15 +68,6 @@ function PrinceZafirEyes() {
   </group>;
 }
 
-function RoseNocturneEyes() {
-  return <group name="rose-nocturne-eyes">
-    {[-1, 1].map((side) => <mesh key={side} position={[side * 0.058, 0.024, 0.134]} scale={[0.012, 0.016, 0.005]}>
-      <sphereGeometry args={[1, 32, 24]} />
-      <meshBasicMaterial color="#171014" toneMapped={false} />
-    </mesh>)}
-  </group>;
-}
-
 function FullCharacter({ outfit, moving, airborne, remote = false, seated = false, emote = null, headRef, appearance, headAccessory, profileAvatar = 'pixel', hideHair = false, hasCostumeWig = false }: { outfit: FullCharacterModel; moving?: boolean; airborne?: boolean; remote?: boolean; seated?: boolean; emote?: EmoteKind | null; headRef?: Ref<Object3D>; appearance?: CharacterAppearance; headAccessory?: ReactNode; profileAvatar?: import('../game/avatar').ProfileAvatarKind; hideHair?: boolean; hasCostumeWig?: boolean }) {
   const group = useRef<Object3D>(null);
   const { scene } = useGLTF(models[outfit] ?? explorerUrl);
@@ -144,7 +135,6 @@ function FullCharacter({ outfit, moving, airborne, remote = false, seated = fals
       {outfit === 'police' && head ? createPortal(<PoliceSunglasses />, head) : null}
       {outfit === 'explorer' && head && appearance ? createPortal(<ExplorerMouth appearance={appearance} />, head) : null}
       {outfit === 'vegeta' && head ? createPortal(<PrinceZafirEyes />, head) : null}
-      {outfit === 'rose' && head ? createPortal(<RoseNocturneEyes />, head) : null}
       {outfit === 'louis14' && hasCostumeWig && head && appearance ? createPortal(<Louis14FaceDetails appearance={appearance} />, head) : null}
     </group>
   );

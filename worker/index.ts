@@ -55,13 +55,20 @@ type VoxelEdit = number | {
 } | null;
 type EditEntry = [string, VoxelEdit];
 type GameplayMode = 'survival' | 'creative' | 'battle' | 'city-ancient' | 'city-modern' | 'pirates' | 'football' | 'maze' | 'heist' | 'delivery' | 'skyfall' | 'planet' | 'deep-dive' | 'roleplay';
-type WorldTemplate = 'nature' | 'city-ancient' | 'city-modern' | 'custom' | 'fortress';
+type WorldTemplate = 'nature' | 'city-ancient' | 'city-modern' | 'custom' | 'fortress' | 'warrior-arena';
 type BattleTeam = 'red' | 'blue' | 'green' | 'yellow' | `solo:${string}`;
 
 function soloSpawn() {
   const angle = Math.random() * Math.PI * 2;
   const radius = 11 + Math.random() * 8;
   return { x: Math.round(Math.cos(angle) * radius * 10) / 10, y: 8.51, z: Math.round(Math.sin(angle) * radius * 10) / 10 };
+}
+
+function warriorSpawn(team: BattleTeam) {
+  if (team === 'blue') return { x: 24, y: 8.51, z: 0 };
+  if (team === 'green') return { x: 0, y: 8.51, z: 24 };
+  if (team === 'yellow') return { x: -24, y: 8.51, z: 0 };
+  return { x: 0, y: 8.51, z: -24 };
 }
 type WorldProtection = { ownerId: string; centerX: number; centerZ: number; radius: 500; enabled: boolean; allowedPlayerIds: string[]; allowedPlayersOnly?: boolean; canBreak?: boolean; canPlace?: boolean; allowDestructiveFire?: boolean; allowCampfire?: boolean; allowFloodingWater?: boolean; allowCalmWater?: boolean; bannedPlayerIds?: string[]; bannedPlayerNames?: Record<string, string> };
 type TribeHome = { x: number; y: number; z: number; yaw: number; pitch: number };
@@ -116,9 +123,9 @@ const corsHeaders = {
 };
 const facings = new Set(['north', 'south', 'east', 'west']);
 const maxBlockKind = Math.max(...Object.values(BlockKind));
-const outfits = new Set(['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'police', 'soldier', 'trader']);
+const outfits = new Set(['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery', 'saiyan', 'vegeta', 'goku', 'rose']);
 const wigs = new Set(['auto', 'none', 'louis14', 'louis15']);
-const profileAvatars = new Set(['pixel', 'girl', 'girl-dark', 'girl-brown', 'girl-red', 'girl-black', 'boy', 'boy-dark', 'boy-brown', 'boy-red', 'boy-black', 'louis14', 'louis15', 'king', 'explorer', 'princess', 'knight', 'military', 'pirate', 'footballer', 'firefighter', 'worker', 'police', 'soldier', 'trader']);
+const profileAvatars = new Set(['pixel', 'girl', 'girl-dark', 'girl-brown', 'girl-red', 'girl-black', 'boy', 'boy-dark', 'boy-brown', 'boy-red', 'boy-black', 'louis14', 'louis15', 'king', 'explorer', 'princess', 'knight', 'military', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery', 'saiyan', 'vegeta', 'goku', 'rose']);
 const potionEffects = new Set(['speed', 'slowness', 'jump', 'doubleJump', 'haste', 'strength', 'weakness', 'defence', 'regeneration', 'poison', 'invisibility', 'heatResistance', 'knockback']);
 
 function parseHorse(value: unknown): PlayerState['horse'] {
@@ -629,6 +636,7 @@ export class GameRoom extends DurableObject<Env> {
       return new Response('Expected a WebSocket upgrade', { status: 426, headers: corsHeaders });
     }
     await this.ensureWorld();
+    if (this.worldTemplate === 'warrior-arena' && this.ctx.getWebSockets().length >= 4) return new Response('Warrior arena is full (4 players maximum)', { status: 403, headers: corsHeaders });
     const [client, server] = Object.values(new WebSocketPair());
     const params = url.searchParams;
     const requestedPlayerId = params.get('playerId');
@@ -917,7 +925,8 @@ export class GameRoom extends DurableObject<Env> {
     if (type === 'battle-team') {
       const attachment = this.attachment(ws);
       const requestedTeam = (data as { team?: unknown }).team;
-      if (!attachment || (this.gameplayMode !== 'battle' && this.gameplayMode !== 'pirates' && this.gameplayMode !== 'football') || (requestedTeam !== 'red' && requestedTeam !== 'blue' && requestedTeam !== 'green' && requestedTeam !== 'yellow' && requestedTeam !== 'solo' && requestedTeam !== 'auto') || (this.gameplayMode !== 'pirates' && (requestedTeam === 'green' || requestedTeam === 'yellow'))) return;
+      const warriorArena = this.gameplayMode === 'battle' && this.worldTemplate === 'warrior-arena';
+      if (!attachment || (this.gameplayMode !== 'battle' && this.gameplayMode !== 'pirates' && this.gameplayMode !== 'football') || (requestedTeam !== 'red' && requestedTeam !== 'blue' && requestedTeam !== 'green' && requestedTeam !== 'yellow' && requestedTeam !== 'solo' && requestedTeam !== 'auto') || (!warriorArena && this.gameplayMode !== 'pirates' && (requestedTeam === 'green' || requestedTeam === 'yellow')) || (warriorArena && (requestedTeam === 'solo' || requestedTeam === 'auto'))) return;
       let team: BattleTeam;
       if (this.gameplayMode === 'pirates') {
         const selected = this.pirates.chooseTeam(attachment, requestedTeam);
@@ -929,7 +938,16 @@ export class GameRoom extends DurableObject<Env> {
         team = selected;
       } else {
         if (requestedTeam === 'auto') return;
-        team = requestedTeam === 'solo' ? `solo:${attachment.playerId}` : requestedTeam;
+        if (warriorArena) {
+          if (this.players(attachment.playerId).some((player) => player.team === requestedTeam)) {
+            ws.send(JSON.stringify({ type: 'warrior-denied' }));
+            this.broadcastBattleState();
+            return;
+          }
+          team = requestedTeam as 'red' | 'blue' | 'green' | 'yellow';
+          attachment.outfit = requestedTeam === 'red' ? 'saiyan' : requestedTeam === 'blue' ? 'vegeta' : requestedTeam === 'green' ? 'goku' : 'rose';
+          this.broadcast({ type: 'outfit', playerId: attachment.playerId, outfit: attachment.outfit });
+        } else team = requestedTeam === 'solo' ? `solo:${attachment.playerId}` : requestedTeam;
       }
       const changed = attachment.team !== team;
       attachment.team = team;
@@ -991,7 +1009,7 @@ export class GameRoom extends DurableObject<Env> {
         return;
       }
       if (this.gameplayMode !== 'battle' || !attacker?.team || typeof targetId !== 'string') return;
-      if (kind !== 'bullet' && kind !== 'rifle' && kind !== 'arrow' && kind !== 'bomb' && kind !== 'melee') return;
+      if (kind !== 'bullet' && kind !== 'rifle' && kind !== 'arrow' && kind !== 'bomb' && kind !== 'melee' && kind !== 'fireball') return;
       const now = Date.now();
       if (now - (this.battleHits.get(attacker.playerId) ?? 0) < (kind === 'bomb' ? 0 : kind === 'rifle' ? 80 : 150)) return;
       const targetSocket = this.ctx.getWebSockets().find((socket) => this.attachment(socket)?.playerId === targetId);
@@ -1001,7 +1019,7 @@ export class GameRoom extends DurableObject<Env> {
       const distance = Math.hypot(target.state.x - attacker.state.x, target.state.y - attacker.state.y, target.state.z - attacker.state.z);
       if (distance > (kind === 'melee' ? 6 : 90)) return;
       this.battleHits.set(attacker.playerId, now);
-      const baseDamage = kind === 'bomb' ? 3 : kind === 'melee' || kind === 'rifle' ? 2 : 1;
+      const baseDamage = kind === 'bomb' ? 3 : kind === 'melee' || kind === 'rifle' || kind === 'fireball' ? 2 : 1;
       const attack = (attacker.state.effects?.includes('strength') ? 2 : 1) * (attacker.state.effects?.includes('weakness') ? 0.5 : 1);
       const defence = target.state.effects?.includes('defence') ? 0.5 : 1;
       const damage = Math.max(1, Math.round(baseDamage * attack * defence));
@@ -1028,7 +1046,7 @@ export class GameRoom extends DurableObject<Env> {
         killerName: attacker.name,
         victimName: target.name,
       });
-      const position = target.team === 'red' ? { x: -16, y: 8.51, z: 0 } : target.team === 'blue' ? { x: 16, y: 8.51, z: 0 } : soloSpawn();
+      const position = this.worldTemplate === 'warrior-arena' ? warriorSpawn(target.team) : target.team === 'red' ? { x: -16, y: 8.51, z: 0 } : target.team === 'blue' ? { x: 16, y: 8.51, z: 0 } : soloSpawn();
       target.state.effects = [];
       target.state.dead = true;
       target.regenerationNextAt = undefined;
@@ -1242,7 +1260,7 @@ export class GameRoom extends DurableObject<Env> {
         const mode = (data as { gameplayMode?: unknown }).gameplayMode;
         this.gameplayMode = mode === 'survival' || mode === 'battle' || mode === 'city-ancient' || mode === 'city-modern' || mode === 'pirates' || mode === 'football' || mode === 'maze' || mode === 'heist' || mode === 'delivery' || mode === 'skyfall' || mode === 'planet' || mode === 'deep-dive' || mode === 'roleplay' ? mode : 'creative';
         const template = (data as { template?: unknown }).template;
-        this.worldTemplate = template === 'city-ancient' || template === 'city-modern' || template === 'custom' || template === 'fortress' ? template : 'nature';
+        this.worldTemplate = template === 'city-ancient' || template === 'city-modern' || template === 'custom' || template === 'fortress' || template === 'warrior-arena' ? template : 'nature';
         if (this.worldTemplate === 'custom') {
           const customWorld = sanitizeCustomWorld((data as { customWorld?: unknown }).customWorld);
           if (!customWorld) return;
@@ -1325,7 +1343,7 @@ export class GameRoom extends DurableObject<Env> {
     if (type === 'outfit') {
       const attachment = this.attachment(ws);
       const outfit = (data as { outfit?: unknown }).outfit;
-      if (!attachment || typeof outfit !== 'string' || !outfits.has(outfit)) return;
+      if (!attachment || typeof outfit !== 'string' || !outfits.has(outfit) || this.worldTemplate === 'warrior-arena' && outfit !== attachment.outfit) return;
       attachment.outfit = outfit;
       ws.serializeAttachment(attachment);
       this.broadcast({ type: 'outfit', playerId: attachment.playerId, outfit }, ws);

@@ -6,7 +6,9 @@ import { MIN_WORLD_Y } from './levels';
 import { translate } from './language';
 import { useGameStore } from './store';
 import { AnimalHit, AnimalMotion, AnimalPosition, Player, PlayerHealth, PlayerPosition, PlayerState, RuinFireball, RuinFireballMesh, RuinFireballPosition, RuinFireballVelocity, RuinMonsterCombat } from './traits';
-import { hasGoldenWarrior } from './saiyan';
+import { hasFireWarrior, hasGoldenWarrior } from './saiyan';
+import { findBattleTarget } from './battleCombat';
+import { requestBattleHit } from './battle';
 import { world as gameWorld } from './world';
 import { raycastVoxel } from './voxel';
 
@@ -94,9 +96,11 @@ export function ruinMonsterAttackSystem(world: World, dt: number) {
     direction.copy(step).normalize();
     const hit = raycastVoxel(blocks, position, direction, distance);
     const hitPlayer = fireball.owner === 'monster' && playerAlive && player && position.distanceTo(player) < 1;
-    const target = fireball.owner === 'player' ? findAnimalTarget(world, position, direction, distance + 0.8) : null;
-    if (hitPlayer || target || hit || fireball.time > 6 || position.y < MIN_WORLD_Y) {
+    const battleTarget = fireball.owner === 'player' ? findBattleTarget(world, position, direction, distance + 0.8) : null;
+    const target = fireball.owner === 'player' && !battleTarget ? findAnimalTarget(world, position, direction, distance + 0.8) : null;
+    if (hitPlayer || battleTarget || target || hit || fireball.time > 6 || position.y < MIN_WORLD_Y) {
       if (hitPlayer) damagePlayer(world, hasGoldenWarrior() ? 1 : fireball.damage);
+      if (battleTarget) requestBattleHit(battleTarget.playerId, 'fireball');
       if (target) damageAnimal(world, target.entity, fireball.damage, position, true);
       if (hit && fireball.owner === 'player') {
         const impact = position.clone().addScaledVector(direction, hit.distance);
@@ -119,7 +123,7 @@ const saiyanAttackCosts = { single: 1, burst: 5, nova: 16, rain: 7 } as const;
 const MAX_SAIYAN_FIREBALLS = 32;
 
 export function fireSaiyanAttack(kind: 'single' | 'burst' | 'nova' | 'rain') {
-  if (!hasGoldenWarrior()) return false;
+  if (!hasFireWarrior()) return false;
   const entity = gameWorld.queryFirst(Player);
   const position = entity?.get(PlayerPosition);
   const state = entity?.get(PlayerState);

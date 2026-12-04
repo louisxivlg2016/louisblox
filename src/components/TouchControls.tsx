@@ -9,7 +9,7 @@ import { translate } from '../game/language';
 import { honk, toggleHeadlights, useVehicleControls } from '../game/vehicleControls';
 import { isAnimalMount } from '../game/vehicleTypes';
 import { allowsBackpack } from '../game/worldMode';
-import { hasFlyingWarrior, useSaiyanStore } from '../game/saiyan';
+import { hasFireWarrior, hasFlyingWarrior, useSaiyanStore } from '../game/saiyan';
 import { useCharacterStore } from '../game/characterStore';
 import { fireSaiyanAttack } from '../game/ruinMonsterAttacks';
 
@@ -69,9 +69,9 @@ export function TouchControls() {
   const knob = useRef<HTMLDivElement>(null);
   const football = useGameStore((state) => state.gameplayMode === 'football');
   const gameplayMode = useGameStore((state) => state.gameplayMode);
-  const saiyanActive = useSaiyanStore((state) => state.active);
-  const outfit = useCharacterStore((state) => state.outfit);
-  const goldenWarrior = saiyanActive && outfit === 'saiyan';
+  useSaiyanStore((state) => state.active);
+  useCharacterStore((state) => state.outfit);
+  const fireWarrior = hasFireWarrior();
   const selected = useGameStore((state) => state.selected);
   const balloonSelected = typeof selected === 'string' && getItemMeta(selected).shape === 'balloon';
   const flightAllowed = hasFlyingWarrior() || balloonSelected || !['pirates', 'football', 'maze', 'survival', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay'].includes(gameplayMode);
@@ -180,7 +180,7 @@ export function TouchControls() {
         >
           {translate('Caméra', 'Camera', 'Cámara')}
         </button>
-        {goldenWarrior && !riding && <div className="saiyan-touch-actions" aria-label={translate('Pouvoirs dorés', 'Golden powers')}>
+        {fireWarrior && !riding && <div className="saiyan-touch-actions" aria-label={translate('Pouvoirs de feu', 'Fire powers')}>
           <button type="button" className="touch-button" onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); fireSaiyanAttack('single'); }}>Feu</button>
           <button type="button" className="touch-button" onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); fireSaiyanAttack('burst'); }}>Rafale</button>
           <button type="button" className="touch-button" onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); fireSaiyanAttack('nova'); }}>Nova</button>

@@ -23,6 +23,7 @@ import { animalSeatOffset } from '../mounts';
 import { moveCabinPlayer } from './cabinPlayerSystem';
 import { keepOutOfSolidEntities } from '../solidEntities';
 import { hasFlyingWarrior, hasGoldenWarrior } from '../saiyan';
+import { isWarriorArena } from '../warriorArena';
 import { translate } from '../language';
 import { getItemMeta } from '../items';
 
@@ -204,8 +205,9 @@ export function playerSystem(world: World, dt: number, spawn: { x: number; y: nu
 
   const gameplayMode = useGameStore.getState().gameplayMode;
   if (gameplayMode === 'battle') {
-    next.x = Math.max(-BATTLE_LIMIT, Math.min(BATTLE_LIMIT, next.x));
-    next.z = Math.max(-BATTLE_LIMIT, Math.min(BATTLE_LIMIT, next.z));
+    const limit = isWarriorArena() ? 29.5 : BATTLE_LIMIT;
+    next.x = Math.max(-limit, Math.min(limit, next.x));
+    next.z = Math.max(-limit, Math.min(limit, next.z));
   } else if (gameplayMode === 'pirates') {
     next.x = Math.max(-63.5, Math.min(63.5, next.x));
     next.z = Math.max(-47.5, Math.min(47.5, next.z));
