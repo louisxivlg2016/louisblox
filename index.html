@@ -1458,11 +1458,11 @@
         .tribe-toggle { top: 18px; }
       }
       .world-loading-overlay { position: fixed; inset: 0; z-index: 100; overflow: hidden; display: grid; place-items: center; background: #101820; pointer-events: auto; }
-      .world-loading-shade { position: absolute; inset: 0; background: radial-gradient(circle at 50% 35%, #24384b, #101820 70%); }
-      .world-loading-content { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 0; padding: 20px; color: #fff; text-align: center; text-shadow: 0 2px 6px #000; }
+      .world-loading-shade { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(16,24,32,.12) 20%, rgba(16,24,32,.82) 100%); }
+      .world-loading-content { position: absolute; bottom: 30px; left: 50%; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(760px, calc(100% - 32px)); padding: 18px 20px; transform: translateX(-50%); color: #fff; text-align: center; text-shadow: 0 2px 6px #000; background: rgba(16,24,32,.72); border: 2px solid rgba(255,193,60,.65); }
       .world-loading-content strong { color: #ffb128; font-size: clamp(26px, 5vw, 52px); letter-spacing: 2px; }
       .world-loading-content span { font-size: clamp(13px, 2vw, 20px); font-weight: 700; }
-      .world-loading-mode-image { display: block; width: min(320px, 72vw); max-height: 42vh; aspect-ratio: 1; object-fit: contain; background: #111b29; border: 3px solid #ffc13c; box-shadow: 0 10px 30px #0008; image-rendering: auto; }
+      .world-loading-mode-image { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; background: #111b29; border: 0; image-rendering: auto; }
       .world-loading-content .world-loading-mode-name { color: #fff; font-size: clamp(18px, 3vw, 30px); }
       .world-loading-dots { display: flex; gap: 9px; }
       .world-loading-dots i { width: 10px; height: 10px; border-radius: 50%; background: #ffffff66; transition: background .15s, transform .15s; }
