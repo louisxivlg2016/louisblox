@@ -266,15 +266,16 @@ export function CreateWorldDialog({ onClose, onCreate, onPlay, initialMultiplaye
             <label><input type="radio" name="world-sharing" checked={options.multiplayer} onChange={() => change('multiplayer', true)} /> {translate('Multijoueur', 'Multiplayer', 'Multijugador')}</label>
           </fieldset>
           <label htmlFor="create-world-mode">{translate('Mode de jeu', 'Game mode', 'Modo de juego')}
-            <select id="create-world-mode" value={options.mode} onChange={(event) => change('mode', event.target.value as GameplayMode)}>
+            <select id="create-world-mode" value={options.mode} onChange={(event) => { const mode = event.target.value as GameplayMode; change('mode', mode); if (mode !== 'battle' && options.template === 'warrior-arena') change('template', 'nature'); }}>
               {Object.entries(GAMEPLAY_MODE_LABELS()).map(([mode, label]) => <option key={mode} value={mode}>{label}</option>)}
             </select>
           </label>
           <label htmlFor="create-world-template">{translate('Terrain', 'Terrain', 'Terreno')}
-            <select id="create-world-template" value={options.template} onChange={(event) => { const template = event.target.value as WorldTemplate; change('template', template); if (template === 'custom') openTab('editor'); }}>
+            <select id="create-world-template" value={options.template} onChange={(event) => { const template = event.target.value as WorldTemplate; change('template', template); if (template === 'warrior-arena') change('mode', 'battle'); if (template === 'custom') openTab('editor'); }}>
               <option value="nature">{translate('Monde naturel infini', 'Infinite natural world')}</option>
               <option value="city-ancient">{translate('Ville ancienne déjà construite', 'Pre-built historic city')}</option>
               <option value="city-modern">{translate('Ville moderne déjà construite', 'Pre-built modern city')}</option>
+              <option value="warrior-arena">{translate('Arène des guerriers · 4 héros', 'Warrior arena · 4 heroes', 'Arena de guerreros · 4 héroes')}</option>
               <option value="custom">{translate('Monde personnalisé · code et éditeur', 'Custom world · code and editor')}</option>
             </select>
           </label>
