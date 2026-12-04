@@ -44,6 +44,7 @@ import warriorArenaUrl from '../../assets/menu/warrior-arena.png';
 import charactersLoadingUrl from '../../assets/loading/characters.webp';
 import jobsLoadingUrl from '../../assets/loading/jobs.webp';
 import royalsLoadingUrl from '../../assets/loading/royals.webp';
+import battleArenaLoadingUrl from '../../assets/loading/battle-arena.png';
 import citiesFrUrl from '../../assets/menu/cities.webp';
 import citiesEnUrl from '../../assets/menu/english/built-city.webp';
 import citiesEsUrl from '../../assets/menu/spanish/ciudad-contruida.webp';
@@ -150,7 +151,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const currentMode = useGameStore((state) => state.gameplayMode);
   const currentTemplate = useGameStore((state) => state.worldTemplate);
   const loadingCard = MODE_CARDS().find((card) => card.mode === (loadingSelection.current?.mode ?? currentMode) && (!card.template || card.template === (loadingSelection.current?.template ?? currentTemplate)));
-  const loadingImage = loadingCard?.template === 'warrior-arena' ? loadingCard.image : loadingCard?.mode === 'city-ancient' ? royalsLoadingUrl : loadingCard?.mode === 'roleplay' || loadingCard?.mode === 'city-modern' ? jobsLoadingUrl : charactersLoadingUrl;
+  const loadingImage = loadingCard?.template === 'warrior-arena' ? loadingCard.image : loadingCard?.mode === 'battle' ? battleArenaLoadingUrl : loadingCard?.mode === 'city-ancient' ? royalsLoadingUrl : loadingCard?.mode === 'roleplay' || loadingCard?.mode === 'city-modern' ? jobsLoadingUrl : charactersLoadingUrl;
   const [browseMode, setBrowseMode] = useState<GameplayMode>(currentMode);
   useEffect(() => {
     try {
