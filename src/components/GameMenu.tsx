@@ -41,6 +41,9 @@ import battleFrUrl from '../../assets/menu/battle.webp';
 import battleEnUrl from '../../assets/menu/english/combat-mode.webp';
 import battleEsUrl from '../../assets/menu/spanish/modo-conbate.webp';
 import warriorArenaUrl from '../../assets/menu/warrior-arena.png';
+import charactersLoadingUrl from '../../assets/loading/characters.webp';
+import jobsLoadingUrl from '../../assets/loading/jobs.webp';
+import royalsLoadingUrl from '../../assets/loading/royals.webp';
 import citiesFrUrl from '../../assets/menu/cities.webp';
 import citiesEnUrl from '../../assets/menu/english/built-city.webp';
 import citiesEsUrl from '../../assets/menu/spanish/ciudad-contruida.webp';
@@ -147,6 +150,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const currentMode = useGameStore((state) => state.gameplayMode);
   const currentTemplate = useGameStore((state) => state.worldTemplate);
   const loadingCard = MODE_CARDS().find((card) => card.mode === (loadingSelection.current?.mode ?? currentMode) && (!card.template || card.template === (loadingSelection.current?.template ?? currentTemplate)));
+  const loadingImage = loadingCard?.template === 'warrior-arena' ? loadingCard.image : loadingCard?.mode === 'city-ancient' ? royalsLoadingUrl : loadingCard?.mode === 'roleplay' || loadingCard?.mode === 'city-modern' ? jobsLoadingUrl : charactersLoadingUrl;
   const [browseMode, setBrowseMode] = useState<GameplayMode>(currentMode);
   useEffect(() => {
     try {
@@ -313,7 +317,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
           {enabled && <PlayerWorlds onPlay={onPlay} />}
           <MenuActionBar multiplayer={enabled} onMultiplayer={() => setEnabled(true)} onCreate={() => { setCreateInitialMultiplayer(undefined); setCreateOpen(true); }} onProfile={() => setProfileOpen(true)} createDisabled={full} />
           {enabled && error && <p className="multiplayer-error" role="alert">{error}</p>}
-          {pendingWorld && <WorldLoadingOverlay multiplayer={enabled} image={loadingCard?.image} name={loadingCard?.name} alt={loadingCard?.alt} />}
+          {pendingWorld && <WorldLoadingOverlay multiplayer={enabled} image={loadingImage} name={loadingCard?.name} alt={loadingCard?.alt} />}
           {full && <div className="world-limit-notice" role="alert"><strong>{translate(`Limite de ${MAX_WORLDS} mondes atteinte`, `${MAX_WORLDS}-world limit reached`)}</strong><span>{translate('Ouvre « Mes mondes » et supprimes-en un avant de créer ou de rejouer une partie.', 'Open “My worlds” and delete one before creating or replaying a game.')}</span></div>}
           {createOpen && <CreateWorldDialog initialMultiplayer={createInitialMultiplayer} onClose={() => setCreateOpen(false)} onCreate={(options) => create(options.mode, options.multiplayer, options)} onPlay={onPlay} />}
           {profileOpen && <ProfileDialog onClose={() => setProfileOpen(false)} />}
