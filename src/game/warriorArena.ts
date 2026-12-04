@@ -34,16 +34,20 @@ export function warriorSpawn(team: BattleTeam | null) {
   return { x: 0, y: 8.51, z: -24 };
 }
 
+function arenaTile(x: number, z: number) {
+  return (x + z) % 2 === 0 ? EXTRA_BLOCKS.ConcreteWhite : EXTRA_BLOCKS.ConcreteBlack;
+}
+
 function createGround(blocks: Map<string, Voxel>, x: number, z: number) {
   blocks.set(voxelKey(x, 7, z), { x, y: 7, z, kind: BlockKind.Bedrock });
-  blocks.set(voxelKey(x, 8, z), { x, y: 8, z, kind: BlockKind.Sand });
+  blocks.set(voxelKey(x, 8, z), { x, y: 8, z, kind: arenaTile(x, z) });
 }
 
 function createCenterMonument(blocks: Map<string, Voxel>, x: number, z: number) {
   const radius = Math.hypot(x, z);
   if (radius <= 10) {
-    blocks.set(voxelKey(x, 9, z), { x, y: 9, z, kind: BlockKind.Stone });
-    if ((x * 7 + z * 11) % 5 !== 0) blocks.set(voxelKey(x, 10, z), { x, y: 10, z, kind: BlockKind.Stone });
+    blocks.set(voxelKey(x, 9, z), { x, y: 9, z, kind: arenaTile(x, z) });
+    if ((x * 7 + z * 11) % 5 !== 0) blocks.set(voxelKey(x, 10, z), { x, y: 10, z, kind: arenaTile(x + 1, z) });
   }
   if (Math.abs(x) <= 1 && Math.abs(z) <= 1) {
     for (let y = 11; y <= 15; y += 1) {
@@ -77,6 +81,14 @@ function createSpawnArch(blocks: Map<string, Voxel>, x: number, z: number) {
   if (lateral === 0) blocks.set(voxelKey(x, 12, z), { x, y: 12, z, kind: northSouth ? EXTRA_BLOCKS.ConcreteRed : EXTRA_BLOCKS.ConcreteCyan });
 }
 
+function createBleachers(blocks: Map<string, Voxel>, x: number, z: number) {
+  const ring = Math.max(Math.abs(x), Math.abs(z));
+  if (ring < 21 || ring > 27 || Math.abs(x) <= 4 || Math.abs(z) <= 4) return;
+  const tier = Math.floor((ring - 21) / 2);
+  const top = 9 + tier;
+  for (let y = 9; y <= top; y += 1) blocks.set(voxelKey(x, y, z), { x, y, z, kind: tier % 2 === 0 ? EXTRA_BLOCKS.ConcreteWhite : EXTRA_BLOCKS.ConcreteBlack });
+}
+
 function createPerimeterWalls(blocks: Map<string, Voxel>, x: number, z: number) {
   const edge = Math.abs(x) >= 29 || Math.abs(z) >= 29;
   const spawnGap = Math.abs(x) <= 4 || Math.abs(z) <= 4;
@@ -108,6 +120,7 @@ export function generateWarriorArenaChunk(cx: number, cz: number): GeneratedChun
       createCoverObjects(blocks, x, z);
       createSpawnArch(blocks, x, z);
       createPerimeterWalls(blocks, x, z);
+      createBleachers(blocks, x, z);
     }
   }
   return { blocks: [...blocks.values()], water: [] };

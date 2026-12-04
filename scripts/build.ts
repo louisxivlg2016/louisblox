@@ -1,5 +1,8 @@
+import { rm } from 'node:fs/promises';
+
 export async function build() {
   const outdir = process.argv[2] ?? './dist';
+  await rm(outdir, { recursive: true, force: true });
   const result = await Bun.build({
     entrypoints: ['./index.html'],
     outdir,
