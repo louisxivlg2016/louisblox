@@ -22,7 +22,7 @@ import { canWalkInVehicle, isAnimalMount } from '../vehicleTypes';
 import { animalSeatOffset } from '../mounts';
 import { moveCabinPlayer } from './cabinPlayerSystem';
 import { keepOutOfSolidEntities } from '../solidEntities';
-import { hasFlyingWarrior, hasGoldenWarrior } from '../saiyan';
+import { hasFlyingWarrior } from '../saiyan';
 import { isWarriorArena } from '../warriorArena';
 import { translate } from '../language';
 import { getItemMeta } from '../items';
@@ -84,7 +84,6 @@ export function playerSystem(world: World, dt: number, spawn: { x: number; y: nu
   const selected = useGameStore.getState().selected;
   const balloonSelected = typeof selected === 'string' && getItemMeta(selected).shape === 'balloon';
   const flightForbidden = !balloonSelected && ['pirates', 'football', 'maze', 'survival', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay'].includes(useGameStore.getState().gameplayMode);
-  const goldenWarrior = hasGoldenWarrior();
   const flyingWarrior = hasFlyingWarrior();
   const flying = flightForbidden && !flyingWarrior ? false : selected !== 'parachute' && (!canDoubleJump || flyingWarrior) && flightToggles % 2 === 1 ? !state.flying : state.flying;
   if (health && health.value <= 0 && entity.get(PlayerMount)?.vehicle) dismount(world);
@@ -148,7 +147,7 @@ export function playerSystem(world: World, dt: number, spawn: { x: number; y: nu
   const gameplaySpeed = useGameStore.getState().gameplayMode;
   const jumpSpeed = gameplaySpeed === 'delivery' ? 10.8 : JUMP_SPEED;
   const arcadeSpeed = gameplaySpeed === 'heist' || gameplaySpeed === 'delivery' ? 1.35 : 1;
-  const speed = (flying ? (shifting ? 11.5 : 6.5) * (goldenWarrior ? 5 : 1) : shifting ? 7.4 : 4.8) * (inWater ? 0.65 : 1) * movementMultiplier() * arcadeSpeed * (gameplaySpeed === 'heist' ? heistMovementMultiplier() : 1);
+  const speed = (flying ? (shifting ? 11.5 : 6.5) * (flyingWarrior ? 5 : 1) : shifting ? 7.4 : 4.8) * (inWater ? 0.65 : 1) * movementMultiplier() * arcadeSpeed * (gameplaySpeed === 'heist' ? heistMovementMultiplier() : 1);
   const emote = useEmoteStore.getState().current;
   if ((forward !== 0 || strafe !== 0 || flying) && emote !== null) resetEmote();
   const normalizedForward = forward / length;
