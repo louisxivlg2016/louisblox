@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { chooseBattleTeam, useBattleStore } from '../game/battle';
+import { chooseBattleTeam, respawnAtBase, useBattleStore } from '../game/battle';
+import { world } from '../game/world';
 import { isIndividualBattleTeam } from '../game/battleArena';
 import { clearInput, requestPlay } from '../game/input';
 import { useMultiplayerStore } from '../game/multiplayerStore';
@@ -42,10 +43,17 @@ export function WarriorHud() {
     if (document.pointerLockElement) document.exitPointerLock();
     useGameStore.getState().setMode('pause');
   }, [arena, enabled, status, team, mode, ready]);
-  if (!arena || !enabled) return null;
+  if (!arena) return null;
   const select = (outfit: WarriorOutfit) => {
     const nextTeam = warriorTeamForOutfit(outfit);
     if (!nextTeam || Object.entries(teams).some(([playerId, value]) => playerId !== localPlayerId && value === nextTeam)) return;
+    if (!enabled) {
+      useBattleStore.setState({ team: nextTeam, teams: { [localPlayerId ?? 'solo']: nextTeam } });
+      setOutfit(outfit);
+      respawnAtBase(world, nextTeam);
+      useGameStore.getState().setMode('play');
+      return;
+    }
     if (chooseBattleTeam(nextTeam)) {
       setOutfit(outfit);
       void requestPlay();
@@ -66,7 +74,7 @@ export function WarriorHud() {
       {team && <ol className="battle-ranking">{ranking.map((player) => <li key={player.playerId} className={player.playerId === localPlayerId ? 'self' : ''}>{player.name} · {player.warrior} · {player.kills}</li>)}</ol>}
     </div>
     {!team && <div className="battle-team-picker warrior-picker">
-      {ready ? <>
+      {ready || !enabled ? <>
         <strong>{translate('Choisis ton guerrier', 'Choose your warrior')}</strong>
         <span>{translate('Un personnage différent par joueur · 4 joueurs maximum', 'A different character for each player · up to 4 players')}</span>
         <div className="warrior-choice-grid">
