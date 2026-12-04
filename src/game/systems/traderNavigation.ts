@@ -36,7 +36,7 @@ export function walkableGround(world: World, x: number, z: number, currentY: num
     if (block && (isCollidable(block) || !swimming && isWaterBlock(block.kind))) return null;
   }
   if (!swimming && !canOccupyVoxelCharacter(blocks, { x, y: ground + 0.01, z })) return null;
-  if (outside) for (let height = 3; height <= 24; height += 1) {
+  if (outside) for (let height = 3; height <= 4; height += 1) {
     const block = blocks.get(voxelKey(Math.round(x), Math.round(ground + height), Math.round(z)));
     if (block && isCollidable(block) && !foliage.has(block.kind)) return null;
   }

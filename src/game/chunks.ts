@@ -58,7 +58,7 @@ import { translate } from './language';
 import { isSeason, useSeasonStore } from './seasons';
 import { DAY_DURATION } from './dayNight';
 
-export type ChunkEdit = BlockKind | { kind: BlockKind; open?: boolean; growth?: number; items?: SelectedKind[]; facing?: Voxel['facing']; text?: string; textSize?: number; image?: string; paintingSize?: number; food?: SelectedKind; meat?: import('./animals').AnimalKind; protected?: boolean; waterlogged?: boolean; floodSource?: boolean; floodDepth?: number; shop?: Voxel['shop']; season?: Voxel['season'] } | null;
+export type ChunkEdit = BlockKind | { kind: BlockKind; open?: boolean; growth?: number; items?: SelectedKind[]; facing?: Voxel['facing']; text?: string; textSize?: number; image?: string; paintingSize?: number; radioTrack?: number; food?: SelectedKind; meat?: import('./animals').AnimalKind; protected?: boolean; waterlogged?: boolean; floodSource?: boolean; floodDepth?: number; shop?: Voxel['shop']; season?: Voxel['season'] } | null;
 export type SavedCar = { id?: string; x: number; y: number; z: number; yaw: number; color: string; kind?: VehicleKind };
 export type SavedHorse = { x: number; y: number; z: number };
 export type WorldSave = {
@@ -248,6 +248,7 @@ function blockEdit(block: Voxel): ChunkEdit {
   if (block.textSize !== undefined) edit.textSize = block.textSize;
   if (block.image !== undefined) edit.image = block.image;
   if (block.paintingSize !== undefined) edit.paintingSize = block.paintingSize;
+  if (block.radioTrack !== undefined) edit.radioTrack = block.radioTrack;
   if (block.food !== undefined) edit.food = block.food;
   if (block.meat !== undefined) edit.meat = block.meat;
   if (block.protected === true) edit.protected = true;
@@ -270,6 +271,19 @@ export function setVoxelText(world: World, position: { x: number; y: number; z: 
     if (size === DEFAULT_SIGN_TEXT_SIZE) delete block.textSize;
     else block.textSize = size;
   }
+  const cx = chunkCoordinate(position.x);
+  const cz = chunkCoordinate(position.z);
+  editsFor(state, cx, cz).set(voxelKey(position.x, position.y, position.z), blockEdit(block));
+  recordVoxelEdit(state, cx, cz, position.x, position.y, position.z);
+  return true;
+}
+
+export function setVoxelRadioTrack(world: World, position: { x: number; y: number; z: number }, track: number, authoritative = false) {
+  if (!authoritative && !canEditAt(position.x, position.z)) return false;
+  const state = stateFor(world);
+  const block = state.blocks.get(voxelKey(position.x, position.y, position.z));
+  if (!block || block.kind !== BlockKind.Radio || !Number.isInteger(track) || track < 0) return false;
+  block.radioTrack = track;
   const cx = chunkCoordinate(position.x);
   const cz = chunkCoordinate(position.z);
   editsFor(state, cx, cz).set(voxelKey(position.x, position.y, position.z), blockEdit(block));
@@ -409,7 +423,7 @@ export function loadChunk(world: World, cx: number, cz: number) {
       else {
         const [x, y, z] = position.split(',').map(Number);
         const data = typeof kind === 'number' ? { kind, open: false } : kind;
-        blockMap.set(position, { x, y, z, kind: data.kind, open: data.open, growth: data.growth, items: data.items, facing: data.facing, text: typeof data.text === 'string' ? data.text.replace(/\r/g, '').slice(0, 120) : undefined, textSize: data.textSize === undefined ? undefined : cleanSignTextSize(data.textSize), image: cleanPaintingImage(data.image), paintingSize: data.paintingSize === undefined ? undefined : cleanPaintingSize(data.paintingSize), food: data.food, meat: data.meat, protected: data.protected, waterlogged: data.waterlogged, floodSource: data.floodSource, floodDepth: data.floodDepth, shop: data.shop, season: data.season });
+        blockMap.set(position, { x, y, z, kind: data.kind, open: data.open, growth: data.growth, items: data.items, facing: data.facing, text: typeof data.text === 'string' ? data.text.replace(/\r/g, '').slice(0, 120) : undefined, textSize: data.textSize === undefined ? undefined : cleanSignTextSize(data.textSize), image: cleanPaintingImage(data.image), paintingSize: data.paintingSize === undefined ? undefined : cleanPaintingSize(data.paintingSize), radioTrack: data.radioTrack, food: data.food, meat: data.meat, protected: data.protected, waterlogged: data.waterlogged, floodSource: data.floodSource, floodDepth: data.floodDepth, shop: data.shop, season: data.season });
       }
     }
   }
@@ -861,6 +875,7 @@ export function applyVoxelEdit(world: World, position: string, edit: ChunkEdit, 
     if (typeof data.text === 'string') setVoxelText(world, { x, y, z }, data.text, data.textSize ?? DEFAULT_SIGN_TEXT_SIZE, authoritative);
     if (cleanPaintingImage(data.image)) setVoxelImage(world, { x, y, z }, data.image!, authoritative);
     if (isPainting(data.kind)) setVoxelPaintingSize(world, { x, y, z }, cleanPaintingSize(data.paintingSize), authoritative);
+    if (typeof data.radioTrack === 'number') setVoxelRadioTrack(world, { x, y, z }, data.radioTrack, authoritative);
   }
   if (isWaterBlock(data.kind)) clearPaintSplashAt(world, x, y, z);
 }

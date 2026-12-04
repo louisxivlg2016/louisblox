@@ -16,6 +16,8 @@ export function CharacterOutfit({ outfit, wig = 'auto', moving, airborne, remote
     ? <Suspense fallback={null}><WigGlb kind={selectedWig(outfit, wig)!} appearance={appearance && !appearance.originalHairColor ? appearance : undefined} /></Suspense>
     : null;
   if (outfit === 'saiyan') return <SaiyanCharacter moving={moving} airborne={airborne} remote={remote} seated={seated} />;
-  if (outfit !== 'default') return <FullCharacterGlb outfit={outfit} {...props} profileAvatar={avatar} headAccessory={accessory} />;
+  const hideHair = outfit === 'louis14' || outfit === 'louis15';
+  const hasCostumeWig = selectedWig(outfit, wig) !== null;
+  if (outfit !== 'default') return <FullCharacterGlb outfit={outfit} {...props} profileAvatar={avatar} headAccessory={accessory} hideHair={hideHair} hasCostumeWig={hasCostumeWig} />;
   return <FullCharacterGlb outfit={character === 'girl' ? 'classic-girl' : 'classic-boy'} {...props} profileAvatar={avatar} headAccessory={accessory} />;
 }

@@ -16,12 +16,14 @@ import { translate } from '../language';
 import { companionAnimalName, DEFENSIVE_ANIMALS, findDefenseTarget, isOwnTamedAnimal, isTamedAnimal, tamingSystem } from '../taming';
 import { canSeePlayer } from '../hostility';
 import { hasEffect } from '../effects';
+import { hasGoldenWarrior } from '../saiyan';
 import { alertAnimalSound } from './animalSoundSystem';
 import { getFireSources, nearestFire } from '../hazards';
 import { interpolateAnimalMovement, isAnimalAuthority, syncAnimalState } from '../animalSync';
 import { isCollidable } from './collisionSystem';
 import { isDoor } from '../extraBlocks';
-import { replaceVoxel } from '../chunks';
+import { removeVoxel, replaceVoxel } from '../chunks';
+import { playSound } from '../audio';
 import { useRemotePlayerStore } from '../multiplayerStore';
 import { playerIdentity } from '../playerIdentity';
 import { animalSay, findTreeShelter } from '../animalCompanionship';
@@ -197,14 +199,14 @@ function updateAnimalVertical(world: World, position: Vector3, motion: Motion, d
 
 function withinHomeBiome(world: World, entity: Entity, x: number, z: number) {
   const home = entity.get(AnimalHome);
-  if (entity.has(RuinMonster) && home) return Math.abs(x - home.x) <= home.radius && Math.abs(z - home.z) <= home.radius;
+  if (entity.has(RuinMonster) && home) return entity.get(AnimalMotion)?.hunting === true || Math.abs(x - home.x) <= home.radius && Math.abs(z - home.z) <= home.radius;
   if (!home || isTamedAnimal(entity)) return true;
   const seed = getWorldSeed(world);
   return biomeAt(home.x, home.z, seed) === biomeAt(x, z, seed);
 }
 
 function keepRuinMonsterHome(entity: Entity, position: Vector3) {
-  if (!entity.has(RuinMonster)) return;
+  if (!entity.has(RuinMonster) || entity.get(AnimalMotion)?.hunting) return;
   const home = entity.get(AnimalHome);
   if (!home) return;
   position.x = Math.max(home.x - home.radius, Math.min(home.x + home.radius, position.x));
@@ -299,7 +301,7 @@ function moveAnimalStep(world: World, kind: AnimalKind, position: Vector3, motio
   motion.running = panic > 0;
   const baseSpeed = kind === 'duck' ? motion.speed * 0.35 : motion.speed;
   const normalSpeed = speedOverride ?? Math.max(baseSpeed, kind === 'duck' ? 0.65 : 2.4);
-  const chaseSpeed = kind === 'duck' ? 1.4 : kind === 'zombie' ? 2.2 : 6.8;
+  const chaseSpeed = kind === 'duck' ? 1.4 : kind === 'zombie' ? 3.2 : 6.8;
   const speed = panic > 0 ? chaseSpeed : normalSpeed;
   if (moveAroundObstacle(world, kind, position, motion, speed, dt, entity)) return true;
   if (rescueAnimal(world, kind, position, entity) && moveAroundObstacle(world, kind, position, motion, speed, dt, entity)) return true;
@@ -338,6 +340,25 @@ function separateZombieFromPlayer(world: World, position: Vector3, motion: Motio
   }
 }
 
+function destroyMonsterObstacle(world: World, kind: AnimalKind, position: Vector3, motion: Motion) {
+  for (const distance of [1.1, 2.2]) {
+    const x = position.x + Math.sin(motion.yaw) * distance;
+    const z = position.z + Math.cos(motion.yaw) * distance;
+    const targets = new Map<string, { x: number; y: number; z: number; kind: BlockKind }>();
+    for (const height of [0.25, 0.85, 1.45, animalBodyHeights[kind] - 0.1]) {
+      const block = blockAt(world, x, position.y + height, z);
+      if (!block || block.kind === BlockKind.Bedrock || !isCollidable(block)) continue;
+      targets.set(voxelKey(block.x, block.y, block.z), block);
+    }
+    if (targets.size === 0) continue;
+    for (const block of targets.values()) removeVoxel(world, { block, x: block.x, y: block.y, z: block.z, normal: { x: 0, y: 1, z: 0 }, distance: 0 }, true);
+    playSound('breakWood', 0.45);
+    return true;
+  }
+  return false;
+}
+
+const monsterStuckTimes = new Map<Entity, number>();
 const clocks = new WeakMap<World, number>();
 const wallClocks = new WeakMap<World, number>();
 const zombieNights = new WeakMap<World, boolean>();
@@ -522,7 +543,7 @@ export function animalSystem(world: World, dt: number) {
       }
       return;
     }
-    const aggressive = !attentive && (animal.kind === 'zombie' || animal.kind === 'bear' || animal.kind === 'snowBear' || animal.kind === 'wolf' || animal.kind === 'snowWolf') && (useGameStore.getState().gameplayMode !== 'creative' || hit.panic > 0);
+    const aggressive = !attentive && (entity.has(RuinMonster) || animal.kind === 'zombie' || animal.kind === 'bear' || animal.kind === 'snowBear' || animal.kind === 'wolf' || animal.kind === 'snowWolf') && (useGameStore.getState().gameplayMode !== 'creative' || hit.panic > 0);
     const defenseTarget = tamed && owner && DEFENSIVE_ANIMALS.has(animal.kind) ? findDefenseTarget(world, entity, owner, claimedDefenseTargets) : null;
     if (defenseTarget) claimedDefenseTargets.add(defenseTarget);
     const targetPosition = defenseTarget?.get(AnimalPosition);
@@ -551,10 +572,10 @@ export function animalSystem(world: World, dt: number) {
       motion.turnIn = Math.max(motion.turnIn, 0.5);
       hit.panic = Math.max(hit.panic, 0.2);
     } else {
-      const detectionRange = entity.has(RuinMonster) ? 14 : 6;
+      const detectionRange = entity.has(RuinMonster) ? 24 : 9;
       if (aggressive && distanceSquared > detectionRange * detectionRange) motion.hunting = false;
       else if (aggressive && !tamed && player && !hasEffect('invisibility') && motion.sightIn <= 0) {
-        motion.hunting = entity.has(RuinMonster) ? Boolean(health && health.value > 0) : canSeePlayer(world, position, player, detectionRange);
+        motion.hunting = entity.has(RuinMonster) || animal.kind === 'zombie' ? Boolean(health && health.value > 0) : canSeePlayer(world, position, player, detectionRange);
         motion.sightIn = 0.35;
       }
       if (!aggressive || tamed || !player || hasEffect('invisibility')) motion.hunting = false;
@@ -594,17 +615,20 @@ export function animalSystem(world: World, dt: number) {
     const canAttack = animal.kind !== 'zombie' || entity.has(RuinMonster) || motion.hunting;
     if (!fire && aggressive && !tamed && playerEntity && player && health && useGameStore.getState().gameplayMode !== 'creative' && !hasEffect('invisibility') && hit.attackIn <= 0 && distanceSquared < (animal.kind === 'zombie' ? ZOMBIE_ATTACK_RANGE : 2.2) ** 2 && canAttack) {
       hit.attackIn = 1.2;
-      if (entity.has(RuinMonster)) playerEntity.set(PlayerHealth, { value: 0, absorbed: 0 });
+      if (entity.has(RuinBoss)) {
+        if (hasGoldenWarrior()) damagePlayer(world, 2);
+        else playerEntity.set(PlayerHealth, { value: 0, absorbed: 0 });
+      } else if (entity.has(RuinMonster)) playerEntity.set(PlayerHealth, { value: 0, absorbed: 0 });
       else if (animal.kind === 'zombie') {
         const touches = (zombieTouches.get(entity) ?? 0) + 1;
-        if (touches > 5) {
+        if (touches > 4) {
           zombieTouches.delete(entity);
           playerEntity.set(PlayerHealth, { value: 0, absorbed: 0 });
         } else {
           zombieTouches.set(entity, touches);
-          damagePlayer(world, 1);
+          damagePlayer(world, 2);
         }
-      } else damagePlayer(world, 1);
+      } else damagePlayer(world, 2);
     }
     if (mesh.value) {
       if (hit.time > 0 && !hit.flashed) {
@@ -665,7 +689,7 @@ export function animalSystem(world: World, dt: number) {
       moveAnimal(world, animal.kind, position, motion, stepDt, entity, 0, 2.4);
     } else if (entity.has(RuinMonster) && home && home.radius > 0 && !tamed && !attentive) {
       if (motion.hunting && player) {
-        moveAnimal(world, animal.kind, position, motion, stepDt, entity, 0, entity.has(RuinBoss) ? 2.5 : 2.2);
+        moveAnimal(world, animal.kind, position, motion, stepDt, entity, 0, entity.has(RuinBoss) ? 3.4 : 3);
       } else {
         const angle = entity * 0.73 + motion.phase * 0.12;
         const radius = home.radius * 0.72;
@@ -697,6 +721,16 @@ export function animalSystem(world: World, dt: number) {
       moveInDirection(world, animal.kind, position, motion, away, 4, stepDt, entity);
       break;
     }
+    if ((entity.has(RuinMonster) || animal.kind === 'zombie') && motion.hunting && player) {
+      const stuck = (monsterStuckTimes.get(entity) ?? 0) + dt;
+      if (stuck >= 0.65) {
+        if (destroyMonsterObstacle(world, animal.kind, position, motion)) {
+          motion.climbTarget = null;
+          motion.velocityY = 0;
+        }
+        monsterStuckTimes.set(entity, 0);
+      } else monsterStuckTimes.set(entity, stuck);
+    } else monsterStuckTimes.delete(entity);
     if (animal.kind === 'zombie' && !tamed && player) separateZombieFromPlayer(world, position, motion, player, entity);
     if (mesh.value) {
       mesh.value.position.copy(position);

@@ -9,7 +9,8 @@ import { translate } from '../game/language';
 import { honk, toggleHeadlights, useVehicleControls } from '../game/vehicleControls';
 import { isAnimalMount } from '../game/vehicleTypes';
 import { allowsBackpack } from '../game/worldMode';
-import { useSaiyanStore } from '../game/saiyan';
+import { hasFlyingWarrior, useSaiyanStore } from '../game/saiyan';
+import { useCharacterStore } from '../game/characterStore';
 import { fireSaiyanAttack } from '../game/ruinMonsterAttacks';
 
 function HoldButton({ code, label, onDoubleTap, ariaLabel }: { code: string; label: string; onDoubleTap?: () => void; ariaLabel?: string }) {
@@ -69,9 +70,11 @@ export function TouchControls() {
   const football = useGameStore((state) => state.gameplayMode === 'football');
   const gameplayMode = useGameStore((state) => state.gameplayMode);
   const saiyanActive = useSaiyanStore((state) => state.active);
+  const outfit = useCharacterStore((state) => state.outfit);
+  const goldenWarrior = saiyanActive && outfit === 'saiyan';
   const selected = useGameStore((state) => state.selected);
   const balloonSelected = typeof selected === 'string' && getItemMeta(selected).shape === 'balloon';
-  const flightAllowed = saiyanActive || balloonSelected || !['pirates', 'football', 'maze', 'survival', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay'].includes(gameplayMode);
+  const flightAllowed = hasFlyingWarrior() || balloonSelected || !['pirates', 'football', 'maze', 'survival', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay'].includes(gameplayMode);
   const riding = useGameStore((state) => state.riding);
   const plane = riding === 'plane';
   const pilot = useGameStore((state) => state.ridingRole === 'driver');
@@ -177,7 +180,7 @@ export function TouchControls() {
         >
           {translate('Caméra', 'Camera', 'Cámara')}
         </button>
-        {saiyanActive && !riding && <div className="saiyan-touch-actions" aria-label={translate('Pouvoirs dorés', 'Golden powers')}>
+        {goldenWarrior && !riding && <div className="saiyan-touch-actions" aria-label={translate('Pouvoirs dorés', 'Golden powers')}>
           <button type="button" className="touch-button" onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); fireSaiyanAttack('single'); }}>Feu</button>
           <button type="button" className="touch-button" onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); fireSaiyanAttack('burst'); }}>Rafale</button>
           <button type="button" className="touch-button" onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); fireSaiyanAttack('nova'); }}>Nova</button>

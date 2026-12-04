@@ -1,6 +1,6 @@
 import { translate } from './language';
 
-export const OUTFIT_ORDER = ['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery', 'saiyan'] as const;
+export const OUTFIT_ORDER = ['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery', 'saiyan', 'vegeta', 'goku', 'rose'] as const;
 export type OutfitKind = (typeof OUTFIT_ORDER)[number];
 
 export const OUTFITS = (): Record<OutfitKind, { name: string; description: string; body: string; legs: string; color: string }> => ({
@@ -24,7 +24,10 @@ export const OUTFITS = (): Record<OutfitKind, { name: string; description: strin
   thief: { name: translate('Voleur', 'Thief'), description: translate('Chapeau noir, masque et haut rayé pour les cambriolages.', 'Black hat, mask, and striped shirt for heists.'), body: '#34353b', legs: '#252a33', color: '#34353b' },
   diver: { name: translate('Plongeur', 'Diver'), description: translate('Combinaison, masque et bouteille pour la chasse sous-marine.', 'Wetsuit, mask, and oxygen tank for underwater treasure hunting.'), body: '#17364f', legs: '#152c43', color: '#26a7b8' },
   delivery: { name: translate('Livreur', 'Delivery Worker'), description: translate('Uniforme rouge et jaune avec casquette et sac de livraison.', 'Red and yellow uniform with cap and delivery backpack.'), body: '#b62f2f', legs: '#202733', color: '#e5bd27' },
-  saiyan: { name: translate('Guerrier doré', 'Golden Warrior'), description: translate('Cheveux hérissés dorés, tenue orange et bleue et aura de feu.', 'Spiky golden hair, orange and blue outfit, and fire aura.'), body: '#e87516', legs: '#e87516', color: '#ffd500' },
+  saiyan: { name: 'Goku', description: translate('Cheveux hérissés dorés et tenue orange et bleue.', 'Spiky golden hair and an orange and blue outfit.'), body: '#e87516', legs: '#e87516', color: '#ffd500' },
+  vegeta: { name: 'Prince Zafir', description: translate('Armure blanche et dorée, combinaison bleue et cheveux noirs.', 'White and gold armor, blue suit and black hair.'), body: '#172c54', legs: '#172c54', color: '#d6b23e' },
+  goku: { name: 'Gohan', description: translate('Tenue orange et bleue avec des cheveux hérissés dorés.', 'Orange and blue outfit with spiky golden hair.'), body: '#e87516', legs: '#e87516', color: '#ffd500' },
+  rose: { name: 'Rose Nocturne', description: translate('Tenue noire et cheveux roses du guerrier sombre.', 'Black outfit and pink hair of the dark warrior.'), body: '#25262a', legs: '#25262a', color: '#e38ea5' },
 });
 
 export function isOutfitKind(value: unknown): value is OutfitKind {
@@ -51,6 +54,6 @@ export function canRotateHead(_outfit: OutfitKind) {
 
 export function selectedWig(outfit: OutfitKind, selection: WigSelection): WigKind | null {
   if (selection === 'none') return null;
-  if (selection !== 'auto') return outfit === 'king' || outfit === 'soldier' ? selection : null;
+  if (selection !== 'auto') return selection;
   return outfit === 'louis14' || outfit === 'louis15' ? outfit : null;
 }

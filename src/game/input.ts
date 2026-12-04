@@ -285,7 +285,7 @@ export function initInput() {
       else fireSaiyanAttack('single');
     }
     if (event.code === 'KeyU' && !event.repeat && useGameStore.getState().mode === 'play' && !useGameStore.getState().riding) fireSaiyanAttack('burst');
-    if (event.code === 'KeyR' && !event.repeat && useGameStore.getState().mode === 'play' && !useGameStore.getState().riding) fireSaiyanAttack('rain');
+    if (event.code === 'KeyY' && !event.repeat && useGameStore.getState().mode === 'play' && !useGameStore.getState().riding) fireSaiyanAttack('rain');
     if (event.code === 'KeyV' && !event.repeat && useGameStore.getState().mode === 'play') {
       const riding = useGameStore.getState().riding;
       const controls = useVehicleControls.getState();

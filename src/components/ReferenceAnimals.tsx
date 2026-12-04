@@ -26,6 +26,8 @@ import ocelotUrl from '../../assets/models/reference-ocelot.glb';
 import girafeUrl from '../../assets/models/reference-girafe.glb';
 import elephantUrl from '../../assets/models/reference-elephant.glb';
 import traderUrl from '../../assets/models/full-trader.glb';
+import militaryUrl from '../../assets/models/full-military.glb';
+import { ItemModel } from './ItemModel';
 
 const hunyuanAnimals = { cow: cowUrl, chicken: chickenUrl, sheep: sheepUrl, pig: pigUrl, horse: horseUrl, camel: camelUrl, duck: duckUrl, wolf: wolfUrl, snowWolf: snowWolfUrl, bear: bearUrl, snowBear: snowBearUrl, deer: deerUrl, snowDeer: snowDeerUrl, monkey: singeUrl, ocelot: ocelotUrl, giraffe: girafeUrl, elephant: elephantUrl };
 for (const model of [...Object.values(hunyuanAnimals), traderUrl]) useGLTF.preload(model);
@@ -123,16 +125,18 @@ export function ReferenceAnimal({ entity, kind }: { entity: Entity; kind: Animal
 type TraderRig = { leftArm?: Group; rightArm?: Group; leftLeg?: Group; rightLeg?: Group; leftLowerLeg?: Group; rightLowerLeg?: Group };
 
 export function ReferenceTrader({ entity }: { entity: Entity }) {
-  const { scene } = useGLTF(traderUrl);
+  const survivor = entity.get(Trader)?.survivor === true;
+  const { scene: traderScene } = useGLTF(traderUrl);
+  const { scene: militaryScene } = useGLTF(militaryUrl);
   const character = useMemo(() => {
-    const model = createCharacterRig(scene, 'explorer', 1);
+    const model = createCharacterRig(survivor ? militaryScene : traderScene, survivor ? 'military' : 'explorer', 1);
     const rig = model.userData.rig as TraderRig;
     if (rig.leftLeg) rig.leftLeg.name = 'trader-left-leg';
     if (rig.rightLeg) rig.rightLeg.name = 'trader-right-leg';
     rig.leftArm?.rotation.set(0, 0, 0);
     rig.rightArm?.rotation.set(0, 0, 0);
     return model;
-  }, [scene]);
+  }, [militaryScene, survivor, traderScene]);
   const rig = character.userData.rig as TraderRig;
   const group = useRef<Group>(null);
   const phase = useRef(0);
@@ -140,8 +144,8 @@ export function ReferenceTrader({ entity }: { entity: Entity }) {
     const trader = entity.get(Trader);
     const sitting = trader?.restaurantMeal === 'eating';
     if (group.current) group.current.position.y = sitting ? -0.45 : 0;
-    rig.leftArm?.rotation.set(sitting ? -0.85 : 0, 0, 0);
-    rig.rightArm?.rotation.set(sitting ? -0.85 : 0, 0, 0);
+    rig.leftArm?.rotation.set(sitting || survivor ? -0.85 : 0, 0, 0);
+    rig.rightArm?.rotation.set(sitting || survivor ? -0.85 : 0, 0, 0);
     if (trader?.walking) phase.current += delta * 6;
     const swing = trader?.walking ? Math.sin(phase.current) * 0.42 : 0;
     if (rig.leftLeg) rig.leftLeg.rotation.x = sitting ? Math.PI / 2 : swing;
@@ -149,5 +153,8 @@ export function ReferenceTrader({ entity }: { entity: Entity }) {
     if (rig.leftLowerLeg) rig.leftLowerLeg.rotation.x = sitting ? -Math.PI / 2 : trader?.walking ? -Math.max(0, Math.sin(phase.current)) * 0.5 : 0;
     if (rig.rightLowerLeg) rig.rightLowerLeg.rotation.x = sitting ? -Math.PI / 2 : trader?.walking ? -Math.max(0, -Math.sin(phase.current)) * 0.5 : 0;
   });
-  return <group ref={group} name="reference-trader" userData={{ source: 'Hunyuan' }}><primitive object={character} /></group>;
+  return <group ref={group} name={survivor ? 'reference-survivor' : 'reference-trader'} userData={{ source: 'Hunyuan' }}>
+    <primitive object={character} />
+    {survivor && <group name="survivor-rifle" position={[0.3, 1.2, 0.48]} rotation={[0, Math.PI, 0]} scale={0.55}><ItemModel kind="rifle_auto" held /></group>}
+  </group>;
 }

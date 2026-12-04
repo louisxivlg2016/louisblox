@@ -1,7 +1,9 @@
 import type { Entity, World } from 'koota';
+import { Vector3 } from 'three';
 import { chunkCoordinate, getBlockIndex, getWorldSeed, loadChunk } from '../chunks';
 import { turnToward } from '../rotation';
-import { BlockKind, voxelKey } from '../voxel';
+import { BlockKind, raycastVoxel, voxelKey } from '../voxel';
+import { fireProjectile } from './projectileSystem';
 import { clearRoute, findPath, routeDirection, walkableGround } from './traderNavigation';
 import { CamelLeash, AnimalMesh, AnimalMotion, AnimalPosition, Environment, HorseRider, Player, PlayerBody, PlayerMount, PlayerPosition, Trader, TraderMesh, TraderPosition } from '../traits';
 import { getFireSources, nearestFire } from '../hazards';
@@ -196,6 +198,43 @@ function traderHeading(trader: { homeX: number; homeZ: number }) {
   return Math.atan2(Math.sin(angle), Math.cos(angle));
 }
 
+const survivorOrigin = new Vector3();
+const survivorTarget = new Vector3();
+const survivorDirection = new Vector3();
+
+function updateSurvivor(world: World, entity: Entity, dt: number, player: Vector3) {
+  const trader = entity.get(Trader)!;
+  const position = entity.get(TraderPosition)!;
+  const mesh = entity.get(TraderMesh)?.value;
+  const attackIn = Math.max(0, trader.attackIn - dt);
+  const distance = position.distanceTo(player);
+  const yaw = Math.atan2(player.x - position.x, player.z - position.z);
+  if (mesh) mesh.position.copy(position);
+  if (distance > 30) {
+    entity.set(Trader, { walking: false, attackIn });
+    return;
+  }
+  survivorOrigin.copy(position);
+  survivorOrigin.y += 1.35;
+  survivorTarget.copy(player);
+  survivorTarget.y += 1.1;
+  survivorDirection.copy(survivorTarget).sub(survivorOrigin);
+  const shotDistance = survivorDirection.length();
+  survivorDirection.normalize();
+  const obstruction = raycastVoxel(getBlockIndex(world), survivorOrigin, survivorDirection, shotDistance);
+  const clearShot = !obstruction;
+  let facingPlayer = false;
+  if (mesh && clearShot) {
+    mesh.rotation.y = turnToward(mesh.rotation.y, yaw, dt * 2.5);
+    const difference = Math.atan2(Math.sin(yaw - mesh.rotation.y), Math.cos(yaw - mesh.rotation.y));
+    facingPlayer = Math.abs(difference) <= Math.PI / 6;
+  }
+  if (attackIn <= 0 && clearShot && facingPlayer) {
+    fireProjectile(world, survivorOrigin, survivorDirection, 'bullet', 1, undefined, undefined, true);
+    entity.set(Trader, { walking: false, attackIn: 1.2 + Math.abs(Number(entity)) % 3 * 0.18 });
+  } else entity.set(Trader, { walking: false, attackIn });
+}
+
 export function traderSystem(world: World, dt: number) {
   const playerEntity = world.queryFirst(Player);
   const player = playerEntity?.get(PlayerPosition);
@@ -208,6 +247,10 @@ export function traderSystem(world: World, dt: number) {
     const position = entity.get(TraderPosition)!;
     const mesh = entity.get(TraderMesh)!;
     if (mesh.value) mesh.value.visible = trader.following || position.distanceToSquared(player) < 64 * 64;
+    if (trader.survivor) {
+      updateSurvivor(world, entity, dt, player);
+      continue;
+    }
     if (updateVillageSleep(world, entity, dt, talkingTo)) continue;
     offerVillageGift(world, entity, player);
     if (updateMerchantRestaurant(world, entity, dt, talkingTo)) continue;
@@ -334,11 +377,6 @@ export function traderSystem(world: World, dt: number) {
         trader.detourZ = null;
         trader.targetX = trader.destinationX;
         trader.targetZ = trader.destinationZ;
-      }
-      if (position.distanceToSquared(player) > 20 * 20) {
-        entity.set(Trader, { walking: false, targetX: trader.targetX, targetZ: trader.targetZ });
-        if (mesh.value) mesh.value.rotation.y = turnToward(mesh.value.rotation.y, Math.atan2(player.x - position.x, player.z - position.z), dt * 4);
-        continue;
       }
     } else if (following) {
       trader.targetX = player.x - Math.sin(heading) * 2.5;

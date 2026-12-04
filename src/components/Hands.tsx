@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { createPortal, useFrame, useThree } from '@react-three/fiber';
-import type { Group } from 'three';
+import type { Group, Texture } from 'three';
+import { appearanceSkinColor } from '../game/appearance';
+import { OUTFITS } from '../game/outfits';
 import type { SelectedKind } from '../game/items';
 import { useEatingStore } from '../game/eating';
 import { CanvasTexture, Color, NearestFilter, SRGBColorSpace } from 'three';
@@ -39,6 +41,20 @@ function createSkinTexture(base: string) {
   return texture;
 }
 
+function SleevedArm({ x, skinTexture, clothingTexture, sleeveLength }: { x: number; skinTexture: Texture; clothingTexture: Texture; sleeveLength: number }) {
+  const skinLength = 0.52 - sleeveLength;
+  return <group position={[x, -0.45, -0.72]} rotation={[-0.35, x * 0.2, x * 0.5]}>
+    <mesh position={[0, -0.26 + sleeveLength / 2, 0]} renderOrder={10} frustumCulled={false}>
+      <boxGeometry args={[0.2, sleeveLength, 0.2]} />
+      <meshLambertMaterial map={clothingTexture} depthTest={false} depthWrite={false} fog={false} transparent opacity={1} />
+    </mesh>
+    <mesh position={[0, 0.26 - skinLength / 2, 0]} renderOrder={10} frustumCulled={false}>
+      <boxGeometry args={[0.2, skinLength, 0.2]} />
+      <meshLambertMaterial map={skinTexture} depthTest={false} depthWrite={false} fog={false} transparent opacity={1} />
+    </mesh>
+  </group>;
+}
+
 function EatingHand({ kind, startedAt }: { kind: Exclude<SelectedKind, number>; startedAt: number }) {
   const group = useRef<Group>(null);
   useFrame(() => {
@@ -59,8 +75,18 @@ export function Hands() {
   const cameraMode = useGameStore((state) => state.cameraMode);
   const riding = useGameStore((state) => state.riding);
   const sleeping = useGameStore((state) => state.sleepProgress !== null);
-  const skinColor = useCharacterStore((state) => state.appearance.skinColor);
+  const equippedArmor = useGameStore((state) => state.equippedArmor);
+  const appearance = useCharacterStore((state) => state.appearance);
+  const character = useCharacterStore((state) => state.character);
+  const outfit = useCharacterStore((state) => state.outfit);
+  const skinColor = appearanceSkinColor(appearance, character);
+  const clothingColor = equippedArmor ? getItemMeta(`armor_${equippedArmor}`).color : appearance.clothingColor ?? (outfit === 'default' && character === 'girl' ? '#625887' : OUTFITS()[outfit].body);
   const skinTexture = useMemo(() => createSkinTexture(skinColor), [skinColor]);
+  const clothingTexture = useMemo(() => createSkinTexture(clothingColor), [clothingColor]);
+  useEffect(() => () => {
+    skinTexture.dispose();
+    clothingTexture.dispose();
+  }, [skinTexture, clothingTexture]);
   const selectedBlock = typeof selected === 'number' ? isStair(selected) ? stairSource(selected) as BlockKind : isSlab(selected) ? slabSource(selected) as BlockKind : selected : BlockKind.Grass;
   const heldMaterials = useMemo(() => blockMaterials[selectedBlock].map((material) => {
     const clone = material.clone() as MeshLambertMaterial;
@@ -81,12 +107,7 @@ export function Hands() {
   return createPortal(
     <>
       <group visible={!eating}>
-      {[-0.43, 0.42].map((x) => (
-        <mesh key={x} position={[x, -0.45, -0.72]} rotation={[-0.35, x * 0.2, x * 0.5]} renderOrder={10} frustumCulled={false}>
-          <boxGeometry args={[0.2, 0.52, 0.2]} />
-          <meshLambertMaterial map={skinTexture} depthTest={false} depthWrite={false} fog={false} transparent opacity={1} />
-        </mesh>
-      ))}
+      {[-0.43, 0.42].map((x) => <SleevedArm key={x} x={x} skinTexture={skinTexture} clothingTexture={clothingTexture} sleeveLength={outfit === 'footballer' ? 0.16 : 0.28} />)}
       {typeof selected === 'number' ? (
         selected === BlockKind.Tnt || selected === BlockKind.Candle || selected === BlockKind.Campfire || selected === BlockKind.Wildfire ? (
           <group position={[0.46, -0.3, -1.04]} rotation={[0.08, 0.15, 0]} scale={0.32}>

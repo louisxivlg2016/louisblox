@@ -142,7 +142,7 @@ export function PlayerAvatar({ entity, preview = false }: { entity: Entity; prev
       visible={preview || cameraMode !== 'first' && !riding || !riding && sleeping}
     >
       {(!hasFullCharacter(outfit, wig) || armor) && <PixelPart position={[0, 1.08, 0]} size={[0.56, 0.66, 0.32]} color={body} />}
-      <CharacterOutfit character={character} outfit={outfit} wig={wig} color={appearance.clothingColor} seated={Boolean(riding) && (!walkingCabin || !walking)} head={headContent} headRef={headRef} appearance={appearance} avatar={avatar} />
+      <CharacterOutfit character={character} outfit={outfit} wig={wig} color={appearance.clothingColor} moving={walking} seated={Boolean(riding) && (!walkingCabin || !walking)} head={headContent} headRef={headRef} appearance={appearance} avatar={avatar} />
       {carried > 0 && <group name="carried-gold-bag" position={[0, 0.75, 0.32]} rotation={[0.15, 0, 0]} scale={0.85}><GoldBagModel /></group>}
       <group ref={leftArm} visible={!hasFullCharacter(outfit, wig)} position={[-0.39, 1.4, 0]}>
         <PixelPart position={[0, -0.33, 0]} size={[0.19, 0.66, 0.21]} color={limbs} />

@@ -116,6 +116,7 @@ export function viewTraderOffers(world: World) {
 
 export function openTrader(traderId: import('koota').Entity) {
   const trader = traderId.get(Trader);
+  if (trader?.survivor) return;
   const villager = trader?.villager === true;
   const storyId = Math.abs(Number(traderId)) % merchantStories().length;
   const restaurantAvailable = villager || trader?.arrived === true;

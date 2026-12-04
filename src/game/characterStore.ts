@@ -28,7 +28,7 @@ function initialCharacter(): CharacterKind {
 function initialOutfit(): OutfitKind {
   try {
     const saved = localStorage.getItem('louisblox-outfit');
-    return isOutfitKind(saved) ? saved : 'default';
+    return saved === 'saiyan' && localStorage.getItem('louisblox-saiyan') !== 'true' ? 'default' : isOutfitKind(saved) ? saved : 'default';
   } catch {
     return 'default';
   }

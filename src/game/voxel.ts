@@ -53,6 +53,7 @@ export type Voxel = {
   textSize?: number;
   image?: string;
   paintingSize?: number;
+  radioTrack?: number;
   facing?: 'north' | 'south' | 'east' | 'west';
   food?: import('./items').SelectedKind;
   meat?: import('./animals').AnimalKind;

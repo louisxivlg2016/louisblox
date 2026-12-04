@@ -26,6 +26,7 @@ import breakWoodUrl from '../../son/casse-du-bois.mp3';
 import gunshotUrl from '../../son/tire-de-fusil.mp3';
 import ballUrl from '../../son/balon.mp3';
 import explosionUrl from '../../son/explosion.mp3';
+import churchGhostUrl from '../../fadingembersaudio-spooky-cartoon-ghost-wooo-430234.mp3';
 import fireUrl from '../../son/feu.mp3';
 import eatUrl from '../../son/manger.mp3';
 import walkUrl from '../../son/marcher.mp3';
@@ -179,7 +180,7 @@ export function initAudio() {
 }
 
 export type SoundEffect = 'whistle' | 'fireSiren' | 'policeSiren' | 'breakBlock' | 'breakDirt' | 'breakGlass' | 'breakWood' | 'vehicleCar' | 'vehicleTrain' | 'vehicleMetro' | 'vehiclePlane' | 'gunshot' | 'ball' | 'explosion' | 'fire' | 'eat' | 'walk' | 'placeBlock' | 'waterSplash'
-  | 'animal_duck' | 'animal_horse' | 'animal_pig' | 'animal_sheep' | 'animal_cow' | 'animal_elephant' | 'animal_ocelot' | 'animal_wolf' | 'animal_bear' | 'animal_chicken' | 'carHorn' | 'fireHorn';
+  | 'animal_duck' | 'animal_horse' | 'animal_pig' | 'animal_sheep' | 'animal_cow' | 'animal_elephant' | 'animal_ocelot' | 'animal_wolf' | 'animal_bear' | 'animal_chicken' | 'carHorn' | 'fireHorn' | 'churchGhost';
 
 const soundUrls: Record<SoundEffect, string> = {
   whistle: whistleUrl,
@@ -196,6 +197,7 @@ const soundUrls: Record<SoundEffect, string> = {
   gunshot: gunshotUrl,
   ball: ballUrl,
   explosion: explosionUrl,
+  churchGhost: churchGhostUrl,
   fire: fireUrl,
   eat: eatUrl,
   walk: walkUrl,

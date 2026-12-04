@@ -1,7 +1,7 @@
 import type { Entity, World } from 'koota';
 import { Vector3 } from 'three';
 import type { AnimalKind } from './animals';
-import { Animal, AnimalHealth, AnimalHit, AnimalId, AnimalMotion, AnimalPosition, ChunkData, HorseRider, MeatDrop, MeatDropMesh, MeatDropMotion, MeatDropPosition, Player, PlayerHealth, RuinBoss, RuinMonster } from './traits';
+import { Animal, AnimalHealth, AnimalHit, AnimalId, AnimalMotion, AnimalPosition, ChunkData, HorseRider, MeatDrop, MeatDropMesh, MeatDropMotion, MeatDropPosition, Player, PlayerHealth, RuinBoss, RuinMonster, Trader, TraderPosition } from './traits';
 import { useGameStore } from './store';
 import { ITEM_META } from './items';
 import { absorbWithShield, attackMultiplier, defenceMultiplier, hasEffect } from './effects';
@@ -45,6 +45,24 @@ export function findAnimalTarget(world: World, origin: Vector3, direction: Vecto
     target = { entity, kind, health: entity.get(AnimalHealth)!.value, distance };
   }
   return target;
+}
+
+const traderOffset = new Vector3();
+
+export function findTraderTarget(world: World, origin: Vector3, direction: Vector3, maxDistance = 4.5) {
+  let result: { entity: Entity; distance: number } | null = null;
+  let closest = maxDistance;
+  for (const entity of world.query(Trader, TraderPosition)) {
+    if ((entity.get(Trader)?.health ?? 0) <= 0) continue;
+    traderOffset.copy(entity.get(TraderPosition)!);
+    traderOffset.y += 1.05;
+    traderOffset.sub(origin);
+    const distance = traderOffset.dot(direction);
+    if (distance < 0 || distance >= closest || traderOffset.lengthSq() - distance * distance > 0.75 * 0.75) continue;
+    closest = distance;
+    result = { entity, distance };
+  }
+  return result;
 }
 
 export function removeAnimal(world: World, target: Entity) {

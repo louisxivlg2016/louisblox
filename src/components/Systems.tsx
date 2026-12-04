@@ -42,6 +42,7 @@ import { updateAmbientSounds } from '../game/audio';
 import { vehicleWeaponSystem } from '../game/systems/vehicleWeaponSystem';
 import { updateSirenAudibility } from '../game/vehicleControls';
 import { pirateTeamLobbySystem } from '../game/pirateTeamLobby';
+import { churchHauntSystem } from '../game/churchTrap';
 
 export function Systems({ spawn }: { spawn: { x: number; y: number; z: number } }) {
   const world = useWorld();
@@ -81,6 +82,7 @@ export function Systems({ spawn }: { spawn: { x: number; y: number; z: number } 
       animalSystem(world, Math.min(delta, 2));
       animalSoundSystem(world, Math.min(delta, 0.25));
       traderSystem(world, Math.min(delta, 0.25));
+      churchHauntSystem(world, dt);
       fishSystem(world, dt);
       meatDropSystem(world, dt);
       droppedItemSystem(world, dt);

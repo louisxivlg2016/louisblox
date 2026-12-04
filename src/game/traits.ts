@@ -63,9 +63,12 @@ export const RuinFireballPosition = trait(() => new Vector3());
 export const RuinFireballVelocity = trait(() => new Vector3());
 export const RuinFireballMesh = trait(() => ({ value: null as import('three').Object3D | null }));
 
-export const Trader = trait({ homeX: 0, homeZ: 0, targetX: 0, targetZ: 0, destinationX: null as number | null, destinationZ: null as number | null, detourX: null as number | null, detourZ: null as number | null, detourIn: 0, arrived: false, phase: 0, walking: true, following: false, villager: false, health: 5, panic: 0, fireIn: 0, bedX: null as number | null, bedY: null as number | null, bedZ: null as number | null, sleeping: false, restaurantInvited: false, restaurantMeal: null as 'going' | 'eating' | null, restaurantMealTime: 0, restaurantMessage: '', restaurantStep: 0, bedDoorReached: false, watchman: false });
+export const Trader = trait({ homeX: 0, homeZ: 0, targetX: 0, targetZ: 0, destinationX: null as number | null, destinationZ: null as number | null, detourX: null as number | null, detourZ: null as number | null, detourIn: 0, arrived: false, phase: 0, walking: true, following: false, villager: false, health: 5, panic: 0, fireIn: 0, bedX: null as number | null, bedY: null as number | null, bedZ: null as number | null, sleeping: false, restaurantInvited: false, restaurantMeal: null as 'going' | 'eating' | null, restaurantMealTime: 0, restaurantMessage: '', restaurantStep: 0, bedDoorReached: false, watchman: false, survivor: false, attackIn: 0 });
 export const TraderPosition = trait(() => new Vector3());
 export const TraderMesh = trait(() => ({ value: null as import('three').Object3D | null }));
+export const Ghost = trait({ phase: 0 });
+export const GhostPosition = trait(() => new Vector3());
+export const GhostMesh = trait(() => ({ value: null as import('three').Object3D | null }));
 export const CamelLeash = trait(() => ({ trader: null as import('koota').Entity | null, order: 0 }));
 
 export const Fish = trait({ kind: '' as import('./fish').FishKind });
@@ -86,7 +89,7 @@ export const VehicleMotion = trait({ speed: 0, yaw: 0, mounted: false, routeTime
 export const VehicleMesh = trait(() => ({ value: null as import('three').Object3D | null }));
 export const VehicleHealth = trait({ value: 3, max: 3 });
 export const HorseRider = trait({ saddled: false, mounted: false, passenger: false, speed: 0, velocityY: 0, grounded: true });
-export const Projectile = trait({ id: '', kind: 'arrow' as 'arrow' | 'bullet' | 'bomb', life: 8, damage: 1, remote: false, color: undefined as string | undefined, effect: undefined as 'smoke' | 'firework' | undefined });
+export const Projectile = trait({ id: '', kind: 'arrow' as 'arrow' | 'bullet' | 'bomb', life: 8, damage: 1, remote: false, hostile: false, color: undefined as string | undefined, effect: undefined as 'smoke' | 'firework' | undefined });
 export const ProjectilePosition = trait(() => new Vector3());
 export const ProjectileVelocity = trait(() => new Vector3());
 export const ProjectileMesh = trait(() => ({ value: null as import('three').Object3D | null }));

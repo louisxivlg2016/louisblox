@@ -32,16 +32,20 @@ import diverAvatarUrl from '../../assets/avatars/outfits/models/diver.png';
 import thiefAvatarUrl from '../../assets/avatars/outfits/models/thief.png';
 import deliveryAvatarUrl from '../../assets/avatars/outfits/models/delivery.png';
 import saiyanAvatarUrl from '../../assets/avatars/outfits/models/saiyan.png';
+import vegetaAvatarUrl from '../../assets/avatars/outfits/models/vegeta.png';
+import gokuAvatarUrl from '../../assets/avatars/outfits/models/goku.png';
+import roseAvatarUrl from '../../assets/avatars/outfits/models/rose.png';
 import { translate, useLanguageStore } from '../game/language';
 import { saveWorld } from '../game/save';
 import { world } from '../game/world';
 import { useMultiplayerStore } from '../game/multiplayerStore';
+import { useSaiyanStore } from '../game/saiyan';
 
 const SKIN_COLORS = ['#f0c7a6', '#e7a0aa', '#c98962', '#966045', '#704735', '#493329'];
 const HAIR_COLORS = ['#49382f', '#25232a', '#8a5838', '#d6b46a', '#d7d0c3', '#a74a82', '#4e79a7', '#50844a'];
 const EYE_COLORS = ['#273b4b', '#3d6e45', '#6f4d35', '#4e79a7', '#784da0', '#a13c3c'];
 const CLOTHING_COLORS = ['#4d83a7', '#9a5f9f', '#8e303d', '#526647', '#c467a5', '#2d467f', '#b98a53', '#35434c'];
-const OUTFIT_IMAGES: Record<OutfitKind, string> = { default: defaultBoyUrl, king: kingAvatarUrl, military: militaryAvatarUrl, knight: knightAvatarUrl, explorer: explorerAvatarUrl, princess: princessAvatarUrl, louis14: louis14AvatarUrl, louis15: louis15AvatarUrl, pirate: pirateAvatarUrl, corsair: corsairAvatarUrl, footballer: footballerAvatarUrl, firefighter: firefighterAvatarUrl, worker: workerAvatarUrl, miner: minerAvatarUrl, police: policeAvatarUrl, soldier: soldierAvatarUrl, trader: traderAvatarUrl, thief: thiefAvatarUrl, diver: diverAvatarUrl, delivery: deliveryAvatarUrl, saiyan: saiyanAvatarUrl };
+const OUTFIT_IMAGES: Record<OutfitKind, string> = { default: defaultBoyUrl, king: kingAvatarUrl, military: militaryAvatarUrl, knight: knightAvatarUrl, explorer: explorerAvatarUrl, princess: princessAvatarUrl, louis14: louis14AvatarUrl, louis15: louis15AvatarUrl, pirate: pirateAvatarUrl, corsair: corsairAvatarUrl, footballer: footballerAvatarUrl, firefighter: firefighterAvatarUrl, worker: workerAvatarUrl, miner: minerAvatarUrl, police: policeAvatarUrl, soldier: soldierAvatarUrl, trader: traderAvatarUrl, thief: thiefAvatarUrl, diver: diverAvatarUrl, delivery: deliveryAvatarUrl, saiyan: saiyanAvatarUrl, vegeta: vegetaAvatarUrl, goku: gokuAvatarUrl, rose: roseAvatarUrl };
 
 export function BoutiquePanel() {
   const language = useLanguageStore((state) => state.language);
@@ -57,6 +61,7 @@ export function BoutiquePanel() {
   const setAppearance = useCharacterStore((state) => state.setAppearance);
   const battle = useGameStore((state) => state.gameplayMode === 'battle');
   const gameplayMode = useGameStore((state) => state.gameplayMode);
+  const saiyanActive = useSaiyanStore((state) => state.active);
   const [tab, setTab] = useState<'shop' | 'settings'>('shop');
   if (!open || gameplayMode === 'planet') return null;
   const close = () => {
@@ -95,18 +100,19 @@ export function BoutiquePanel() {
             <div className="outfit-grid">
               {OUTFIT_ORDER.map((kind) => {
                 const item = OUTFITS()[kind];
+                const locked = kind === 'saiyan' && !saiyanActive;
                 return (
-                  <button key={kind} className={`outfit-card ${outfit === kind ? 'active' : ''}`} onClick={() => setOutfit(kind)} disabled={battle && kind !== 'military'} aria-pressed={outfit === kind}>
+                  <button key={kind} className={`outfit-card ${outfit === kind ? 'active' : ''}`} onClick={() => setOutfit(kind)} disabled={battle && kind !== 'military' || locked} aria-pressed={outfit === kind} title={locked ? translate('Mange la viande d’un monstre bleu ou doré pour le débloquer.', 'Eat blue or golden monster meat to unlock it.', 'Come carne de monstruo azul o dorada para desbloquearlo.') : undefined}>
                     <img className="outfit-swatch outfit-character-image" src={kind === 'default' && character === 'girl' ? defaultGirlUrl : OUTFIT_IMAGES[kind]} alt={item.name} />
                     <strong>{item.name}</strong>
-                    <small>{item.description}</small>
+                    <small>{locked ? translate('Viande de monstre bleu ou doré requise.', 'Blue or golden monster meat required.', 'Requiere carne de monstruo azul o dorada.') : item.description}</small>
                     {outfit === kind && <span className="outfit-selected">{translate('Portée', 'Equipped')}</span>}
                   </button>
                 );
               })}
             </div>
-            {(outfit === 'king' || outfit === 'soldier') && <>
-              <p className="backpack-label">{translate('Perruques réservées au roi et au soldat', 'Wigs available for the king and soldier only', 'Pelucas solo para el rey y el soldado')}</p>
+            {(outfit === 'king' || outfit === 'soldier' || outfit === 'louis14' || outfit === 'louis15') && <>
+              <p className="backpack-label">{translate('Perruque ou pas', 'Wig or no wig', 'Peluca o no')}</p>
               <div className="outfit-grid wig-grid">
                 {WIG_ORDER.filter((kind) => kind !== 'auto').map((kind) => {
                   const item = WIGS()[kind];

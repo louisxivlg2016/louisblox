@@ -5,8 +5,11 @@ import { useGameStore } from './store';
 import { isAnimalMount } from './vehicleTypes';
 import { world } from './world';
 import { Player, PlayerMount, VehicleMotion } from './traits';
+import { setVoxelRadioTrack } from './chunks';
+import type { Voxel } from './voxel';
 
 let audio: HTMLAudioElement | null = null;
+let activeRadioBlock: Pick<Voxel, 'x' | 'y' | 'z'> | null = null;
 
 export const useRadioStore = create<{ enabled: boolean; trackIndex: number; outside: boolean }>(() => ({ enabled: false, trackIndex: 0, outside: false }));
 
@@ -49,6 +52,13 @@ export function syncSharedRadioPlayback(enabled: boolean, trackIndex: number) {
   }
 }
 
+export function activateRadioBlock(block: Pick<Voxel, 'x' | 'y' | 'z' | 'radioTrack'>) {
+  activeRadioBlock = { x: block.x, y: block.y, z: block.z };
+  if (block.radioTrack !== undefined && block.radioTrack !== useRadioStore.getState().trackIndex) selectRadioTrack(block.radioTrack, true);
+  else if (!useRadioStore.getState().enabled) toggleVehicleRadio(true);
+  else syncRadioMotion();
+}
+
 function playTrack() {
   if (typeof document === 'undefined' || !useAudioSettings.getState().music) return;
   if (!audio) {
@@ -67,6 +77,7 @@ function playTrack() {
 }
 
 export function stopVehicleRadio() {
+  activeRadioBlock = null;
   useRadioStore.setState({ enabled: false, outside: false });
   audio?.pause();
   setMusicSuppressed(false);
@@ -83,6 +94,7 @@ export function previousRadioTrack() {
 
 export function selectRadioTrack(index: number, outsideVehicle = false) {
   const trackIndex = Math.max(0, Math.min(RADIO_TRACKS.length - 1, Math.floor(index)));
+  if (activeRadioBlock) setVoxelRadioTrack(world, activeRadioBlock, trackIndex);
   useRadioStore.setState({ trackIndex });
   if (useRadioStore.getState().enabled) playTrack();
   else toggleVehicleRadio(outsideVehicle);
@@ -90,6 +102,7 @@ export function selectRadioTrack(index: number, outsideVehicle = false) {
 }
 
 export function toggleVehicleRadio(outsideVehicle = false) {
+  if (!outsideVehicle) activeRadioBlock = null;
   if (useRadioStore.getState().enabled) {
     stopVehicleRadio();
     return false;

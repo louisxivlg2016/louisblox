@@ -8,6 +8,7 @@ import { isBed, isCeilingLight, isChest, isCrop, isDoor, isFurnace, isGlass, isL
 import { useSignStore } from '../signs';
 import { startSleep } from './sleepSystem';
 import { openChest, openFurnace } from '../containers';
+import { triggerChurchDoor } from '../churchTrap';
 import { cropDefinition } from '../crops';
 import { pickUpFood } from '../foods';
 import { consumeActions, isMouseDown, releasePointerForOverlay, stopMining } from '../input';
@@ -25,7 +26,7 @@ import { requestPirateObjectiveHit } from '../piratesClient';
 import { playSound } from '../audio';
 import { dropBlock } from '../droppedItems';
 import { translate } from '../language';
-import { toggleVehicleRadio } from '../radio';
+import { activateRadioBlock } from '../radio';
 import { useShopBlock } from '../shops';
 import { useCustomPaintingStore } from '../customPainting';
 import { collapseHeistGravel, consumeHeistGadget, hasHeistGadget, heistMiningDuration, notifyHeistAlarm } from '../heistClient';
@@ -213,7 +214,7 @@ export function blockSystem(world: World, camera: Camera, dt: number, disabled =
     return;
   }
   if ((actions.place > 0 || actions.harvest > 0) && isRadio(hit.block.kind)) {
-    toggleVehicleRadio(true);
+    activateRadioBlock(hit.block);
     return;
   }
 
@@ -247,6 +248,7 @@ export function blockSystem(world: World, camera: Camera, dt: number, disabled =
       }
     }
     for (const block of doorBlocks) replaceVoxel(world, { block, x: block.x, y: block.y, z: block.z, normal: interactionHit.normal, distance: interactionHit.distance }, block.kind, open);
+    if (open && isDoor(interactionHit.block.kind)) triggerChurchDoor(world, interactionHit.block);
     return;
   }
 

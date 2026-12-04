@@ -13,6 +13,7 @@ import { Vehicle, VehiclePosition } from '../traits';
 import { groundAt } from '../vehicles';
 import { chunkCoordinate, getBlockIndex, getColumnTop, loadChunkForCamera, releaseCameraChunk, streamChunks } from '../chunks';
 import { isCollidable } from './collisionSystem';
+import { hasGoldenWarrior } from '../saiyan';
 
 const rotation = new Euler(0, 0, 0, 'YXZ');
 
@@ -86,10 +87,12 @@ export function cameraSystem(world: World, camera: Camera, dt = 1 / 60) {
   const cameraMode = useGameStore.getState().cameraMode;
   const walkingCabin = Boolean(mount?.kind && canWalkInVehicle(mount.kind, mount.role));
   const center = mount?.vehicle?.get(VehiclePosition) ?? position;
-  const distance = mount?.kind && !isAnimalMount(mount.kind) ? vehicleViewDistance(mount.kind) : 3;
+  const flying = state.flying && !mounted;
+  const fastFlying = flying && hasGoldenWarrior();
+  const distance = mount?.kind && !isAnimalMount(mount.kind) ? vehicleViewDistance(mount.kind) : fastFlying ? 6 : flying ? 4 : 3;
   const exteriorPlane = mount?.kind === 'plane' && cameraMode !== 'first';
-  const height = exteriorPlane ? 12 : Math.max(0.8, Math.min(6, (cameraMode === 'third' ? 2.35 : 2.05) - Math.sin(state.pitch) * 1.5));
-  const targetHeight = exteriorPlane ? -8 : cameraMode === 'third' ? 0.95 : 0.9;
+  const height = exteriorPlane ? 12 : Math.max(0.8, Math.min(6, (cameraMode === 'third' ? 2.35 : 2.05) - Math.sin(state.pitch) * 1.5)) + (fastFlying ? 1.25 : flying ? 0.5 : 0);
+  const targetHeight = (exteriorPlane ? -8 : cameraMode === 'third' ? 0.95 : 0.9) + (fastFlying ? 0.45 : flying ? 0.2 : 0);
   if (camera instanceof PerspectiveCamera && camera.far !== (exteriorPlane ? 700 : 280)) {
     camera.far = exteriorPlane ? 700 : 280;
     if ('updateProjectionMatrix' in camera) camera.updateProjectionMatrix();

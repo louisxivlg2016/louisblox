@@ -118,7 +118,8 @@ function villageSiteForChunk(cx: number, cz: number, seed: number) {
 }
 
 export function generateVillageBlocks(cx: number, cz: number, seed: number): Voxel[] {
-  const cacheKey = `${cx},${cz},${seed}`;
+  const survival = useGameStore.getState().gameplayMode === 'survival';
+  const cacheKey = `${cx},${cz},${seed},${survival}`;
   const cached = villageBlockCache.get(cacheKey);
   if (cached) return cached;
   const site = villageSiteForChunk(cx, cz, seed);
@@ -183,9 +184,14 @@ export function generateVillageBlocks(cx: number, cz: number, seed: number): Vox
   const lampOffset = city ? 14 : 7;
   put(site.x - lampOffset, heightAt(site.x - lampOffset, site.z, seed) + 1, site.z, BlockKind.StreetLamp);
   put(site.x + lampOffset, heightAt(site.x + lampOffset, site.z, seed) + 1, site.z, BlockKind.StreetLamp);
+  const survivingBlocks = survival ? blocks.filter((block) => {
+    if (block.kind === BlockKind.DoorBrown && block.x === site.x && block.z === site.z - 15) return true;
+    if (block.y <= heightAt(block.x, block.z, seed) + 1) return true;
+    return hash(block.x + block.y * 13, block.z - block.y * 7, seed + 2300) >= 0.5;
+  }) : blocks;
   if (villageBlockCache.size > 64) villageBlockCache.delete(villageBlockCache.keys().next().value!);
-  villageBlockCache.set(cacheKey, blocks);
-  return blocks;
+  villageBlockCache.set(cacheKey, survivingBlocks);
+  return survivingBlocks;
 }
 
 export function villageBeds(site: { x: number; z: number }, seed: number, city: boolean) {
@@ -194,22 +200,23 @@ export function villageBeds(site: { x: number; z: number }, seed: number, city: 
 }
 
 export function spawnVillageResidents(world: World, cx: number, cz: number, seed: number) {
-  if (useGameStore.getState().gameplayMode === 'survival') return [];
+  const survival = useGameStore.getState().gameplayMode === 'survival';
   const site = villageSiteForChunk(cx, cz, seed);
   if (!site) return [];
   const city = isTradeCity(site, seed);
   const houses = city ? [...HOUSE_OFFSETS, ...CITY_HOUSE_OFFSETS] : HOUSE_OFFSETS;
   const positions = houses.map(([offsetX, offsetZ]) => ({ x: site.x + offsetX, z: site.z + offsetZ + 3 }));
   if (city) positions.push(...CITY_RESIDENT_OFFSETS.map(([offsetX, offsetZ]) => ({ x: site.x + offsetX, z: site.z + offsetZ })));
+  const survivingPositions = survival ? positions.filter(({ x, z }) => heightAt(x, z, seed) >= SEA_LEVEL).filter((_, index) => index % 2 === 0) : positions;
   const beds = villageBeds(site, seed, city);
   const residents = [];
-  for (const [index, { x, z }] of positions.entries()) {
+  for (const [index, { x, z }] of survivingPositions.entries()) {
     if (heightAt(x, z, seed) < SEA_LEVEL) continue;
     if (x < cx * 16 || x >= (cx + 1) * 16 || z < cz * 16 || z >= (cz + 1) * 16) continue;
     if (isTraderDead(x, z)) continue;
     const bed = beds[index];
     residents.push(world.spawn(
-      Trader({ homeX: x, homeZ: z, targetX: x, targetZ: z, villager: true, phase: (x * 0.7 + z * 0.3) % (Math.PI * 2), bedX: bed?.x ?? null, bedY: bed?.y ?? null, bedZ: bed?.z ?? null, watchman: index === 0 }),
+      Trader({ homeX: x, homeZ: z, targetX: x, targetZ: z, villager: !survival, survivor: survival, attackIn: 0.6 + index * 0.35, phase: (x * 0.7 + z * 0.3) % (Math.PI * 2), bedX: survival ? null : bed?.x ?? null, bedY: survival ? null : bed?.y ?? null, bedZ: survival ? null : bed?.z ?? null, watchman: !survival && index === 0 }),
       TraderPosition(new Vector3(x, heightAt(x, z, seed) + 0.5, z)),
       TraderMesh(),
     ));

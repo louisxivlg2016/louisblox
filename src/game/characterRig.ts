@@ -9,14 +9,23 @@ import type { OutfitKind } from './outfits';
 
 type Part = 'body' | 'head' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg' | 'leftLowerLeg' | 'rightLowerLeg';
 type Rig = Partial<Record<Exclude<Part, 'body'>, Group>>;
-const CENTER_PIECE_OUTFITS = new Set(['delivery', 'police', 'thief', 'diver', 'miner', 'trader', 'king']);
+const CENTER_PIECE_OUTFITS = new Set(['delivery', 'police', 'worker', 'thief', 'diver', 'miner', 'trader', 'king', 'saiyan', 'vegeta', 'goku', 'rose']);
+const CAPPED_LEG_OUTFITS = new Set(['police', 'worker', 'miner']);
 
 type CutVertex = { position: Vector3; values: Record<string, number[]> };
 
+function centerLegHalfWidth(width: number, outfit?: OutfitKind | 'classic-girl' | 'classic-boy') {
+  return width * (outfit === 'diver' ? 0.02 : outfit === 'police' ? 0.012 : outfit === 'king' ? 0.01 : 0.015);
+}
+
+function legHipHeight(outfit?: OutfitKind | 'classic-girl' | 'classic-boy') {
+  return outfit === 'trader' || outfit === 'king' ? 0.42 : 0.32;
+}
+
 function cutCenterPiece(geometry: BufferGeometry, width: number, height: number, floor: number, outfit?: OutfitKind | 'classic-girl' | 'classic-boy') {
   if (!CENTER_PIECE_OUTFITS.has(outfit ?? '')) return geometry;
-  const halfWidth = width * (outfit === 'diver' ? 0.05 : 0.04);
-  const legTop = floor + height * ((outfit === 'trader' || outfit === 'king') ? 0.48 : 0.36);
+  const halfWidth = centerLegHalfWidth(width, outfit);
+  const legTop = floor + height * legHipHeight(outfit);
   const position = geometry.getAttribute('position');
   const index = geometry.index;
   const attributes = Object.fromEntries(Object.keys(geometry.attributes).map((name) => [name, geometry.getAttribute(name)]));
@@ -74,7 +83,7 @@ function cutCenterPiece(geometry: BufferGeometry, width: number, height: number,
   return result;
 }
 
-function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, material: Material, width: number, height: number, floor: number, legs: boolean, bounds: Box3, appearance?: Pick<CharacterAppearance, 'skinColor' | 'hairColor' | 'eyeColor' | 'eyebrowColor' | 'clothingColor' | 'originalHairColor' | 'originalSkinColor'>, allowGrayHair = false, princessHair = false, outfit?: OutfitKind | 'classic-girl' | 'classic-boy') {
+function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, material: Material, width: number, height: number, floor: number, legs: boolean, bounds: Box3, appearance?: Pick<CharacterAppearance, 'skinColor' | 'hairColor' | 'eyeColor' | 'eyebrowColor' | 'clothingColor' | 'originalHairColor' | 'originalSkinColor'>, allowGrayHair = false, princessHair = false, outfit?: OutfitKind | 'classic-girl' | 'classic-boy', removeWig = false) {
   const geometry = cutCenterPiece(source.clone().applyMatrix4(matrix), width, height, floor, outfit);
   const position = geometry.getAttribute('position');
   const index = geometry.index;
@@ -89,19 +98,22 @@ function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, 
     const z = (position.getZ(a) + position.getZ(b) + position.getZ(c)) / 3;
     const minX = Math.min(position.getX(a), position.getX(b), position.getX(c));
     const maxX = Math.max(position.getX(a), position.getX(b), position.getX(c));
-    const outsideTorso = minX > width * 0.32 || maxX < -width * 0.32;
+    const outsideTorso = outfit === 'king' ? minX > width * 0.32 || maxX < -width * 0.32 : Math.abs(x) > width * (outfit === 'saiyan' ? 0.16 : 0.26);
     const side = x < 0 ? 'left' : 'right';
     let part: Part = 'body';
     const headWidth = 0.28;
-    const headBottom = 0.68;
+    const headBottom = outfit === 'saiyan' ? 0.56 : 0.68;
     const upperHeadStart = outfit === 'classic-girl' || outfit === 'classic-boy' ? 0.9 : 0.82;
+    const hipHeight = legHipHeight(outfit);
+    const kneeHeight = 0.24;
     const cape = (outfit === 'king' || outfit === 'louis14') && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.45 && y < floor + height * 0.82;
     const deliveryBackpack = outfit === 'delivery' && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.65 && y > floor + height * 0.2 && y < floor + height * 0.86;
     if (cape || deliveryBackpack) part = 'body';
     else if (Math.abs(x) < width * 0.38 && y > floor + height * upperHeadStart || Math.abs(x) < width * headWidth && y > floor + height * headBottom) part = 'head';
-    else if (outsideTorso && y > floor + height * 0.28 && y < floor + height * 0.82) part = `${side}Arm`;
-    else if (legs && outfit !== 'princess' && Math.abs(x) < width * 0.28 && y < floor + height * ((outfit === 'trader' || outfit === 'king') ? 0.48 : 0.36)) part = `${side}Leg`;
-    indices[part].push(a, b, c);
+    else if (outsideTorso && y > floor + height * 0.3 && y < floor + height * 0.82) part = `${side}Arm`;
+    else if (legs && outfit !== 'princess' && Math.abs(x) < width * (outfit === 'king' ? 0.28 : 0.36) && y < floor + height * hipHeight) part = y < floor + height * kneeHeight ? `${side}LowerLeg` : `${side}Leg`;
+    const wig = removeWig && Math.abs(x) < width * 0.4 && (y > floor + height * 0.82 || Math.abs(x) > width * 0.2 && y > floor + height * 0.68);
+    if (!wig) indices[part].push(a, b, c);
   }
   return { geometry, indices, material: appearance ? colorCharacterMaterial(material, geometry, bounds, appearance, allowGrayHair, princessHair, outfit) : material };
 }
@@ -125,7 +137,37 @@ function addPrincessHair(root: Group, width: number, height: number, depth: numb
   root.add(hair);
 }
 
-export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind, 'default'> | 'classic-girl' | 'classic-boy', scale: number, appearance?: Pick<CharacterAppearance, 'skinColor' | 'hairColor' | 'eyeColor' | 'eyebrowColor' | 'clothingColor' | 'originalHairColor' | 'originalSkinColor'>) {
+function createLegCap(geometry: BufferGeometry, indices: number[], side: number, halfWidth: number) {
+  const position = geometry.getAttribute('position');
+  const uv = geometry.getAttribute('uv');
+  const minimum = new Vector3(Infinity, Infinity, Infinity);
+  const maximum = new Vector3(-Infinity, -Infinity, -Infinity);
+  const point = new Vector3();
+  let count = 0;
+  let u = 0;
+  let v = 0;
+  for (const index of indices) {
+    if (Math.abs(position.getX(index) - side * halfWidth) > 0.0001) continue;
+    point.fromBufferAttribute(position, index);
+    minimum.min(point);
+    maximum.max(point);
+    if (uv) {
+      u += uv.getX(index);
+      v += uv.getY(index);
+    }
+    count += 1;
+  }
+  if (count < 2) return null;
+  const cap = new BoxGeometry(Math.max(0.002, halfWidth * 0.08), Math.max(0.002, maximum.y - minimum.y), Math.max(0.002, maximum.z - minimum.z));
+  if (uv) {
+    const capUv = cap.getAttribute('uv');
+    for (let index = 0; index < capUv.count; index += 1) capUv.setXY(index, u / count, v / count);
+  }
+  cap.translate(side * halfWidth, (minimum.y + maximum.y) / 2, (minimum.z + maximum.z) / 2);
+  return cap;
+}
+
+export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind, 'default'> | 'classic-girl' | 'classic-boy', scale: number, appearance?: Pick<CharacterAppearance, 'skinColor' | 'hairColor' | 'eyeColor' | 'eyebrowColor' | 'clothingColor' | 'originalHairColor' | 'originalSkinColor'>, removeWig = false) {
   const scene = SkeletonUtils.clone(source);
   scene.updateMatrixWorld(true);
   const bounds = new Box3().setFromObject(scene);
@@ -145,7 +187,7 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
         for (const group of groups) for (let offset = group.start; offset < group.start + group.count; offset += 1) indices.push(geometry.index.getX(offset));
         geometry = geometry.clone().setIndex(indices);
       }
-      pieces.push(splitGeometry(geometry, object.matrixWorld, material, width, height, floor, true, bounds, colorAppearance, outfit === 'louis15', outfit === 'princess' || outfit === 'classic-girl', outfit));
+      pieces.push(splitGeometry(geometry, object.matrixWorld, material, width, height, floor, true, bounds, colorAppearance, outfit === 'louis15', outfit === 'princess' || outfit === 'classic-girl', outfit, removeWig));
     }
   });
   const root = new Group();
@@ -164,19 +206,27 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
       } else {
         const side = part.startsWith('left') ? -1 : 1;
         const lowerLeg = part.endsWith('LowerLeg');
-        const pivotY = floor + height * (part === 'head' ? 0.68 : part.endsWith('Arm') ? 0.7 : lowerLeg ? 0.24 : (outfit === 'trader' || outfit === 'king') ? 0.48 : 0.36);
-        const pivotX = part === 'head' ? 0 : side * width * (part.endsWith('Arm') ? 0.27 : (outfit === 'trader' || outfit === 'king') ? 0.16 : 0.12);
+        const hipHeight = legHipHeight(outfit);
+        const kneeHeight = 0.24;
+        const pivotY = floor + height * (part === 'head' ? 0.68 : part.endsWith('Arm') ? 0.7 : lowerLeg ? kneeHeight : hipHeight);
+        const pivotX = part === 'head' ? 0 : side * width * (part.endsWith('Arm') ? outfit === 'saiyan' ? 0.24 : 0.28 : (outfit === 'trader' || outfit === 'king') ? 0.16 : 0.12);
+        const separation = part.endsWith('Arm') ? width * (outfit === 'king' ? 0.004 : 0.015) : part.endsWith('Leg') ? width * (outfit === 'police' || outfit === 'king' ? 0.0015 : 0.002) : 0;
         let pivot = rig[part];
         if (!pivot) {
           pivot = new Group();
           pivot.name = names[part];
-          pivot.position.set(lowerLeg ? 0 : pivotX, lowerLeg ? -height * 0.24 : pivotY, 0);
+          pivot.position.set(lowerLeg ? 0 : pivotX + side * separation, lowerLeg ? height * (kneeHeight - hipHeight) : pivotY, 0);
           const parent = lowerLeg ? part.startsWith('left') ? rig.leftLeg : rig.rightLeg : undefined;
           (parent ?? root).add(pivot);
           rig[part] = pivot;
         }
+        const cap = CAPPED_LEG_OUTFITS.has(outfit) && part.endsWith('Leg') ? createLegCap(subset, indices, side, centerLegHalfWidth(width, outfit)) : null;
         subset.translate(-pivotX, -pivotY, 0);
         pivot.add(mesh);
+        if (cap) {
+          cap.translate(-pivotX, -pivotY, 0);
+          pivot.add(new Mesh(cap, piece.material));
+        }
       }
     }
   }
@@ -189,6 +239,7 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
   }
   if (outfit === 'princess') addPrincessHair(rig.head ?? root, width, height, bounds.max.z - bounds.min.z, floor, rig.head ? -(floor + height * 0.68) : 0, appearance ? appearanceHairColor(appearance, 'girl') : undefined);
   root.userData.rig = rig;
+  root.userData.armSwing = outfit === 'saiyan' ? 0.55 : 0.32;
   root.userData.keepLegsStraight = outfit === 'diver';
   root.userData.sourceBounds = { min: bounds.min.toArray(), max: bounds.max.toArray() };
   const center = bounds.getCenter(new Vector3());
@@ -204,16 +255,17 @@ export function animateCharacterRig(root: Object3D, time: number, walking: boole
   const rig = root.userData.rig as Rig | undefined;
   if (!rig) return;
   const moving = walking && !jumping && !seated;
-  const swing = moving ? Math.sin(time * 8) * 0.42 : 0;
+  const swing = moving ? Math.sin(time * 7) * 0.32 : 0;
+  const armSwing = moving ? Math.sin(time * 7) * (root.userData.armSwing ?? 0.32) : 0;
   const bite = eating ? Math.sin(Math.min(1, (performance.now() - eating.startedAt) / 850) * Math.PI) : 0;
-  turn(rig.leftArm, seated ? -0.25 : swing, delta);
+  turn(rig.leftArm, seated ? -0.25 : armSwing, delta);
   if (rig.rightArm && eating) rig.rightArm.rotation.x = 1.25 + bite * 0.65;
-  else turn(rig.rightArm, seated ? -0.25 : -swing, delta);
+  else turn(rig.rightArm, seated ? -0.25 : -armSwing, delta);
   const straightLegs = root.userData.keepLegsStraight === true;
   turn(rig.leftLeg, straightLegs ? 0 : seated ? Math.PI / 2 : -swing * 0.85, delta);
   turn(rig.rightLeg, straightLegs ? 0 : seated ? Math.PI / 2 : swing * 0.85, delta);
-  turn(rig.leftLowerLeg, straightLegs ? 0 : seated ? -Math.PI / 2 : moving ? -Math.max(0, Math.sin(time * 8)) * 0.5 : 0, delta);
-  turn(rig.rightLowerLeg, straightLegs ? 0 : seated ? -Math.PI / 2 : moving ? -Math.max(0, -Math.sin(time * 8)) * 0.5 : 0, delta);
+  turn(rig.leftLowerLeg, straightLegs ? 0 : seated ? -Math.PI / 2 : moving ? -Math.max(0, Math.sin(time * 7)) * 0.5 : 0, delta);
+  turn(rig.rightLowerLeg, straightLegs ? 0 : seated ? -Math.PI / 2 : moving ? -Math.max(0, -Math.sin(time * 7)) * 0.5 : 0, delta);
 }
 
 export function attachCharacterHand(avatar: Object3D | null, hand: Group | null, fullCharacter: boolean) {
@@ -227,7 +279,8 @@ export function attachCharacterHand(avatar: Object3D | null, hand: Group | null,
     }
     return false;
   }
-  const rig = avatar?.getObjectByName('full-character')?.getObjectByName('right-arm') as Group | undefined;
+  const character = avatar?.getObjectByName('full-character') ?? avatar?.getObjectByName('saiyan-character');
+  const rig = character?.getObjectByName('right-arm') as Group | undefined;
   if (!rig || hand.parent === rig) return true;
   const bounds = new Box3();
   const vertex = new Vector3();

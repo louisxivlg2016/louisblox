@@ -1,12 +1,12 @@
 import type { World } from 'koota';
 import { Vector3 } from 'three';
 import { damageAnimal, damagePlayer, findAnimalTarget } from './combat';
-import { getBlockIndex } from './chunks';
+import { explodeVoxels, getBlockIndex } from './chunks';
 import { MIN_WORLD_Y } from './levels';
 import { translate } from './language';
 import { useGameStore } from './store';
 import { AnimalHit, AnimalMotion, AnimalPosition, Player, PlayerHealth, PlayerPosition, PlayerState, RuinFireball, RuinFireballMesh, RuinFireballPosition, RuinFireballVelocity, RuinMonsterCombat } from './traits';
-import { useSaiyanStore } from './saiyan';
+import { hasGoldenWarrior } from './saiyan';
 import { world as gameWorld } from './world';
 import { raycastVoxel } from './voxel';
 
@@ -23,7 +23,7 @@ const direction = new Vector3();
 
 function spawnFireball(world: World, origin: Vector3, velocity: Vector3, damage = 5, owner: 'monster' | 'player' = 'monster') {
   world.spawn(
-    RuinFireball({ time: 0, damage, owner }),
+    RuinFireball({ time: 0, damage: owner === 'monster' ? 7 : damage, owner }),
     RuinFireballPosition(origin.clone()),
     RuinFireballVelocity(velocity.clone()),
     RuinFireballMesh(),
@@ -54,14 +54,14 @@ export function ruinMonsterAttackSystem(world: World, dt: number) {
       combat.enragedUntil = now + 8000;
       combat.nextAttackAt = Math.min(combat.nextAttackAt, now);
     }
-    if (distance > 22 && now >= combat.enragedUntil) return;
+    if (distance > 30 && now >= combat.enragedUntil) return;
     motion.hunting = true;
     if (now < combat.nextAttackAt) return;
     const attack = attacks[combat.attackIndex % attacks.length];
     combat.attackIndex = (combat.attackIndex + 1) % attacks.length;
     combat.attack = attack;
     combat.attackUntil = now + 1100;
-    combat.nextAttackAt = now + (now < combat.enragedUntil ? 2100 : 3500);
+    combat.nextAttackAt = now + (now < combat.enragedUntil ? 1400 : 2600);
     const origin = position.clone().add(new Vector3(0, 3.8, 0));
     const target = player.clone().add(new Vector3(0, 1, 0));
     const name = attackNames[attack];
@@ -96,8 +96,12 @@ export function ruinMonsterAttackSystem(world: World, dt: number) {
     const hitPlayer = fireball.owner === 'monster' && playerAlive && player && position.distanceTo(player) < 1;
     const target = fireball.owner === 'player' ? findAnimalTarget(world, position, direction, distance + 0.8) : null;
     if (hitPlayer || target || hit || fireball.time > 6 || position.y < MIN_WORLD_Y) {
-      if (hitPlayer) damagePlayer(world, fireball.damage);
+      if (hitPlayer) damagePlayer(world, hasGoldenWarrior() ? 1 : fireball.damage);
       if (target) damageAnimal(world, target.entity, fireball.damage, position, true);
+      if (hit && fireball.owner === 'player') {
+        const impact = position.clone().addScaledVector(direction, hit.distance);
+        explodeVoxels(world, impact.x, impact.y, impact.z, 1.35);
+      }
       entity.destroy();
       return;
     }
@@ -109,14 +113,23 @@ export function ruinMonsterAttackSystem(world: World, dt: number) {
   });
 }
 
+const saiyanAttackTimes = new Map<string, number>();
+const saiyanAttackCooldowns = { single: 450, burst: 1800, nova: 4000, rain: 6000 } as const;
+const saiyanAttackCosts = { single: 1, burst: 5, nova: 16, rain: 7 } as const;
+const MAX_SAIYAN_FIREBALLS = 32;
+
 export function fireSaiyanAttack(kind: 'single' | 'burst' | 'nova' | 'rain') {
-  if (!useSaiyanStore.getState().active) return false;
+  if (!hasGoldenWarrior()) return false;
   const entity = gameWorld.queryFirst(Player);
   const position = entity?.get(PlayerPosition);
   const state = entity?.get(PlayerState);
   if (!position || !state) return false;
-  const direction = new Vector3(-Math.sin(state.yaw) * Math.cos(state.pitch), -Math.sin(state.pitch), -Math.cos(state.yaw) * Math.cos(state.pitch)).normalize();
-  const origin = position.clone().add(new Vector3(0, 2.1, 0)).addScaledVector(direction, 0.8);
+  const now = performance.now();
+  if (now < (saiyanAttackTimes.get(kind) ?? 0)) return false;
+  const activeFireballs = gameWorld.query(RuinFireball).filter((fireball) => fireball.get(RuinFireball)?.owner === 'player').length;
+  if (activeFireballs + saiyanAttackCosts[kind] > MAX_SAIYAN_FIREBALLS) return false;
+  const direction = new Vector3(-Math.sin(state.yaw) * Math.cos(state.pitch), Math.sin(state.pitch), -Math.cos(state.yaw) * Math.cos(state.pitch)).normalize();
+  const origin = position.clone().add(new Vector3(0, 1.62, 0)).addScaledVector(direction, 0.8);
   const target = origin.clone().addScaledVector(direction, 24);
   if (kind === 'single') aimed(gameWorld, origin, target, 18, 0, 'player');
   else if (kind === 'burst') for (const angle of [-0.26, -0.13, 0, 0.13, 0.26]) aimed(gameWorld, origin, target, 17, angle, 'player');
@@ -128,5 +141,6 @@ export function fireSaiyanAttack(kind: 'single' | 'burst' | 'nova' | 'rain') {
       spawnFireball(gameWorld, start, new Vector3(0, -12, 0), 5, 'player');
     }
   }
+  saiyanAttackTimes.set(kind, now + saiyanAttackCooldowns[kind]);
   return true;
 }

@@ -1,12 +1,12 @@
 import type { World } from 'koota';
 import { Vector3 } from 'three';
 import { getBlockIndex, explodeVoxels, removeVoxel } from '../chunks';
-import { damageAnimal, findAnimalTarget } from '../combat';
-import { damageCreaturesInRadius } from '../hazards';
+import { damageAnimal, damagePlayer, findAnimalTarget, findTraderTarget } from '../combat';
+import { damageCreaturesInRadius, damageTrader } from '../hazards';
 import { damageBattlePlayersInRadius, findBattleTarget } from '../battleCombat';
 import { requestBattleHit } from '../battle';
 import { syncProjectileMotion, syncProjectileRemoval, syncProjectileSpawn } from '../projectileSync';
-import { AnimalPosition, Explosion, ExplosionMaterial, ExplosionMesh, ExplosionPosition, Projectile, ProjectileMesh, ProjectilePosition, ProjectileVelocity } from '../traits';
+import { AnimalPosition, Explosion, ExplosionMaterial, ExplosionMesh, ExplosionPosition, Player, PlayerPosition, Projectile, ProjectileMesh, ProjectilePosition, ProjectileVelocity, Trader, TraderPosition } from '../traits';
 import { MIN_WORLD_Y } from '../levels';
 import { raycastVoxel } from '../voxel';
 import { spawnPaintSplash } from '../paintball';
@@ -20,6 +20,23 @@ import { damageHeistPolice, findHeistPoliceTarget } from '../heistLife';
 
 const step = new Vector3();
 const next = new Vector3();
+const targetOffset = new Vector3();
+const targetPoint = new Vector3();
+
+function targetDistance(origin: Vector3, direction: Vector3, point: Vector3, maxDistance: number, radius: number) {
+  targetOffset.copy(point).sub(origin);
+  const distance = targetOffset.dot(direction);
+  if (distance < 0 || distance > maxDistance || targetOffset.lengthSq() - distance * distance > radius * radius) return null;
+  return distance;
+}
+
+function localPlayerTarget(world: World, origin: Vector3, direction: Vector3, maxDistance: number) {
+  const position = world.queryFirst(Player)?.get(PlayerPosition);
+  if (!position) return null;
+  targetPoint.copy(position);
+  targetPoint.y += 1.05;
+  return targetDistance(origin, direction, targetPoint, maxDistance, 0.7);
+}
 
 function paintImpact(world: World, color: string | undefined, position: Vector3, normal: Vector3) {
   if (!color) return undefined;
@@ -27,7 +44,7 @@ function paintImpact(world: World, color: string | undefined, position: Vector3,
   return { position: position.clone(), normal: normal.clone() };
 }
 
-export function fireProjectile(world: World, origin: Vector3, direction: Vector3, kind: 'arrow' | 'bullet' | 'bomb', damage = 1, color?: string | null, effect?: 'smoke' | 'firework') {
+export function fireProjectile(world: World, origin: Vector3, direction: Vector3, kind: 'arrow' | 'bullet' | 'bomb', damage = 1, color?: string | null, effect?: 'smoke' | 'firework', hostile = false) {
   if (kind !== 'arrow' && !color) playSound('gunshot', 0.45);
   const velocity = direction.clone().normalize().multiplyScalar(kind === 'bullet' ? 48 : kind === 'bomb' ? 18 : 30);
   let life = effect === 'firework' ? 1.5 : effect === 'smoke' ? 2.5 : kind === 'bullet' ? 1.5 : 8;
@@ -44,7 +61,7 @@ export function fireProjectile(world: World, origin: Vector3, direction: Vector3
   }
   const position = origin.clone().addScaledVector(direction, 0.8);
   const entity = world.spawn(
-    Projectile({ id: crypto.randomUUID(), kind, life, damage, color: color ?? undefined, effect }),
+    Projectile({ id: crypto.randomUUID(), kind, life, damage, hostile, color: color ?? undefined, effect }),
     ProjectilePosition(position),
     ProjectileVelocity(velocity),
     ProjectileMesh(),
@@ -107,6 +124,26 @@ export function projectileSystem(world: World, dt: number) {
         }
       }
       position.addScaledVector(velocity, dt);
+    } else if (projectile.hostile) {
+      step.copy(velocity).multiplyScalar(dt);
+      const distance = step.length();
+      next.copy(position).add(step);
+      const direction = step.normalize();
+      const hit = raycastVoxel(blocks, position, direction, distance);
+      const playerDistance = localPlayerTarget(world, position, direction, distance + 1.2);
+      if (playerDistance !== null && (!hit || playerDistance < hit.distance)) {
+        damagePlayer(world, projectile.damage);
+        syncProjectileRemoval(world, entity, false);
+        entity.destroy();
+        return;
+      }
+      if (hit || next.y < MIN_WORLD_Y || projectile.life <= 0) {
+        syncProjectileRemoval(world, entity, false);
+        entity.destroy();
+        return;
+      }
+      position.copy(next);
+      syncProjectileMotion(world, entity);
     } else {
       step.copy(velocity).multiplyScalar(dt);
       const distance = step.length();
@@ -141,6 +178,13 @@ export function projectileSystem(world: World, dt: number) {
         }
         const paint = paintImpact(world, projectile.effect ? undefined : projectile.color, playerTarget.position, direction.clone().negate());
         syncProjectileRemoval(world, entity, projectile.kind === 'bomb', paint);
+        entity.destroy();
+        return;
+      }
+      const trader = findTraderTarget(world, position, direction, distance + 0.9);
+      if (trader && (!hit || trader.distance < hit.distance)) {
+        damageTrader(world, trader.entity, projectile.damage);
+        syncProjectileRemoval(world, entity, false);
         entity.destroy();
         return;
       }

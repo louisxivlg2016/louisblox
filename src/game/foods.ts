@@ -49,7 +49,7 @@ export function eatMeat(world: World, kind: AnimalKind) {
   if (healing > 0) healPlayer(world, healing);
   store.discardMeat(kind);
   store.setNotice(healing > 0 ? translate(`Viande mangée : +${healing} vie${healing > 1 ? 's' : ''}`, `Meat eaten: +${healing} ${healing > 1 ? 'lives' : 'life'}`) : translate('Viande mangée.', 'Meat eaten.'));
-  if (kind === 'zombie' || kind === 'ruinBlue' || kind === 'ruinGold') activateSaiyan();
+  if (kind === 'ruinBlue' || kind === 'ruinGold') activateSaiyan();
   playSound('eat', 0.45);
   useEatingStore.getState().startEating(kind === 'ruinBlue' ? 'blue_monster_meat' : kind === 'ruinGold' ? 'golden_monster_meat' : 'cooked_meat');
   return true;

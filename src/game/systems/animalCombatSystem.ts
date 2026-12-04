@@ -1,7 +1,8 @@
 import type { World } from 'koota';
 import { Vector3 } from 'three';
 import type { Camera } from 'three';
-import { damageAnimal, findAnimalTarget } from '../combat';
+import { damageAnimal, findAnimalTarget, findTraderTarget } from '../combat';
+import { damageTrader } from '../hazards';
 import { findBattleTarget } from '../battleCombat';
 import { requestBattleHit } from '../battle';
 import { isMouseButtonDown, stopMining } from '../input';
@@ -44,7 +45,13 @@ export function animalCombatSystem(world: World, camera: Camera, dt: number, tou
     return true;
   }
   const target = findAnimalTarget(world, origin, direction);
+  const trader = findTraderTarget(world, origin, direction);
   const damage = typeof selected === 'string' ? getItemMeta(selected).damage ?? 1 : 1;
+  if (trader && (!target || trader.distance < target.distance)) {
+    if ((touchTaps > 0 || isMouseButtonDown(0) && cooldown <= 0) && damageTrader(world, trader.entity, damage)) stopMining();
+    if (touchTaps > 0 || isMouseButtonDown(0)) cooldowns.set(world, typeof selected === 'string' ? getItemMeta(selected).cooldown ?? 0.35 : 0.35);
+    return true;
+  }
   if (!target) {
     const policeTarget = findHeistPoliceTarget(world, origin, direction, 4.5);
     if (!policeTarget) return false;

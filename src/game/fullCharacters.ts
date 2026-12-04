@@ -21,5 +21,8 @@ export const fullCharacterHeights: Record<string, number> = {
   "thief": 1.9000003337860107,
   "diver": 1.9000003337860107,
   "delivery": 1.9000003337860107,
-  "saiyan": 1.9000003337860107
+  "saiyan": 1.9000003337860107,
+  "vegeta": 1.1509941220283508,
+  "goku": 1.1522781252861023,
+  "rose": 1.1499971151351929
 };

@@ -27,6 +27,12 @@ function builder(blocks: Map<string, Voxel>) {
   };
 }
 
+export function villageChurchAt(site: Site, seed: number) {
+  const centerX = site.x;
+  const centerZ = site.z - 21;
+  return { centerX, centerZ, ground: floorAt(centerX, centerZ, seed) - 1, doorZ: centerZ + 6 };
+}
+
 export function smallChurchBlocks(site: Site, seed: number): Voxel[] {
   const centerX = site.x;
   const centerZ = site.z - 21;

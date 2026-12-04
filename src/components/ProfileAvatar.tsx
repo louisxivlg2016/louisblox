@@ -34,6 +34,9 @@ import thiefUrl from '../../assets/avatars/outfits/thief-model.png';
 import diverUrl from '../../assets/avatars/outfits/diver-model.png';
 import deliveryUrl from '../../assets/avatars/outfits/delivery.webp';
 import saiyanUrl from '../../assets/avatars/outfits/saiyan.png';
+import vegetaUrl from '../../assets/avatars/outfits/vegeta.png';
+import gokuUrl from '../../assets/avatars/outfits/goku.png';
+import roseUrl from '../../assets/avatars/outfits/rose.png';
 import { translate } from '../game/language';
 
 export const PHOTO_AVATARS = () => ({
@@ -66,7 +69,10 @@ export const PHOTO_AVATARS = () => ({
   thief: { name: 'Thief', url: thiefUrl },
   diver: { name: 'Diver', url: diverUrl },
   delivery: { name: 'Delivery Worker', url: deliveryUrl },
-  saiyan: { name: 'Golden Warrior', url: saiyanUrl },
+  saiyan: { name: 'Goku', url: saiyanUrl },
+  vegeta: { name: 'Prince Zafir', url: vegetaUrl },
+  goku: { name: 'Gohan', url: gokuUrl },
+  rose: { name: 'Rose Nocturne', url: roseUrl },
 });
 const photoKinds = Object.keys(PHOTO_AVATARS()) as Array<keyof ReturnType<typeof PHOTO_AVATARS>>;
 

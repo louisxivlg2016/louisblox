@@ -76,6 +76,17 @@ export function nearestRuin(x: number, z: number, seed: number) {
   return nearest!;
 }
 
+export function ruinHauntDetails(site: RuinSite) {
+  const layout = layouts[site.type];
+  return {
+    bounds: boundsFor(site.type, site.x, site.z),
+    ground: site.baseY + layout.groundOffset,
+    doorZ: site.type === 'church' ? site.z - 22 : site.type === 'palace' ? site.z - 12 : site.z + 17,
+    exitSign: site.type === 'fort' ? 1 : -1,
+    label: site.type === 'church' ? 'église' : site.type === 'palace' ? 'palais' : 'château fort',
+  } as const;
+}
+
 export function isInRuinFootprint(site: RuinSite, x: number, z: number, margin = 2) {
   const bounds = boundsFor(site.type, site.x, site.z);
   return x >= bounds.minX - margin && x <= bounds.maxX + margin && z >= bounds.minZ - margin && z <= bounds.maxZ + margin;

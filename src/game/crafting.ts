@@ -2,7 +2,7 @@ import { BlockKind } from './voxel';
 import { getItemMeta, selectionInfo } from './items';
 import type { SelectedKind } from './items';
 import { GALLERY_ITEM_MAP, isGalleryItem } from './galleryCatalog';
-import { isCarpet, isGlass, isSlab, isStair, slabSource, stairSource } from './extraBlocks';
+import { isCarpet, isGlass, isPainting, isSlab, isStair, isTrafficSign, slabSource, stairSource } from './extraBlocks';
 import { changeInventory, inventoryCount } from './inventory';
 import { useGameStore } from './store';
 import { translate } from './language';
@@ -54,6 +54,19 @@ function blockRecipe(kind: BlockKind): Recipe | null {
   if (kind === BlockKind.Chest) return recipe(kind, 1, [[BlockKind.OakPlanks, 6], [BlockKind.IronOre, 1]]);
   if (kind === BlockKind.Furnace) return recipe(kind, 1, [[BlockKind.Stone, 12]]);
   if (kind === BlockKind.Sign) return recipe(kind, 1, [[BlockKind.OakPlanks, 2], ['stick', 1]]);
+  if (kind === BlockKind.ParisStreetSign) return recipe(kind, 1, [[BlockKind.IronOre, 2], [BlockKind.ConcreteBlue, 1], ['stick', 1]]);
+  if (isTrafficSign(kind)) return recipe(kind, 1, [[BlockKind.OakPlanks, 1], [BlockKind.IronOre, 1], ['stick', 1]]);
+  if (kind === BlockKind.TrafficLight) return recipe(kind, 1, [[BlockKind.IronOre, 3], ['circuit', 1], [BlockKind.GlassRed, 1], [BlockKind.GlassYellow, 1], [BlockKind.ConcreteLime, 1]]);
+  if (isPainting(kind)) {
+    if (kind === BlockKind.PaintingCustom) return recipe(kind, 1, [[BlockKind.OakPlanks, 2], ['wool', 2]]);
+    if (kind === BlockKind.DrawingPainting) return recipe(kind, 1, [[BlockKind.OakPlanks, 2], ['wool', 2], [BlockKind.CoalOre, 1]]);
+    if (kind === BlockKind.PaintingCastle) return recipe(kind, 1, [[BlockKind.OakPlanks, 2], ['wool', 1], [BlockKind.ConcreteLightBlue, 1]]);
+    if (kind === BlockKind.PaintingSunset) return recipe(kind, 1, [[BlockKind.OakPlanks, 2], ['wool', 1], [BlockKind.ConcreteOrange, 1]]);
+    if (kind === BlockKind.PaintingKing) return recipe(kind, 1, [[BlockKind.OakPlanks, 2], ['wool', 1], [BlockKind.GoldOre, 1]]);
+    if (kind === BlockKind.PaintingCat) return recipe(kind, 1, [[BlockKind.OakPlanks, 2], ['wool', 1], [BlockKind.ConcretePink, 1]]);
+    if (kind === BlockKind.PaintingForest) return recipe(kind, 1, [[BlockKind.OakPlanks, 2], ['wool', 1], [BlockKind.Leaves, 2]]);
+    return recipe(kind, 1, [[BlockKind.OakPlanks, 2], ['wool', 1], [BlockKind.ConcretePurple, 1], [BlockKind.ConcreteMagenta, 1]]);
+  }
   if (kind === BlockKind.Ladder) return recipe(kind, 2, [['stick', 3]]);
   if (kind === BlockKind.Rail) return recipe(kind, 4, [[BlockKind.IronOre, 3], ['stick', 2]]);
   if (kind === BlockKind.Candle) return recipe(kind, 1, [[BlockKind.CoalOre, 1], ['stick', 1]]);

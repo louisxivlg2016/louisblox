@@ -35,13 +35,16 @@ import minerUrl from '../../assets/models/full-miner.glb';
 import thiefUrl from '../../assets/models/full-thief.glb';
 import diverUrl from '../../assets/models/full-diver.glb';
 import deliveryUrl from '../../assets/models/full-delivery.glb';
+import vegetaUrl from '../../assets/models/full-vegeta.glb';
+import gokuUrl from '../../assets/models/full-goku.glb';
+import roseUrl from '../../assets/models/full-rose.glb';
 import { PoliceSunglasses } from './PoliceSunglasses';
 import { PixelPart } from './ItemModel';
 import { createHeadIdle } from '../game/headIdle';
-import { appearanceHairColor } from '../game/appearance';
+import { appearanceHairColor, appearanceSkinColor } from '../game/appearance';
 
 type FullCharacterModel = Exclude<OutfitKind, 'default'> | 'classic-girl' | 'classic-boy';
-const models: Partial<Record<FullCharacterModel, string>> = { king: kingUrl, military: militaryUrl, knight: knightUrl, explorer: explorerUrl, princess: princessUrl, louis14: louis14Url, louis15: louis15Url, pirate: pirateUrl, corsair: corsairUrl, footballer: footballerUrl, worker: workerUrl, miner: minerUrl, thief: thiefUrl, diver: diverUrl, delivery: deliveryUrl, firefighter: firefighterUrl, police: policeUrl, soldier: soldierUrl, 'classic-girl': classicGirlUrl, 'classic-boy': classicBoyUrl, trader: traderUrl, saiyan: kingUrl };
+const models: Partial<Record<FullCharacterModel, string>> = { king: kingUrl, military: militaryUrl, knight: knightUrl, explorer: explorerUrl, princess: princessUrl, louis14: louis14Url, louis15: louis15Url, pirate: pirateUrl, corsair: corsairUrl, footballer: footballerUrl, worker: workerUrl, miner: minerUrl, thief: thiefUrl, diver: diverUrl, delivery: deliveryUrl, firefighter: firefighterUrl, police: policeUrl, soldier: soldierUrl, 'classic-girl': classicGirlUrl, 'classic-boy': classicBoyUrl, trader: traderUrl, saiyan: kingUrl, vegeta: vegetaUrl, goku: gokuUrl, rose: roseUrl };
 
 export function hasFullCharacter(_outfit: OutfitKind, _wig: WigSelection = 'auto') {
   return true;
@@ -55,16 +58,38 @@ function Louis14FaceDetails({ appearance }: { appearance: CharacterAppearance })
   </group>;
 }
 
-function FullCharacter({ outfit, moving, airborne, remote = false, seated = false, emote = null, headRef, appearance, headAccessory, profileAvatar = 'pixel' }: { outfit: FullCharacterModel; moving?: boolean; airborne?: boolean; remote?: boolean; seated?: boolean; emote?: EmoteKind | null; headRef?: Ref<Object3D>; appearance?: CharacterAppearance; headAccessory?: ReactNode; profileAvatar?: import('../game/avatar').ProfileAvatarKind }) {
+function ExplorerMouth({ appearance }: { appearance: CharacterAppearance }) {
+  return <PixelPart position={[0, -0.052, 0.158]} size={[0.115, 0.045, 0.025]} color={appearance.originalSkinColor ? '#d8c5a5' : appearanceSkinColor(appearance, 'boy')} />;
+}
+
+function PrinceZafirEyes() {
+  return <group name="prince-zafir-eyes">
+    {[-1, 1].map((side) => <PixelPart key={side} position={[side * 0.058, 0.024, 0.142]} size={[0.044, 0.036, 0.012]} color="#171014" />)}
+  </group>;
+}
+
+function RoseNocturneEyes() {
+  return <group name="rose-nocturne-eyes">
+    {[-1, 1].map((side) => <mesh key={side} position={[side * 0.058, 0.024, 0.134]} scale={[0.012, 0.016, 0.005]}>
+      <sphereGeometry args={[1, 32, 24]} />
+      <meshBasicMaterial color="#171014" toneMapped={false} />
+    </mesh>)}
+  </group>;
+}
+
+function FullCharacter({ outfit, moving, airborne, remote = false, seated = false, emote = null, headRef, appearance, headAccessory, profileAvatar = 'pixel', hideHair = false, hasCostumeWig = false }: { outfit: FullCharacterModel; moving?: boolean; airborne?: boolean; remote?: boolean; seated?: boolean; emote?: EmoteKind | null; headRef?: Ref<Object3D>; appearance?: CharacterAppearance; headAccessory?: ReactNode; profileAvatar?: import('../game/avatar').ProfileAvatarKind; hideHair?: boolean; hasCostumeWig?: boolean }) {
   const group = useRef<Object3D>(null);
   const { scene } = useGLTF(models[outfit] ?? explorerUrl);
   const scale = 2.05 / fullCharacterHeights[outfit];
   const character = useMemo(() => {
     const source = scene.clone(true);
-    if (headAccessory) {
+    if (headAccessory || hideHair) {
       const bounds = new Box3().setFromObject(source);
       source.traverse((object) => {
-        if (object instanceof Mesh && !Array.isArray(object.material)) object.material = hideCharacterHair(object.material, object.geometry, bounds);
+        if (!(object instanceof Mesh)) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        const hidden = materials.map((material) => hideCharacterHair(material, object.geometry, bounds, hideHair));
+        object.material = Array.isArray(object.material) ? hidden : hidden[0];
       });
     }
     if (outfit === 'soldier') {
@@ -76,8 +101,8 @@ function FullCharacter({ outfit, moving, airborne, remote = false, seated = fals
       });
       for (const part of sideHair) part.removeFromParent();
     }
-    return createCharacterRig(source, outfit, scale, appearance);
-  }, [scene, outfit, scale, appearance?.skinColor, appearance?.hairColor, appearance?.eyeColor, appearance?.eyebrowColor, appearance?.clothingColor, appearance?.originalHairColor, appearance?.originalSkinColor, headAccessory]);
+    return createCharacterRig(source, outfit, scale, appearance, hideHair);
+  }, [scene, outfit, scale, appearance?.skinColor, appearance?.hairColor, appearance?.eyeColor, appearance?.eyebrowColor, appearance?.clothingColor, appearance?.originalHairColor, appearance?.originalSkinColor, headAccessory, hideHair]);
   const metadata = useMemo(() => ({ outfit: outfit.startsWith('classic-') ? 'default' : outfit, avatar: profileAvatar, source: 'Hunyuan', whole: true }), [outfit, profileAvatar]);
   const headIdle = useMemo(() => createHeadIdle(character), [character]);
   useEffect(() => () => { headIdle.dispose(); }, [headIdle]);
@@ -117,8 +142,10 @@ function FullCharacter({ outfit, moving, airborne, remote = false, seated = fals
       <primitive object={character} scale={scale} rotation={[0, Math.PI, 0]} />
       {headAccessory && head ? createPortal(<group name="costume-wig" position={[0, outfit === 'king' || outfit === 'soldier' ? -1.36 : -1.3, 0]}>{headAccessory}</group>, head) : null}
       {outfit === 'police' && head ? createPortal(<PoliceSunglasses />, head) : null}
-      {outfit === 'classic-boy' && head && appearance ? createPortal(<group>{[-1, 1].map((side) => <PixelPart key={side} position={[side * 0.11, 0.21, 0.26]} size={[0.09, 0.07, 0.025]} color={appearance.eyeColor} />)}</group>, head) : null}
-      {outfit === 'louis14' && head && appearance ? createPortal(<Louis14FaceDetails appearance={appearance} />, head) : null}
+      {outfit === 'explorer' && head && appearance ? createPortal(<ExplorerMouth appearance={appearance} />, head) : null}
+      {outfit === 'vegeta' && head ? createPortal(<PrinceZafirEyes />, head) : null}
+      {outfit === 'rose' && head ? createPortal(<RoseNocturneEyes />, head) : null}
+      {outfit === 'louis14' && hasCostumeWig && head && appearance ? createPortal(<Louis14FaceDetails appearance={appearance} />, head) : null}
     </group>
   );
 }
