@@ -40,7 +40,7 @@ import { saveWorld } from '../game/save';
 import { world } from '../game/world';
 import { useMultiplayerStore } from '../game/multiplayerStore';
 import { useSaiyanStore } from '../game/saiyan';
-import { isWarriorArena } from '../game/warriorArena';
+import { isWarriorArena, WARRIOR_OUTFITS } from '../game/warriorArena';
 
 const SKIN_COLORS = ['#f0c7a6', '#e7a0aa', '#c98962', '#966045', '#704735', '#493329'];
 const HAIR_COLORS = ['#49382f', '#25232a', '#8a5838', '#d6b46a', '#d7d0c3', '#a74a82', '#4e79a7', '#50844a'];
@@ -99,7 +99,7 @@ export function BoutiquePanel() {
           <section className="boutique-outfits-column" aria-label={translate('Costumes et perruques', 'Costumes and wigs')}>
             <h3 className="boutique-column-title">{translate('Costumes', 'Costumes')}</h3>
             <div className="outfit-grid">
-              {OUTFIT_ORDER.map((kind) => {
+              {(warrior ? WARRIOR_OUTFITS : OUTFIT_ORDER).map((kind) => {
                 const item = OUTFITS()[kind];
                 const locked = kind === 'saiyan' && !saiyanActive;
                 return (
