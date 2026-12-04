@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { createPortal, useFrame } from '@react-three/fiber';
-import { Box3, Mesh } from 'three';
+import { Box3, Mesh, Vector3 } from 'three';
 import { hideCharacterHair } from '../game/characterAppearance';
 import type { Object3D } from 'three';
 import { animateCharacterRig, createCharacterRig } from '../game/characterRig';
@@ -145,9 +145,7 @@ export function FirstPersonArmGlb({ outfit, side, appearance }: { outfit: FullCh
     const source = character.getObjectByName(`${side}-arm`);
     const clone = (source ?? character).clone(true);
     clone.name = `first-person-${side}-arm`;
-    clone.scale.setScalar(0.65);
-    clone.position.set(side === 'left' ? -0.43 : 0.42, -0.45, -0.72);
-    clone.rotation.set(-0.35, side === 'left' ? -0.086 : 0.084, side === 'left' ? -0.215 : 0.21);
+    clone.position.set(0, 0, 0);
     clone.traverse((object) => {
       if (!(object instanceof Mesh)) return;
       const geometry = object.geometry.clone();
@@ -158,8 +156,12 @@ export function FirstPersonArmGlb({ outfit, side, appearance }: { outfit: FullCh
         const a = index?.getX(offset) ?? offset;
         const b = index?.getX(offset + 1) ?? offset + 1;
         const c = index?.getX(offset + 2) ?? offset + 2;
+        const x = (position.getX(a) + position.getX(b) + position.getX(c)) / 3;
         const y = (position.getY(a) + position.getY(b) + position.getY(c)) / 3;
-        if (y <= 0.12) indices.push(a, b, c);
+        const keep = outfit === 'saiyan'
+          ? y >= -0.62 && y <= -0.06 && Math.abs(x) <= 0.16 && (side === 'left' ? x <= 0.04 : x >= -0.04)
+          : y <= 0.12;
+        if (keep) indices.push(a, b, c);
       }
       geometry.setIndex(indices);
       object.geometry = geometry;
@@ -174,6 +176,15 @@ export function FirstPersonArmGlb({ outfit, side, appearance }: { outfit: FullCh
       object.frustumCulled = false;
       object.renderOrder = 10;
     });
+    if (outfit === 'saiyan') {
+      const center = new Box3().setFromObject(clone).getCenter(new Vector3());
+      clone.traverse((object) => {
+        if (object instanceof Mesh) object.geometry.translate(-center.x, -center.y, -center.z);
+      });
+    }
+    clone.scale.setScalar(0.65);
+    clone.position.set(side === 'left' ? -0.43 : 0.42, -0.45, -0.72);
+    clone.rotation.set(-0.35, side === 'left' ? -0.086 : 0.084, side === 'left' ? -0.215 : 0.21);
     return clone;
   }, [scene, outfit, side, appearance]);
   return <primitive object={arm} />;
