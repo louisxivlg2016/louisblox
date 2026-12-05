@@ -9,6 +9,7 @@ import { translate } from '../game/language';
 
 export function MatchResultActions() {
   const gameplayMode = useGameStore((state) => state.gameplayMode);
+  const worldTemplate = useGameStore((state) => state.worldTemplate);
   const full = !canCreateWorld();
   useEffect(() => { releasePointerForOverlay(); }, []);
   const replay = () => {
@@ -20,7 +21,7 @@ export function MatchResultActions() {
     const multiplayer = useMultiplayerStore.getState();
     clearBattle();
     clearMinigames();
-    useGameStore.getState().regenerate(gameplayMode, worldId);
+    useGameStore.getState().regenerate(gameplayMode, worldId, worldTemplate);
     if (multiplayer.enabled) multiplayer.configure({ playerName: multiplayer.playerName, room: worldId, server: multiplayer.server });
     else useMultiplayerStore.setState({ room: worldId });
     const url = new URL(window.location.href);
