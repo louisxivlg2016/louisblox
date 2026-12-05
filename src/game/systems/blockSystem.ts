@@ -32,6 +32,7 @@ import { useCustomPaintingStore } from '../customPainting';
 import { collapseHeistGravel, consumeHeistGadget, hasHeistGadget, heistMiningDuration, notifyHeistAlarm } from '../heistClient';
 import { onPlanetMined } from '../planetClient';
 import { canRoleplayBuildAt, canRoleplayMineAt, onRoleplayMined, onRoleplayPlaced } from '../roleplayClient';
+import { placeProtectionBlock } from '../protection';
 
 const direction = new Vector3();
 const origin = new Vector3();
@@ -196,6 +197,7 @@ export function blockSystem(world: World, camera: Camera, dt: number, disabled =
       const placed = addVoxel(world, floating.x, floating.y, floating.z, floating.kind);
       if (placed) {
         playSound('placeBlock', 0.45);
+        if (floating.kind === BlockKind.ProtectionBlock) placeProtectionBlock(floating.x, floating.z);
         if (store.gameplayMode === 'survival' || store.gameplayMode === 'planet') changeInventory(floating.kind, -1);
       }
     }
@@ -336,6 +338,7 @@ export function blockSystem(world: World, camera: Camera, dt: number, disabled =
       const orientation = isSlab(kind) ? uprightGlassSlab || extendingWallSlab ? 2 : hit.normal.y === -1 ? 1 : hit.normal.y === 0 ? 2 : 0 : isStair(kind) && hit.normal.y === -1 ? 1 : undefined;
       const placed = addVoxel(world, x, y, z, kind, orientation, isLadder(kind) || isDoor(kind) || isTrapdoor(kind) || isRail(kind) || isSign(kind) || isBed(kind) || isStair(kind) || isSlab(kind) || isPainting(kind) || kind === BlockKind.TrafficLight || isTrafficSign(kind) ? facing : undefined);
       if (placed) playSound('placeBlock', 0.45);
+      if (placed && kind === BlockKind.ProtectionBlock) placeProtectionBlock(x, z);
       if (placed && store.gameplayMode === 'heist' && (kind === BlockKind.Ladder || kind === BlockKind.Tnt)) consumeHeistGadget(kind);
       if (placed && (kind === BlockKind.PaintingCustom || kind === BlockKind.DrawingPainting)) {
         useCustomPaintingStore.getState().openPainting({ x, y, z }, placed.image, kind === BlockKind.DrawingPainting);

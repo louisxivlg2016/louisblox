@@ -20,6 +20,7 @@ export function ProtectionPanel() {
     <section className="protection-panel">
       <h3>{translate('Protection du territoire', 'Territory protection')}</h3>
       <p>{translate('Zone d’1 km × 1 km autour du centre du monde, propriété de', '1 km × 1 km area around the world center, owned by')} {owner}.</p>
+      <p>{translate('Pose le Bloc de protection depuis ton sac à dos pour placer ou déplacer le centre de cette zone.', 'Place the Protection Block from your backpack to set or move the center of this area.')}</p>
       <label className="protection-option"><input type="checkbox" checked={protection.enabled} disabled={!manage} onChange={(event) => updateProtection({ enabled: event.target.checked })} /> {translate('Activer la protection', 'Enable protection')}</label>
       {manage && <label className="protection-option"><input type="checkbox" checked={protection.allowedPlayersOnly === true} onChange={(event) => updateProtection({ allowedPlayersOnly: event.target.checked })} /> {translate('Seulement les joueurs cochés peuvent entrer dans mon monde', 'Only selected players can enter my world')}</label>}
       {manage && (

@@ -240,6 +240,7 @@ export const EXTRA_BLOCKS = {
   SafeChest: 265,
   KitchenFurnace: 266,
   DrawingPainting: 267,
+  ProtectionBlock: 268,
 } as const;
 
 export const PARIS_STREET_SIGN_TEXT = '4th arrondissement\nPeace Street';
@@ -326,7 +327,7 @@ export const isSign = (kind: number) => kind === EXTRA_BLOCKS.Sign || kind === E
 export const isTrafficSign = (kind: number) => kind >= EXTRA_BLOCKS.StopSign && kind <= EXTRA_BLOCKS.PrioritySign || kind === EXTRA_BLOCKS.ParisStreetSign;
 export const isCeilingLight = (kind: number) => kind === EXTRA_BLOCKS.Lantern || kind === EXTRA_BLOCKS.ModernCeilingLight;
 export const isRadio = (kind: number) => kind === EXTRA_BLOCKS.Radio;
-export const isUtilityBlock = (kind: number) => isFurnace(kind) || isChest(kind) || isLadder(kind) || isBed(kind) || isRail(kind) || isRadio(kind) || kind === EXTRA_BLOCKS.TrafficLight || kind === EXTRA_BLOCKS.StreetLamp || kind === EXTRA_BLOCKS.ParisStreetLamp || isCeilingLight(kind) || isTrafficSign(kind);
+export const isUtilityBlock = (kind: number) => kind === EXTRA_BLOCKS.ProtectionBlock || isFurnace(kind) || isChest(kind) || isLadder(kind) || isBed(kind) || isRail(kind) || isRadio(kind) || kind === EXTRA_BLOCKS.TrafficLight || kind === EXTRA_BLOCKS.StreetLamp || kind === EXTRA_BLOCKS.ParisStreetLamp || isCeilingLight(kind) || isTrafficSign(kind);
 
 function shade(hex: string, amount: number) {
   const value = Number.parseInt(hex.slice(1), 16);
@@ -471,6 +472,7 @@ const BASE_EXTRA_BLOCK_META: Record<number, ExtraBlockMeta> = {
   [EXTRA_BLOCKS.SafeChest]: block('Coffre-fort', '#666c72', 2.5),
   [EXTRA_BLOCKS.KitchenFurnace]: block('Four de cuisine', '#666c72', 2.5),
   [EXTRA_BLOCKS.DrawingPainting]: block('Tableau à dessiner', '#eee8d8', 0.25),
+  [EXTRA_BLOCKS.ProtectionBlock]: block('Bloc de protection · 1 km', '#3d6fa3', 3),
   [EXTRA_BLOCKS.StopSign]: block('Panneau STOP', '#c93d35', 0.35),
   [EXTRA_BLOCKS.YieldSign]: block('Cédez le passage', '#e8e0d5', 0.35),
   [EXTRA_BLOCKS.NoEntrySign]: block('Sens interdit', '#c93d35', 0.35),

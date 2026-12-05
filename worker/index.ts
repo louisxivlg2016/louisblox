@@ -511,9 +511,9 @@ export class GameRoom extends DurableObject<Env> {
     if (protection?.ownerId === playerId) return true;
     if (protection?.bannedPlayerIds?.includes(playerId)) return false;
     if (!protection?.enabled || Math.hypot(x - protection.centerX, z - protection.centerZ) > protection.radius) return true;
+    if (protection.allowedPlayerIds.includes(playerId)) return true;
     if (action === 'break' && protection.canBreak !== true) return false;
     if (action === 'place' && protection.canPlace !== true) return false;
-    if (protection.allowedPlayerIds.includes(playerId)) return true;
     if (action === 'break') return protection.canBreak === true;
     if (action === 'place') {
       if (protection.canPlace !== true) return false;
@@ -1189,9 +1189,9 @@ export class GameRoom extends DurableObject<Env> {
     if (type === 'protection') {
       const attachment = this.attachment(ws);
       const current = this.protection;
-      if (!attachment || !current || current.ownerId !== attachment.playerId) return;
-      const protection = parseWorldProtection((data as { protection?: unknown }).protection, current.ownerId);
-      if (!protection || protection.centerX !== current.centerX || protection.centerZ !== current.centerZ) return;
+      if (!attachment || current && current.ownerId !== attachment.playerId) return;
+      const protection = parseWorldProtection((data as { protection?: unknown }).protection, attachment.playerId);
+      if (!protection) return;
       this.protection = protection;
       await this.saveWorld();
       this.broadcast({ type: 'protection', protection: this.protection });

@@ -51,6 +51,7 @@ function blockRecipe(kind: BlockKind): Recipe | null {
     const concrete = (BlockKind.ConcreteWhite + kind - BlockKind.GlassWhite) as BlockKind;
     return recipe(kind, 2, [[BlockKind.Glass, 1], [concrete, 1]]);
   }
+  if (kind === BlockKind.ProtectionBlock) return recipe(kind, 1, [[BlockKind.Stone, 8], [BlockKind.IronOre, 2], [BlockKind.GoldOre, 1]]);
   if (kind === BlockKind.Chest) return recipe(kind, 1, [[BlockKind.OakPlanks, 6], [BlockKind.IronOre, 1]]);
   if (kind === BlockKind.Furnace) return recipe(kind, 1, [[BlockKind.Stone, 12]]);
   if (kind === BlockKind.Sign) return recipe(kind, 1, [[BlockKind.OakPlanks, 2], ['stick', 1]]);

@@ -143,7 +143,19 @@ export function RadioModel({ withLight = true }: { withLight?: boolean }) {
   );
 }
 
+function ProtectionBlockModel() {
+  return <group>
+    <PixelPart position={[0, 0.5, 0]} size={[0.94, 0.94, 0.94]} color="#294d72" />
+    {[-0.49, 0.49].map((z) => <group key={z}>
+      <PixelPart position={[0, 0.62, z]} size={[0.5, 0.42, 0.04]} color="#e3bd32" />
+      <PixelPart position={[0, 0.36, z]} size={[0.32, 0.16, 0.04]} color="#e3bd32" />
+      <PixelPart position={[0, 0.59, z * 1.03]} size={[0.16, 0.2, 0.025]} color="#e8f4ff" />
+    </group>)}
+  </group>;
+}
+
 export function UtilityBlockModel({ kind, withLight = true, held = false, wallMounted = false, floor = false, variant = 0 }: { kind: BlockKind; withLight?: boolean; held?: boolean; wallMounted?: boolean; floor?: boolean; variant?: number }) {
+  if (kind === BlockKind.ProtectionBlock) return <ProtectionBlockModel />;
   if (kind === BlockKind.SafeChest) return <ChestModel variant={1} />;
   if (kind === BlockKind.KitchenFurnace) return <FurnaceModel variant={1} />;
   return kind === BlockKind.Radio ? <RadioModel withLight={withLight} /> : kind === BlockKind.Lantern ? <LanternModel withLight={withLight} floor={floor} /> : kind === BlockKind.ModernCeilingLight ? <ModernCeilingLightModel withLight={withLight} /> : kind === BlockKind.ParisStreetSign ? <ParisStreetSignModel held={held} /> : isTrafficSign(kind) ? <Suspense fallback={null}><TrafficSignModel kind={kind} held={held} wallMounted={wallMounted} /></Suspense> : kind === BlockKind.ParisStreetLamp ? <ParisStreetLampModel lit={withLight} /> : kind === BlockKind.StreetLamp ? <NormalStreetLampModel lit={withLight} /> : kind === BlockKind.TrafficLight ? <TrafficLightModel /> : kind === BlockKind.Furnace ? <FurnaceModel variant={variant} /> : kind === BlockKind.Chest ? <ChestModel variant={variant} /> : isRail(kind) ? <RailModel /> : isBed(kind) ? <BedModel kind={kind} /> : <LadderModel />;
