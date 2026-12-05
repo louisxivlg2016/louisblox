@@ -251,11 +251,13 @@ export function FirstPersonArmGlb({ outfit, side, appearance }: { outfit: FullCh
         clone.depthTest = false;
         clone.depthWrite = false;
         clone.fog = false;
+        clone.transparent = true;
+        clone.opacity = 1;
         return clone;
       });
       object.material = Array.isArray(object.material) ? materials : materials[0];
       object.frustumCulled = false;
-      object.renderOrder = 10;
+      object.renderOrder = 10000;
     });
     const armBounds = new Box3().setFromObject(clone);
     const center = armBounds.getCenter(new Vector3());
