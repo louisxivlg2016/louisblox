@@ -1,9 +1,9 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { createPortal, useFrame } from '@react-three/fiber';
-import { Box3, BufferGeometry, Float32BufferAttribute, Group, Mesh, Vector3 } from 'three';
+import { Box3, Mesh, Vector3 } from 'three';
 import { hideCharacterHair } from '../game/characterAppearance';
-import type { Material, Object3D } from 'three';
+import type { Object3D } from 'three';
 import { animateCharacterRig, createCharacterRig } from '../game/characterRig';
 import type { Ref, ReactNode } from 'react';
 import { type OutfitKind, type WigSelection } from '../game/outfits';
@@ -138,112 +138,36 @@ export function FullCharacterGlb(props: Parameters<typeof FullCharacter>[0]) {
   return <Suspense fallback={null}><FullCharacter {...props} /></Suspense>;
 }
 
-type ArmVertex = { position: Vector3; values: Record<string, number[]> };
-
-function clipArmGeometry(source: BufferGeometry, minimum: Vector3, maximum: Vector3) {
-  const position = source.getAttribute('position');
-  const index = source.index;
-  const attributes = Object.fromEntries(Object.keys(source.attributes).map((name) => [name, source.getAttribute(name)]));
-  const output = Object.fromEntries(Object.entries(attributes).map(([name, attribute]) => [name, { values: [] as number[], itemSize: attribute.itemSize }]));
-  const outputIndices: number[] = [];
-  const read = (vertexIndex: number): ArmVertex => ({
-    position: new Vector3().fromBufferAttribute(position, vertexIndex),
-    values: Object.fromEntries(Object.entries(attributes).map(([name, attribute]) => [name, Array.from({ length: attribute.itemSize }, (_, component) => attribute.getComponent(vertexIndex, component))])),
-  });
-  const interpolate = (a: ArmVertex, b: ArmVertex, amount: number): ArmVertex => ({
-    position: a.position.clone().lerp(b.position, amount),
-    values: Object.fromEntries(Object.entries(a.values).map(([name, values]) => [name, values.map((value, component) => value + (b.values[name][component] - value) * amount)])),
-  });
-  const append = (vertex: ArmVertex) => {
-    outputIndices.push(outputIndices.length);
-    for (const [name, attribute] of Object.entries(output)) attribute.values.push(...vertex.values[name]);
-  };
-  const clip = (polygon: ArmVertex[], axis: 'x' | 'y', boundary: number, keepGreater: boolean) => {
-    const result: ArmVertex[] = [];
-    for (let corner = 0; corner < polygon.length; corner++) {
-      const current = polygon[corner];
-      const next = polygon[(corner + 1) % polygon.length];
-      const currentValue = current.position[axis];
-      const nextValue = next.position[axis];
-      const currentInside = keepGreater ? currentValue >= boundary - 0.000001 : currentValue <= boundary + 0.000001;
-      const nextInside = keepGreater ? nextValue >= boundary - 0.000001 : nextValue <= boundary + 0.000001;
-      if (currentInside) result.push(current);
-      if (currentInside !== nextInside && Math.abs(nextValue - currentValue) > 0.000001) result.push(interpolate(current, next, (boundary - currentValue) / (nextValue - currentValue)));
-    }
-    return result;
-  };
-  for (let offset = 0; offset < (index?.count ?? position.count); offset += 3) {
-    let polygon = [index?.getX(offset) ?? offset, index?.getX(offset + 1) ?? offset + 1, index?.getX(offset + 2) ?? offset + 2].map(read);
-    polygon = clip(polygon, 'x', minimum.x, true);
-    if (polygon.length > 2) polygon = clip(polygon, 'x', maximum.x, false);
-    if (polygon.length > 2) polygon = clip(polygon, 'y', minimum.y, true);
-    if (polygon.length > 2) polygon = clip(polygon, 'y', maximum.y, false);
-    for (let corner = 1; polygon.length > 2 && corner < polygon.length - 1; corner++) {
-      append(polygon[0]);
-      append(polygon[corner]);
-      append(polygon[corner + 1]);
-    }
-  }
-  const result = new BufferGeometry();
-  for (const [name, attribute] of Object.entries(output)) result.setAttribute(name, new Float32BufferAttribute(attribute.values, attribute.itemSize));
-  result.setIndex(outputIndices);
-  return result;
-}
-
 export function FirstPersonArmGlb({ outfit, side, appearance }: { outfit: FullCharacterModel; side: 'left' | 'right'; appearance?: CharacterAppearance }) {
   const { scene } = useGLTF(models[outfit] ?? explorerUrl);
   const arm = useMemo(() => {
-    let clone: Object3D;
-    if (outfit === 'saiyan') {
-      const character = createCharacterRig(scene, outfit, 1);
-      const source = character.getObjectByName(`${side}-arm`);
-      clone = (source ?? character).clone(true);
-      const sourceBounds = character.userData.sourceBounds as { min: number[]; max: number[] };
-      const width = sourceBounds.max[0] - sourceBounds.min[0];
-      const height = sourceBounds.max[1] - sourceBounds.min[1];
-      clone.traverse((object) => {
-        if (!(object instanceof Mesh)) return;
-        const geometry = object.geometry.clone();
-        const position = geometry.getAttribute('position');
-        const index = geometry.index;
-        const indices: number[] = [];
-        for (let offset = 0; offset < (index?.count ?? position.count); offset += 3) {
-          const a = index?.getX(offset) ?? offset;
-          const b = index?.getX(offset + 1) ?? offset + 1;
-          const c = index?.getX(offset + 2) ?? offset + 2;
-          const x = (position.getX(a) + position.getX(b) + position.getX(c)) / 3;
-          const y = (position.getY(a) + position.getY(b) + position.getY(c)) / 3;
-          if (y >= -height * 0.54 && y <= -height * 0.05 && Math.abs(x) <= width * 0.34 && (side === 'left' ? x <= width * 0.08 : x >= -width * 0.08)) indices.push(a, b, c);
-        }
-        object.geometry = geometry.setIndex(indices);
-        object.geometry.computeBoundingBox();
-        object.geometry.computeBoundingSphere();
-      });
-    } else {
-      clone = new Group();
-      const character = createCharacterRig(scene, outfit, 1, appearance);
-      let coloredMaterial: Material | undefined;
-      character.traverse((object) => {
-        if (!coloredMaterial && object instanceof Mesh && !Array.isArray(object.material)) coloredMaterial = object.material;
-      });
-      const source = scene.clone(true);
-      source.updateMatrixWorld(true);
-      const bounds = new Box3().setFromObject(source);
-      const size = bounds.getSize(new Vector3());
-      const upperHeight = outfit === 'vegeta' || outfit === 'goku' || outfit === 'rose' ? 0.62 : 0.68;
-      const minimum = new Vector3(side === 'left' ? bounds.min.x : size.x * 0.22, bounds.min.y + size.y * 0.24, bounds.min.z);
-      const maximum = new Vector3(side === 'left' ? -size.x * 0.22 : bounds.max.x, bounds.min.y + size.y * upperHeight, bounds.max.z);
-      source.traverse((object) => {
-        if (!(object instanceof Mesh)) return;
-        const transformed = object.geometry.clone().applyMatrix4(object.matrixWorld);
-        const geometry = clipArmGeometry(transformed, minimum, maximum);
-        if (geometry.getAttribute('position').count === 0) return;
-        const sourceMaterial = Array.isArray(object.material) ? object.material[0] : object.material;
-        clone.add(new Mesh(geometry, coloredMaterial ?? sourceMaterial.clone()));
-      });
-    }
+    const character = createCharacterRig(scene, outfit, 1, appearance);
+    const source = character.getObjectByName(`${side}-arm`);
+    const clone = (source ?? character).clone(true);
+    const sourceBounds = character.userData.sourceBounds as { min: number[]; max: number[] };
+    const width = sourceBounds.max[0] - sourceBounds.min[0];
+    const height = sourceBounds.max[1] - sourceBounds.min[1];
+    clone.traverse((object) => {
+      if (!(object instanceof Mesh)) return;
+      const geometry = object.geometry.clone();
+      const position = geometry.getAttribute('position');
+      const index = geometry.index;
+      const indices: number[] = [];
+      for (let offset = 0; offset < (index?.count ?? position.count); offset += 3) {
+        const a = index?.getX(offset) ?? offset;
+        const b = index?.getX(offset + 1) ?? offset + 1;
+        const c = index?.getX(offset + 2) ?? offset + 2;
+        const x = (position.getX(a) + position.getX(b) + position.getX(c)) / 3;
+        const y = (position.getY(a) + position.getY(b) + position.getY(c)) / 3;
+        if (y >= -height * 0.54 && y <= -height * 0.05 && Math.abs(x) <= width * 0.34 && (side === 'left' ? x <= width * 0.08 : x >= -width * 0.08)) indices.push(a, b, c);
+      }
+      object.geometry = geometry.setIndex(indices);
+      object.geometry.computeBoundingBox();
+      object.geometry.computeBoundingSphere();
+    });
     clone.name = `first-person-${side}-arm`;
     clone.position.set(0, 0, 0);
+    clone.scale.set(1, 1, 1);
     clone.traverse((object) => {
       if (!(object instanceof Mesh)) return;
       const materials = (Array.isArray(object.material) ? object.material : [object.material]).map((material) => {
