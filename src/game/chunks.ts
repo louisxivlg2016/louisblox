@@ -576,6 +576,24 @@ export function streamChunks(world: World, x: number, z: number, radius = VIEW_D
   const centerZ = chunkCoordinate(z);
   const center = `${centerX},${centerZ}:${radius}`;
   const chunkCount = (radius * 2 + 1) ** 2;
+  const playerY = world.queryFirst(Player)?.get(PlayerPosition)?.y;
+  if (playerY !== undefined) {
+    const nearby = [...world.query(Chunk)].filter((entity) => {
+      const chunk = entity.get(Chunk)!;
+      return Math.abs(chunk.x - centerX) <= radius && Math.abs(chunk.z - centerZ) <= radius;
+    }).sort((a, b) => {
+      const first = a.get(Chunk)!;
+      const second = b.get(Chunk)!;
+      return (first.x - centerX) ** 2 + (first.z - centerZ) ** 2 - (second.x - centerX) ** 2 - (second.z - centerZ) ** 2;
+    });
+    for (const entity of nearby) {
+      const chunk = entity.get(Chunk)!;
+      const depth = state.depths.get(chunkKey(chunk.x, chunk.z)) ?? MAX_BUILD_Y;
+      if (depth === MAX_BUILD_Y || depth <= playerY - 2) continue;
+      ensureChunkDepth(world, chunk.x, chunk.z, playerY);
+      return;
+    }
+  }
   if (state.streamCenter === center && state.chunks.size === chunkCount && state.unloadOrder.length === 0) return;
 
   batchVoxelEdits(world, () => {
@@ -604,6 +622,7 @@ export function streamChunks(world: World, x: number, z: number, radius = VIEW_D
     for (const chunk of state.streamOrder) {
       if (state.chunks.has(chunkKey(chunk.x, chunk.z))) continue;
       loadChunk(world, chunk.x, chunk.z);
+      if (playerY !== undefined) ensureChunkDepth(world, chunk.x, chunk.z, playerY);
       break;
     }
   });
