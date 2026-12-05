@@ -111,7 +111,7 @@ function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, 
     const deliveryBackpack = outfit === 'delivery' && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.65 && y > floor + height * 0.2 && y < floor + height * 0.86;
     if (cape || deliveryBackpack) part = 'body';
     else if ((warrior || Math.abs(x) < width * 0.38) && y > floor + height * upperHeadStart || Math.abs(x) < width * headWidth && y > floor + height * headBottom) part = 'head';
-    else if (outsideTorso && y > floor + height * 0.3 && y < floor + height * 0.82) part = `${side}Arm`;
+    else if (outsideTorso && y > floor + height * (warrior ? 0.18 : 0.3) && y < floor + height * 0.82) part = `${side}Arm`;
     else if (legs && outfit !== 'princess' && Math.abs(x) < width * (outfit === 'king' ? 0.28 : 0.36) && y < floor + height * hipHeight) part = y < floor + height * kneeHeight ? `${side}LowerLeg` : `${side}Leg`;
     const wig = removeWig && Math.abs(x) < width * 0.4 && (y > floor + height * 0.82 || Math.abs(x) > width * 0.2 && y > floor + height * 0.68);
     if (!wig) indices[part].push(a, b, c);
