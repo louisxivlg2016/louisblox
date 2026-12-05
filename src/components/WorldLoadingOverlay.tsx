@@ -1,9 +1,20 @@
+import { useEffect, useState } from 'react';
 import { translate } from '../game/language';
 
-export function WorldLoadingOverlay({ multiplayer, image, name, alt }: { multiplayer: boolean; image?: string; name?: string; alt?: string }) {
+export function WorldLoadingOverlay({ multiplayer, image, images, name, alt }: { multiplayer: boolean; image?: string; images?: string[]; name?: string; alt?: string }) {
+  const sources = images?.length ? images : image ? [image] : [];
+  const sourceKey = sources.join('|');
+  const [slide, setSlide] = useState(0);
+  useEffect(() => {
+    setSlide(0);
+    for (const source of sources) new Image().src = source;
+    if (sources.length < 2) return;
+    const timer = window.setInterval(() => setSlide((current) => (current + 1) % sources.length), 5);
+    return () => window.clearInterval(timer);
+  }, [sourceKey]);
   return (
     <div className="world-loading-overlay" role="status" aria-live="polite" data-world-loading>
-      {image && <img className="world-loading-mode-image" src={image} alt={alt ?? name ?? ''} />}
+      {sources.length > 0 && <img className="world-loading-mode-image" src={sources[slide % sources.length]} alt={alt ?? name ?? ''} />}
       <div className="world-loading-shade" />
       <div className="world-loading-content">
         <strong>LOUISBLOX</strong>

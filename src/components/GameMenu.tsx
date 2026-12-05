@@ -152,6 +152,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const currentTemplate = useGameStore((state) => state.worldTemplate);
   const loadingCard = MODE_CARDS().find((card) => card.mode === (loadingSelection.current?.mode ?? currentMode) && (!card.template || card.template === (loadingSelection.current?.template ?? currentTemplate)));
   const loadingImage = loadingCard?.template === 'warrior-arena' ? loadingCard.image : loadingCard?.mode === 'battle' ? battleArenaLoadingUrl : loadingCard?.mode === 'city-ancient' ? royalsLoadingUrl : loadingCard?.mode === 'roleplay' || loadingCard?.mode === 'city-modern' ? jobsLoadingUrl : charactersLoadingUrl;
+  const loadingImages = [loadingImage, charactersLoadingUrl, jobsLoadingUrl, royalsLoadingUrl, battleArenaLoadingUrl].filter((image): image is string => Boolean(image)).filter((image, index, images) => images.indexOf(image) === index);
   const [browseMode, setBrowseMode] = useState<GameplayMode>(currentMode);
   useEffect(() => {
     try {
@@ -318,7 +319,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
           {enabled && <PlayerWorlds onPlay={onPlay} />}
           <MenuActionBar multiplayer={enabled} onMultiplayer={() => setEnabled(true)} onCreate={() => { setCreateInitialMultiplayer(undefined); setCreateOpen(true); }} onProfile={() => setProfileOpen(true)} createDisabled={full} />
           {enabled && error && <p className="multiplayer-error" role="alert">{error}</p>}
-          {pendingWorld && <WorldLoadingOverlay multiplayer={enabled} image={loadingImage} name={loadingCard?.name} alt={loadingCard?.alt} />}
+          {pendingWorld && <WorldLoadingOverlay multiplayer={enabled} images={loadingImages} name={loadingCard?.name} alt={loadingCard?.alt} />}
           {full && <div className="world-limit-notice" role="alert"><strong>{translate(`Limite de ${MAX_WORLDS} mondes atteinte`, `${MAX_WORLDS}-world limit reached`)}</strong><span>{translate('Ouvre « Mes mondes » et supprimes-en un avant de créer ou de rejouer une partie.', 'Open “My worlds” and delete one before creating or replaying a game.')}</span></div>}
           {createOpen && <CreateWorldDialog initialMultiplayer={createInitialMultiplayer} onClose={() => setCreateOpen(false)} onCreate={(options) => create(options.mode, options.multiplayer, options)} onPlay={onPlay} />}
           {profileOpen && <ProfileDialog onClose={() => setProfileOpen(false)} />}

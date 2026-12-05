@@ -93,10 +93,11 @@ export function Hud() {
   const tribeOpen = useTribeStore((state) => state.panelOpen);
   const tribeInvitations = useTribeStore((state) => state.invitations.length);
   const gameplayMode = useGameStore((state) => state.gameplayMode);
+  const worldTemplate = useGameStore((state) => state.worldTemplate);
   const lives = useGameStore((state) => state.lives);
   const battleTeam = useBattleStore((state) => state.team);
   const multiplayerReady = useMultiplayerStore((state) => state.enabled && state.status === 'online');
-  const teamSelection = mode === 'pause' && multiplayerReady && ((gameplayMode === 'battle' && battleTeam === null) || (gameplayMode === 'pirates' && battleTeam === null) || (gameplayMode === 'football' && battleTeam === null));
+  const teamSelection = mode === 'pause' && battleTeam === null && (multiplayerReady && ['battle', 'pirates', 'football'].includes(gameplayMode) || gameplayMode === 'battle' && worldTemplate === 'warrior-arena');
   const sleepProgress = useGameStore((state) => state.sleepProgress);
   const dayProgress = useGameStore((state) => state.environment.dayProgress);
   const teleportRequestOpen = useTeleportRequestStore((state) => state.incoming !== null);

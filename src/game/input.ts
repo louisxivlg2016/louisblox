@@ -28,6 +28,7 @@ let flightToggles = 0;
 let initialized = false;
 let pointerLockFallback = false;
 let keepPlayingOnPointerUnlock = false;
+let playRequestedAt = -Infinity;
 let touchLookPointer: number | null = null;
 let touchLookX = 0;
 let touchLookY = 0;
@@ -457,6 +458,10 @@ export function initInput() {
     } else if (keepPlayingOnPointerUnlock) {
       keepPlayingOnPointerUnlock = false;
       clearInput();
+    } else if (Date.now() - playRequestedAt < 1500) {
+      pointerLockFallback = true;
+      clearInput();
+      state.setMode('play');
     } else if (!pointerLockFallback) {
       clearInput();
       if (state.mode === 'play') state.setMode('pause');
@@ -484,6 +489,7 @@ export async function requestPlay() {
   const game = useGameStore.getState();
   if (isMultiplayerOnlyMode(game.gameplayMode) && multiplayer.enabled && (multiplayer.status !== 'online' || !multiplayer.worldReady)) return;
   if (multiplayer.enabled && multiplayer.joined && !multiplayer.worldReady && game.mode !== 'play') return;
+  playRequestedAt = Date.now();
   let canvas = document.querySelector<HTMLCanvasElement>('#game-canvas canvas, canvas#game-canvas');
   if (!canvas) {
     await new Promise<void>((resolve) => { requestAnimationFrame(() => resolve()); });
