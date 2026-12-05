@@ -104,12 +104,13 @@ function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, 
     const headWidth = 0.28;
     const headBottom = outfit === 'saiyan' ? 0.56 : 0.68;
     const upperHeadStart = outfit === 'classic-girl' || outfit === 'classic-boy' ? 0.9 : 0.82;
+    const warrior = outfit === 'saiyan' || outfit === 'vegeta' || outfit === 'goku' || outfit === 'rose';
     const hipHeight = legHipHeight(outfit);
     const kneeHeight = 0.24;
     const cape = (outfit === 'king' || outfit === 'louis14') && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.45 && y < floor + height * 0.82;
     const deliveryBackpack = outfit === 'delivery' && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.65 && y > floor + height * 0.2 && y < floor + height * 0.86;
     if (cape || deliveryBackpack) part = 'body';
-    else if (Math.abs(x) < width * 0.38 && y > floor + height * upperHeadStart || Math.abs(x) < width * headWidth && y > floor + height * headBottom) part = 'head';
+    else if ((warrior || Math.abs(x) < width * 0.38) && y > floor + height * upperHeadStart || Math.abs(x) < width * headWidth && y > floor + height * headBottom) part = 'head';
     else if (outsideTorso && y > floor + height * 0.3 && y < floor + height * 0.82) part = `${side}Arm`;
     else if (legs && outfit !== 'princess' && Math.abs(x) < width * (outfit === 'king' ? 0.28 : 0.36) && y < floor + height * hipHeight) part = y < floor + height * kneeHeight ? `${side}LowerLeg` : `${side}Leg`;
     const wig = removeWig && Math.abs(x) < width * 0.4 && (y > floor + height * 0.82 || Math.abs(x) > width * 0.2 && y > floor + height * 0.68);
@@ -296,10 +297,6 @@ export function animateCharacterRig(root: Object3D, time: number, walking: boole
   turn(rig.rightLeg, straightLegs ? 0 : seated ? Math.PI / 2 : swing * 0.85, delta);
   turn(rig.leftLowerLeg, straightLegs ? 0 : seated ? -Math.PI / 2 : moving ? -Math.max(0, Math.sin(time * 7)) * 0.5 : 0, delta);
   turn(rig.rightLowerLeg, straightLegs ? 0 : seated ? -Math.PI / 2 : moving ? -Math.max(0, -Math.sin(time * 7)) * 0.5 : 0, delta);
-  if (rig.hair) {
-    rig.hair.rotation.x = MathUtils.damp(rig.hair.rotation.x, moving ? Math.sin(time * 7 + 0.8) * 0.055 : 0, 10, delta);
-    rig.hair.rotation.z = MathUtils.damp(rig.hair.rotation.z, moving ? Math.sin(time * 7) * 0.09 : 0, 10, delta);
-  }
 }
 
 export function attachCharacterHand(avatar: Object3D | null, hand: Group | null, fullCharacter: boolean) {
