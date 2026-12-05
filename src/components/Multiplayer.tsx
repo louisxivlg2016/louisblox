@@ -50,6 +50,7 @@ import { clearBattle, receiveBattleElimination, receiveBattleKnockback, receiveB
 import { activeEffectKeys } from '../game/effects';
 import { battleTeamColor } from '../game/battleArena';
 import { removeBattleTargetPose, updateBattleTargetPose } from '../game/battleCombat';
+import { isWarriorArena } from '../game/warriorArena';
 import { useEmoteStore } from '../game/emotes';
 import { receiveAppleGift } from '../game/gifts';
 import { applyProtection, isWorldProtection, setProtectionSocket, updateProtection, useProtectionStore } from '../game/protection';
@@ -211,7 +212,7 @@ function RemoteAvatar({ playerId, name, state, character, outfit, wig, appearanc
       <PlayerNameTag name={name} playerId={playerId} />
       {!hasFullCharacter(outfit, wig) && <PixelPart position={[0, 1.08, 0]} size={[0.56, 0.66, 0.32]} color={body} />}
       <CharacterOutfit character={character} outfit={outfit} wig={wig} color={current.clothingColor} moving={state.moving} airborne={state.airborne} remote seated={state.mounted} emote={state.emote} head={headContent} headRef={headRef} appearance={current} avatar={avatar} />
-      {team && <group name="battle-team-marker" userData={{ team }}><PixelPart position={[0, 1.42, -0.21]} size={[0.58, 0.1, 0.06]} color={battleTeamColor(team)} /></group>}
+      {team && !isWarriorArena() && <group name="battle-team-marker" userData={{ team }}><PixelPart position={[0, 1.42, -0.21]} size={[0.58, 0.1, 0.06]} color={battleTeamColor(team)} /></group>}
       <group ref={leftArm} visible={!hasFullCharacter(outfit, wig)} position={[-0.39, 1.4, 0]}><PixelPart position={[0, -0.33, 0]} size={[0.19, 0.66, 0.21]} color={skin} /></group>
       <group name="right-arm" ref={rightArm} position={[0.39, 1.4, 0]}>
         {!hasFullCharacter(outfit, wig) && <PixelPart position={[0, -0.33, 0]} size={[0.19, 0.66, 0.21]} color={skin} />}
