@@ -1,6 +1,7 @@
 import type { World } from 'koota';
 import { Vector3 } from 'three';
-import { damageAnimal, damagePlayer, findAnimalTarget } from './combat';
+import { damageAnimal, damagePlayer, findAnimalTarget, findTraderTarget } from './combat';
+import { damageTrader } from './hazards';
 import { explodeVoxels, getBlockIndex } from './chunks';
 import { MIN_WORLD_Y } from './levels';
 import { translate } from './language';
@@ -109,10 +110,12 @@ export function ruinFireballSystem(world: World, dt: number) {
     const hitPlayer = fireball.owner === 'monster' && playerAlive && player && position.distanceTo(player) < 1;
     const battleTarget = fireball.owner === 'player' ? findBattleTarget(world, position, direction, distance + 0.8) : null;
     const target = fireball.owner === 'player' && !battleTarget ? findAnimalTarget(world, position, direction, distance + 0.8) : null;
-    if (hitPlayer || battleTarget || target || hit || fireball.time > 6 || position.y < MIN_WORLD_Y) {
+    const traderTarget = fireball.owner === 'player' && !battleTarget && !target ? findTraderTarget(world, position, direction, distance + 0.8) : null;
+    if (hitPlayer || battleTarget || target || traderTarget || hit || fireball.time > 6 || position.y < MIN_WORLD_Y) {
       if (hitPlayer) damagePlayer(world, hasGoldenWarrior() ? 1 : fireball.damage);
       if (battleTarget) requestBattleHit(battleTarget.playerId, 'fireball');
       if (target) damageAnimal(world, target.entity, fireball.damage, position, true);
+      if (traderTarget) damageTrader(world, traderTarget.entity, fireball.damage);
       if (hit && fireball.owner === 'player') {
         const impact = position.clone().addScaledVector(direction, hit.distance);
         explodeVoxels(world, impact.x, impact.y, impact.z, 1.35);
