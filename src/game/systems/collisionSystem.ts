@@ -15,7 +15,7 @@ const overlaps = (minA: number, maxA: number, minB: number, maxB: number) => min
 export function isCollidable(block: Voxel | undefined) {
   if (!block || isGrassPlate(block) || isCarpet(block.kind) || isPainting(block.kind) || isWaterBlock(block.kind) || block.kind === BlockKind.Food || block.kind === BlockKind.JungleVine || isCrop(block.kind) || isLadder(block.kind) || isRail(block.kind)) return false;
   if (block.kind === BlockKind.OakSapling || block.kind === BlockKind.PineSapling || block.kind === BlockKind.AutumnSapling) return false;
-  if (isDoor(block.kind)) return !block.open;
+  if (isDoor(block.kind) || isTrapdoor(block.kind)) return !block.open;
   return true;
 }
 

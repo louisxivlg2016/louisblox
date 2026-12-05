@@ -83,10 +83,51 @@ function cutCenterPiece(geometry: BufferGeometry, width: number, height: number,
   return result;
 }
 
+type TexturePixels = { data: Uint8ClampedArray; width: number; height: number };
+const texturePixels = new WeakMap<object, TexturePixels | null>();
+
+function createHairSampler(material: Material, outfit: OutfitKind | 'classic-girl' | 'classic-boy' | undefined) {
+  if (typeof document === 'undefined') return null;
+  const map = (material as Material & { map?: { image?: CanvasImageSource & { width: number; height: number } } }).map;
+  if (!map?.image) return null;
+  let pixels = texturePixels.get(map);
+  if (pixels === undefined) {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = map.image.width;
+      canvas.height = map.image.height;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) return null;
+      context.drawImage(map.image, 0, 0);
+      pixels = { data: context.getImageData(0, 0, canvas.width, canvas.height).data, width: canvas.width, height: canvas.height };
+    } catch {
+      pixels = null;
+    }
+    texturePixels.set(map, pixels);
+  }
+  if (!pixels) return null;
+  const { data, width, height } = pixels;
+  return (u: number, v: number) => {
+    const x = Math.max(0, Math.min(width - 1, Math.floor((u - Math.floor(u)) * (width - 1))));
+    const y = Math.max(0, Math.min(height - 1, Math.floor((1 - (v - Math.floor(v))) * (height - 1))));
+    const offset = (y * width + x) * 4;
+    const red = data[offset];
+    const green = data[offset + 1];
+    const blue = data[offset + 2];
+    if (outfit === 'saiyan' || outfit === 'goku') return red > 160 && green > 125 && blue < 125 && red > green * 1.05 && green > blue * 1.35;
+    if (outfit === 'rose') return red > 130 && blue > 85 && red > green * 1.18 && blue > green * 0.82;
+    if (outfit === 'vegeta') return Math.max(red, green, blue) < 95 && blue < Math.max(red, green) * 1.35;
+    return false;
+  };
+}
+
 function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, material: Material, width: number, height: number, floor: number, legs: boolean, bounds: Box3, appearance?: Pick<CharacterAppearance, 'skinColor' | 'hairColor' | 'eyeColor' | 'eyebrowColor' | 'clothingColor' | 'originalHairColor' | 'originalSkinColor'>, allowGrayHair = false, princessHair = false, outfit?: OutfitKind | 'classic-girl' | 'classic-boy', removeWig = false) {
   const geometry = cutCenterPiece(source.clone().applyMatrix4(matrix), width, height, floor, outfit);
   const position = geometry.getAttribute('position');
+  const uv = geometry.getAttribute('uv');
   const index = geometry.index;
+  const warrior = outfit === 'saiyan' || outfit === 'vegeta' || outfit === 'goku' || outfit === 'rose';
+  const sampleHair = warrior ? createHairSampler(material, outfit) : null;
   const indices: Record<Part, number[]> = { body: [], head: [], leftArm: [], rightArm: [], leftLeg: [], rightLeg: [], leftLowerLeg: [], rightLowerLeg: [] };
   const count = index?.count ?? position.count;
   for (let offset = 0; offset < count; offset += 3) {
@@ -104,13 +145,14 @@ function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, 
     const headWidth = 0.28;
     const headBottom = outfit === 'saiyan' ? 0.56 : 0.68;
     const upperHeadStart = outfit === 'classic-girl' || outfit === 'classic-boy' ? 0.9 : 0.82;
-    const warrior = outfit === 'saiyan' || outfit === 'vegeta' || outfit === 'goku' || outfit === 'rose';
     const hipHeight = legHipHeight(outfit);
     const kneeHeight = 0.24;
     const cape = (outfit === 'king' || outfit === 'louis14') && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.45 && y < floor + height * 0.82;
     const deliveryBackpack = outfit === 'delivery' && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.65 && y > floor + height * 0.2 && y < floor + height * 0.86;
     const inwardHand = (outfit === 'diver' || outfit === 'delivery') && Math.abs(x) > width * 0.06 && y > floor + height * 0.28 && y < floor + height * 0.48 && z > bounds.min.z + (bounds.max.z - bounds.min.z) * (outfit === 'delivery' ? 0.64 : 0.54);
+    const hair = warrior && y > floor + height * 0.52 && uv && sampleHair?.((uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3, (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3);
     if (cape || deliveryBackpack) part = 'body';
+    else if (hair) part = 'head';
     else if ((warrior || Math.abs(x) < width * 0.38) && y > floor + height * upperHeadStart || Math.abs(x) < width * headWidth && y > floor + height * headBottom) part = 'head';
     else if ((outsideTorso || inwardHand) && y > floor + height * 0.12 && y < floor + height * 0.82) part = `${side}Arm`;
     else if (legs && outfit !== 'princess' && Math.abs(x) < width * (outfit === 'king' ? 0.28 : 0.36) && y < floor + height * hipHeight) part = y < floor + height * kneeHeight ? `${side}LowerLeg` : `${side}Leg`;
