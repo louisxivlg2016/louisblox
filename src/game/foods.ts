@@ -83,15 +83,16 @@ export function useFood(world: World, selected: ItemKind | GalleryItemId, origin
   const hit = raycastVoxel(getBlockIndex(world), origin, direction, 6);
   if (hit?.block.kind === BlockKind.Food) return pickUpFood(world, hit);
   if (getItemMeta(selected).category !== 'food') return false;
+  if (selected === 'apple') {
+    eatItem(world, selected);
+    return true;
+  }
   const surface = foodSurface(world, hit);
   if (surface) {
     const placed = addVoxel(world, surface.x, surface.y, surface.z, BlockKind.Food, undefined, undefined, 0, selected);
     if (placed) {
       const store = useGameStore.getState();
-      if (store.gameplayMode === 'survival') {
-        if (selected === 'apple') store.discardApple();
-        else changeInventory(selected, -1);
-      }
+      if (store.gameplayMode === 'survival') changeInventory(selected, -1);
       store.setNotice(translate(`${getItemMeta(selected).name} posé. Vise-le avec E pour le reprendre.`, `${getItemMeta(selected).name} placed. Aim at it with E to pick it up.`));
     }
     return true;
