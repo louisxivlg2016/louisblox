@@ -270,6 +270,8 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
   }
   if (outfit === 'princess') addPrincessHair(rig.head ?? root, width, height, bounds.max.z - bounds.min.z, floor, rig.head ? -(floor + height * 0.68) : 0, appearance ? appearanceHairColor(appearance, 'girl') : undefined);
   if (outfit === 'saiyan') addSaiyanHairRig(rig, height);
+  rig.leftArm?.scale.set(1.22, 1, 1.22);
+  rig.rightArm?.scale.set(1.22, 1, 1.22);
   root.userData.rig = rig;
   root.userData.armSwing = outfit === 'saiyan' ? 0.55 : 0.32;
   root.userData.keepLegsStraight = outfit === 'diver';

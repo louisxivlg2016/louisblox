@@ -266,6 +266,8 @@ export function FirstPersonArmGlb({ outfit, side, appearance }: { outfit: FullCh
       if (object instanceof Mesh) object.geometry.translate(-center.x, -center.y, -center.z);
     });
     clone.scale.setScalar(armHeight > 0 ? 0.44 / armHeight : 0.65);
+    clone.scale.x *= 1.22;
+    clone.scale.z *= 1.22;
     clone.position.set(side === 'left' ? -0.43 : 0.42, -0.45, -0.72);
     clone.rotation.set(-0.35, side === 'left' ? -0.086 : 0.084, Math.PI + (side === 'left' ? -0.215 : 0.21));
     return clone;
