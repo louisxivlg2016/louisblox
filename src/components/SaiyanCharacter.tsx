@@ -9,7 +9,7 @@ import { canWalkInVehicle } from '../game/vehicleTypes';
 import saiyanUrl from '../../assets/models/full-saiyan.glb';
 
 const NATIVE_HEIGHT = 1.1613051295280457;
-const TARGET_HEIGHT = 2.45;
+const TARGET_HEIGHT = 2.05;
 
 function SaiyanModel({ moving, airborne, remote = false, seated = false }: { moving?: boolean; airborne?: boolean; remote?: boolean; seated?: boolean }) {
   const group = useRef<Group>(null);
