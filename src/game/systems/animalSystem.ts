@@ -722,7 +722,7 @@ export function animalSystem(world: World, dt: number) {
       moveInDirection(world, animal.kind, position, motion, away, 4, stepDt, entity);
       break;
     }
-    if ((entity.has(RuinMonster) || animal.kind === 'zombie') && motion.hunting && player) {
+    if ((entity.has(RuinMonster) || animal.kind === 'zombie') && motion.hunting && player && Math.hypot(position.x - previousX, position.z - previousZ) <= 0.0005) {
       const stuck = (monsterStuckTimes.get(entity) ?? 0) + dt;
       if (stuck >= 0.65) {
         if (destroyMonsterObstacle(world, animal.kind, position, motion)) {
