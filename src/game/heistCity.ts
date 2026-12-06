@@ -115,9 +115,12 @@ function roadDistance(value: number) {
   return Math.min(modulo, 24 - modulo);
 }
 
+let cityCache: { seed: number; blocks: Voxel[] } | null = null;
+
 export function generateHeistChunk(cx: number, cz: number, seed = 0): GeneratedChunk {
+  if (cityCache?.seed === seed) return { blocks: cityCache.blocks.filter((block) => Math.floor(block.x / CHUNK_SIZE) === cx && Math.floor(block.z / CHUNK_SIZE) === cz).map((block) => ({ ...block })), water: [] };
   const blocks: Voxel[] = [];
-  for (let x = cx * CHUNK_SIZE; x < (cx + 1) * CHUNK_SIZE; x += 1) for (let z = cz * CHUNK_SIZE; z < (cz + 1) * CHUNK_SIZE; z += 1) {
+  for (let x = -HEIST_CITY_LIMIT; x < HEIST_CITY_LIMIT; x += 1) for (let z = -HEIST_CITY_LIMIT; z < HEIST_CITY_LIMIT; z += 1) {
     if (x < -HEIST_CITY_LIMIT || x >= HEIST_CITY_LIMIT || z < -HEIST_CITY_LIMIT || z >= HEIST_CITY_LIMIT) continue;
     const road = roadDistance(x) <= 3 || roadDistance(z) <= 3;
     put(blocks, x, 7, z, road ? BlockKind.ConcreteGray : BlockKind.ConcreteLightGray, false);
@@ -237,5 +240,6 @@ export function generateHeistChunk(cx: number, cz: number, seed = 0): GeneratedC
     else if (loot.id !== 'crown') put(blocks, loot.x, loot.y, loot.z, BlockKind.Chest);
   }
   const unique = [...new Map(blocks.map((block) => [voxelKey(block.x, block.y, block.z), block])).values()];
-  return { blocks: unique.filter((block) => Math.floor(block.x / CHUNK_SIZE) === cx && Math.floor(block.z / CHUNK_SIZE) === cz), water: [] };
+  cityCache = { seed, blocks: unique };
+  return { blocks: unique.filter((block) => Math.floor(block.x / CHUNK_SIZE) === cx && Math.floor(block.z / CHUNK_SIZE) === cz).map((block) => ({ ...block })), water: [] };
 }
