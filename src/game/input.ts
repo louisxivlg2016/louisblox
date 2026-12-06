@@ -12,6 +12,7 @@ import { honk, toggleHeadlights, toggleSiren, useVehicleControls } from './vehic
 import { useConstructionStore } from './constructions';
 import { placeNextBlueprintBlock } from './blueprints';
 import { fireSaiyanAttack } from './ruinMonsterAttacks';
+import { toggleCameraZoom } from './systems/cameraSystem';
 
 const keys = new Set<string>();
 const touchKeys = new Set<string>();
@@ -226,6 +227,11 @@ export function initInput() {
     if (event.code === 'F5' || event.code === 'KeyP') {
       event.preventDefault();
       if (!event.repeat) useGameStore.getState().toggleCamera();
+      return;
+    }
+    if (event.code === 'KeyI' && !event.repeat && useGameStore.getState().mode === 'play') {
+      event.preventDefault();
+      toggleCameraZoom();
       return;
     }
     if (event.code === 'Escape') {

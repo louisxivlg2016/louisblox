@@ -16,6 +16,15 @@ import { isCollidable } from './collisionSystem';
 import { hasFlyingWarrior } from '../saiyan';
 
 const rotation = new Euler(0, 0, 0, 'YXZ');
+let cameraZoomed = false;
+
+export function toggleCameraZoom() {
+  cameraZoomed = !cameraZoomed;
+}
+
+export function isCameraZoomed() {
+  return cameraZoomed;
+}
 
 const sleepBlends = new WeakMap<World, number>();
 const flightBlends = new WeakMap<World, number>();
@@ -89,13 +98,18 @@ export function cameraSystem(world: World, camera: Camera, dt = 1 / 60) {
   const center = mount?.vehicle?.get(VehiclePosition) ?? position;
   const flying = state.flying && !mounted;
   const fastFlying = flying && hasFlyingWarrior();
-  const distance = mount?.kind && !isAnimalMount(mount.kind) ? vehicleViewDistance(mount.kind) : fastFlying ? 3.5 : flying ? 4 : 3;
+  const distance = (mount?.kind && !isAnimalMount(mount.kind) ? vehicleViewDistance(mount.kind) : fastFlying ? 3.5 : flying ? 4 : 3) * (cameraZoomed ? 0.55 : 1);
   const exteriorPlane = mount?.kind === 'plane' && cameraMode !== 'first';
   const height = exteriorPlane ? 12 : Math.max(0.8, Math.min(6, (cameraMode === 'third' ? 2.35 : 2.05) - Math.sin(state.pitch) * 1.5)) + (fastFlying ? 0.65 : flying ? 0.5 : 0);
   const targetHeight = (exteriorPlane ? -8 : cameraMode === 'third' ? 0.95 : 0.9) + (fastFlying ? 0.25 : flying ? 0.2 : 0);
-  if (camera instanceof PerspectiveCamera && camera.far !== (exteriorPlane ? 700 : 280)) {
-    camera.far = exteriorPlane ? 700 : 280;
-    if ('updateProjectionMatrix' in camera) camera.updateProjectionMatrix();
+  if (camera instanceof PerspectiveCamera) {
+    const far = exteriorPlane ? 700 : 280;
+    const fov = cameraZoomed ? 45 : 72;
+    if (camera.far !== far || camera.fov !== fov) {
+      camera.far = far;
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
   }
   if (cameraMode === 'front' || cameraMode === 'third') {
     const direction = cameraMode === 'front' ? -1 : 1;
