@@ -39,6 +39,10 @@ export function FootballHud() {
   useEffect(() => {
     if (gameplayMode === 'football' && winner) releasePointerForOverlay();
   }, [gameplayMode, winner]);
+  useEffect(() => {
+    if (gameplayMode !== 'football' || !enabled || team || !ready || players.length >= 2) return;
+    if (chooseBattleTeam('red')) void requestPlay();
+  }, [gameplayMode, enabled, team, ready, players.length]);
   if (gameplayMode !== 'football') return null;
   const selectTeam = (next: 'red' | 'blue' | 'auto') => {
     if (chooseBattleTeam(next)) void requestPlay();

@@ -7,7 +7,7 @@ import { isPaintballGun } from './paintball';
 import { useTradeStore } from './trading';
 import { useHomeStore } from './homes';
 import { useMultiplayerStore } from './multiplayerStore';
-import { allowsBackpack, allowsConstruction, allowsTeleport, isMultiplayerOnlyMode } from './worldMode';
+import { allowsBackpack, allowsConstruction, allowsTeleport } from './worldMode';
 import { honk, toggleHeadlights, toggleSiren, useVehicleControls } from './vehicleControls';
 import { useConstructionStore } from './constructions';
 import { placeNextBlueprintBlock } from './blueprints';
@@ -493,7 +493,6 @@ export async function requestPlay() {
   keepPlayingOnPointerUnlock = false;
   const multiplayer = useMultiplayerStore.getState();
   const game = useGameStore.getState();
-  if (isMultiplayerOnlyMode(game.gameplayMode) && multiplayer.enabled && (multiplayer.status !== 'online' || !multiplayer.worldReady)) return;
   if (multiplayer.enabled && multiplayer.joined && !multiplayer.worldReady && game.mode !== 'play') return;
   playRequestedAt = Date.now();
   let canvas = document.querySelector<HTMLCanvasElement>('#game-canvas canvas, canvas#game-canvas');

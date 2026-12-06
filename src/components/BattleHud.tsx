@@ -33,6 +33,10 @@ export function BattleHud() {
     if (document.pointerLockElement) document.exitPointerLock();
     useGameStore.getState().setMode('pause');
   }, [arena, gameplayMode, enabled, status, team, mode, ready]);
+  useEffect(() => {
+    if (arena || gameplayMode !== 'battle' || !enabled || team || !ready || players.length >= 2) return;
+    if (chooseBattleTeam('solo')) void requestPlay();
+  }, [arena, gameplayMode, enabled, team, ready, players.length]);
   if (arena) return <WarriorHud />;
   const selectTeam = (nextTeam: 'red' | 'blue' | 'solo') => {
     if (chooseBattleTeam(nextTeam)) void requestPlay();

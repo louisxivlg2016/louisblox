@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useBattleStore } from '../game/battle';
+import { chooseBattleTeam, useBattleStore } from '../game/battle';
 import { battleTeamColor } from '../game/battleArena';
 import type { PirateTeam } from '../game/pirateTeams';
 import { applyPreparedPirateTeam, buyPirateItem, isPirateEliminated, usePirateStore } from '../game/piratesClient';
@@ -59,6 +59,10 @@ export function PiratesHud() {
     window.addEventListener('louisblox:pirate-shop-toggle', toggle);
     return () => window.removeEventListener('louisblox:pirate-shop-toggle', toggle);
   }, [gameplayMode]);
+  useEffect(() => {
+    if (gameplayMode !== 'pirates' || !enabled || team || !ready || players.length >= 2) return;
+    if (chooseBattleTeam('red')) void requestPlay();
+  }, [gameplayMode, enabled, team, ready, players.length]);
   if (gameplayMode !== 'pirates' || !enabled) return null;
   const money = localPlayerId ? coins[localPlayerId] ?? 0 : 0;
   const lives = localPlayerId ? health[localPlayerId] ?? 10 : 10;

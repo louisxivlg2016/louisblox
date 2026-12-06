@@ -27,7 +27,8 @@ export function usePublicWorldJoin(onPlay: () => void | Promise<void>) {
       void onPlay();
     } else if (status === 'error') {
       setPendingRoom(null);
-      setError(translate('Connexion impossible. Réessaie dans un instant.', 'Connection failed. Try again in a moment.'));
+      setEnabled(false);
+      void onPlay();
     }
   }, [pendingRoom, room, status, worldReady, onPlay]);
 
