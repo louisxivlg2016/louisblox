@@ -246,7 +246,7 @@ export function generateChunk(cx: number, cz: number, seed = 73421): GeneratedCh
       if (height < SEA_LEVEL || riverSurface !== null) {
         water.push({ x, z });
         const surface = height < SEA_LEVEL ? SEA_LEVEL : riverSurface!;
-        for (let y = height + 1; y <= surface; y += 1) put(x, y, z, BlockKind.Water);
+        for (let y = height + 1; y <= surface; y += 1) put(x, y, z, BlockKind.CalmWater);
         if (biome === 'winter') {
           put(x, SEA_LEVEL, z, BlockKind.Ice);
           put(x, SEA_LEVEL + 1, z, BlockKind.CalmWater);
