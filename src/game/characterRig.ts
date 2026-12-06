@@ -22,7 +22,7 @@ function legHipHeight(outfit?: OutfitKind | 'classic-girl' | 'classic-boy') {
   return outfit === 'trader' || outfit === 'king' ? 0.42 : 0.32;
 }
 
-function cutCenterPiece(geometry: BufferGeometry, width: number, height: number, floor: number, outfit?: OutfitKind | 'classic-girl' | 'classic-boy') {
+function cutCenterPiece(geometry: BufferGeometry, width: number, height: number, floor: number, outfit?: OutfitKind | 'classic-girl' | 'classic-boy', capeZ?: number) {
   if (!CENTER_PIECE_OUTFITS.has(outfit ?? '')) return geometry;
   const halfWidth = centerLegHalfWidth(width, outfit);
   const legTop = floor + height * legHipHeight(outfit);
@@ -71,7 +71,8 @@ function cutCenterPiece(geometry: BufferGeometry, width: number, height: number,
   for (let offset = 0; offset < (index?.count ?? position.count); offset += 3) {
     const vertices = [index?.getX(offset) ?? offset, index?.getX(offset + 1) ?? offset + 1, index?.getX(offset + 2) ?? offset + 2].map(read);
     const centerY = vertices.reduce((sum, vertex) => sum + vertex.position.y, 0) / 3;
-    if (centerY >= legTop) appendPolygon(vertices);
+    const centerZ = vertices.reduce((sum, vertex) => sum + vertex.position.z, 0) / 3;
+    if (centerY >= legTop || capeZ !== undefined && centerZ < capeZ && centerY < floor + height * 0.82) appendPolygon(vertices);
     else {
       appendPolygon(clip(vertices, -halfWidth, false));
       appendPolygon(clip(vertices, halfWidth, true));
@@ -122,7 +123,7 @@ function createHairSampler(material: Material, outfit: OutfitKind | 'classic-gir
 }
 
 function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, material: Material, width: number, height: number, floor: number, legs: boolean, bounds: Box3, appearance?: Pick<CharacterAppearance, 'skinColor' | 'hairColor' | 'eyeColor' | 'eyebrowColor' | 'clothingColor' | 'originalHairColor' | 'originalSkinColor'>, allowGrayHair = false, princessHair = false, outfit?: OutfitKind | 'classic-girl' | 'classic-boy', removeWig = false) {
-  const geometry = cutCenterPiece(source.clone().applyMatrix4(matrix), width, height, floor, outfit);
+  const geometry = cutCenterPiece(source.clone().applyMatrix4(matrix), width, height, floor, outfit, outfit === 'king' ? bounds.min.z + (bounds.max.z - bounds.min.z) * 0.45 : undefined);
   const position = geometry.getAttribute('position');
   const uv = geometry.getAttribute('uv');
   const index = geometry.index;
