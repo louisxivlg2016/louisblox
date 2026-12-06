@@ -90,9 +90,11 @@ function hillHeightAt(x: number, z: number, seed: number, baseHeight: number) {
       const peakCellZ = cellZ + dz;
       const peakX = (peakCellX + 0.5) * HILL_CELL_SIZE + (hash(peakCellX, peakCellZ, seed + 601) - 0.5) * 72;
       const peakZ = (peakCellZ + 0.5) * HILL_CELL_SIZE + (hash(peakCellX, peakCellZ, seed + 607) - 0.5) * 72;
-      const summit = 14 + Math.floor(hash(peakCellX, peakCellZ, seed + 613) * 12);
-      const distance = Math.max(Math.abs(x - peakX), Math.abs(z - peakZ));
-      height = Math.max(height, summit - Math.floor(distance / 3));
+      const summit = 24 + Math.floor(hash(peakCellX, peakCellZ, seed + 613) * 24);
+      const slope = hash(peakCellX, peakCellZ, seed + 617) > 0.62 ? 1.35 : 3;
+      const irregularity = (noise(x / 16, z / 16, seed + 619) - 0.5) * 12;
+      const distance = Math.max(0, Math.max(Math.abs(x - peakX), Math.abs(z - peakZ)) + irregularity);
+      height = Math.max(height, summit - Math.floor(distance / slope));
     }
   }
   return height;
