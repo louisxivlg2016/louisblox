@@ -219,6 +219,7 @@ export function createWorldSave(world: World, store: GameSnapshot = useGameStore
     lives: health?.value ?? 10,
     hotbar: store.hotbarSlots,
     itemCounts: store.itemCounts,
+    bucketWater: store.bucketWater,
     equippedArmor: store.equippedArmor,
     vehicles: snapshotVehicles(world),
     saddledHorses: snapshotSaddledHorses(world),
@@ -265,7 +266,7 @@ export function initPersistence(world: World) {
       saveWorld(world);
       return;
     }
-    if (state.selected === previous.selected && state.hotbarSlots === previous.hotbarSlots && state.itemCounts === previous.itemCounts
+    if (state.selected === previous.selected && state.hotbarSlots === previous.hotbarSlots && state.itemCounts === previous.itemCounts && state.bucketWater === previous.bucketWater
       && state.equippedArmor === previous.equippedArmor && state.apples === previous.apples && state.coins === previous.coins && state.meat === previous.meat && state.checkpoint === previous.checkpoint) return;
     schedule();
   });

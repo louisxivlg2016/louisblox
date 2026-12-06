@@ -19,7 +19,7 @@ import { BlockKind, isWaterBlock, raycastVoxel, voxelKey } from '../voxel';
 import { fireProjectile } from './projectileSystem';
 import { clearAllPaint, isPaintballGun, paintballColor } from '../paintball';
 import { drawPaintStroke, endPaintStroke } from '../paintStrokes';
-import { drainConnectedWater } from './waterSystem';
+import { drainConnectedWater, placeConnectedWater } from './waterSystem';
 import { tryFireBombLauncher, updateBombLauncher } from '../weaponAmmo';
 import { useFireExtinguisher } from '../extinguisher';
 import { translate } from '../language';
@@ -58,10 +58,18 @@ function useBucket(world: World, filled: boolean, origin: Vector3, direction: Ve
       const x = hit.x + (fillingOpening ? 0 : hit.normal.x);
       const y = hit.y + (fillingOpening ? 0 : hit.normal.y);
       const z = hit.z + (fillingOpening ? 0 : hit.normal.z);
-      if (y >= MIN_WORLD_Y && y <= MAX_BUILD_Y && (fillingOpening || !blocks.has(voxelKey(x, y, z))) && addVoxel(world, x, y, z, BlockKind.CalmWater)) {
-        if (!alwaysEmpty) changeHeldBucket('water_bucket', 'bucket');
-        store.setNotice(alwaysEmpty ? translate('Eau posée. Le seau reste toujours vide.', 'Water placed. The bucket remains empty.') : translate('Tout le contenu du seau est vidé : 1 bloc d’eau calme, sans inondation.', 'The bucket is emptied: 1 calm water block, without flooding.'));
-        return true;
+      if (y >= MIN_WORLD_Y && y <= MAX_BUILD_Y && (fillingOpening || !blocks.has(voxelKey(x, y, z)))) {
+        const available = alwaysEmpty ? 1 : Math.max(1, store.bucketWater);
+        const placed = placeConnectedWater(world, { x, y, z }, available);
+        if (placed > 0) {
+          const remaining = Math.max(0, available - placed);
+          if (!alwaysEmpty) {
+            store.setBucketWater(remaining);
+            if (remaining === 0) changeHeldBucket('water_bucket', 'bucket');
+          }
+          store.setNotice(alwaysEmpty ? translate('Eau posée. Le seau reste toujours vide.', 'Water placed. The bucket remains empty.') : translate(`${placed} blocs d’eau calme posés, sans inondation.${remaining > 0 ? ` Il en reste ${remaining} dans le seau.` : ''}`, `${placed} calm water blocks placed, without flooding.${remaining > 0 ? ` ${remaining} left in the bucket.` : ''}`));
+          return true;
+        }
       }
     }
     store.setNotice(alwaysEmpty ? translate('Vise un bloc avec le seau toujours vide pour poser de l’eau.', 'Aim at a block with the always-empty bucket to place water.') : translate('Vise un bloc avec le seau plein pour y poser l’eau.', 'Aim at a block with the full bucket to place water.'));
@@ -70,8 +78,9 @@ function useBucket(world: World, filled: boolean, origin: Vector3, direction: Ve
   if (hit && (isWaterBlock(hit.block.kind) || hit.block.waterlogged === true)) {
     const drained = drainConnectedWater(world, hit);
     if (drained > 0) {
+      store.setBucketWater(drained);
       changeHeldBucket('bucket', 'water_bucket');
-      store.setNotice(translate(`Toute l’eau connectée a été retirée d’un coup : ${drained} blocs. Le seau est plein.`, `All connected water was removed at once: ${drained} blocks. The bucket is full.`));
+      store.setNotice(translate(`Toute l’eau connectée a été retirée d’un coup : ${drained} blocs. Le seau contient maintenant cette même quantité.`, `All connected water was removed at once: ${drained} blocks. The bucket now contains that same amount.`));
       return true;
     }
     store.setNotice(translate('Tu ne peux pas récupérer cette eau ici.', 'You cannot collect this water here.'));

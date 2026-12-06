@@ -29,6 +29,7 @@ type GameStore = {
   selectedSlot: number;
   hotbarSlots: Array<SelectedKind | null>;
   backpackItem: SelectedKind | null;
+  bucketWater: number;
   itemCounts: Record<string, number>;
   equippedArmor: ArmorKind | null;
   riding: MountKind | null;
@@ -70,6 +71,7 @@ type GameStore = {
   selectBlock: (kind: SelectedKind, slot?: number) => void;
   setHotbarSlot: (index: number, kind: SelectedKind | null) => void;
   setBackpackItem: (kind: SelectedKind | null) => void;
+  setBucketWater: (amount: number) => void;
   setItemCount: (kind: ItemKind | GalleryItemId, count: number) => void;
   equipArmor: (kind: ArmorKind | null) => void;
   setRiding: (riding: MountKind | null, role?: 'driver' | 'passenger') => void;
@@ -144,6 +146,7 @@ export const useGameStore = create<GameStore>((set) => ({
   selectedSlot: 0,
   hotbarSlots: [...HOTBAR_BLOCKS.slice(0, 10)],
   backpackItem: null,
+  bucketWater: 0,
   itemCounts: { ...DEFAULT_ITEM_COUNTS },
   equippedArmor: null,
   riding: null,
@@ -195,6 +198,7 @@ export const useGameStore = create<GameStore>((set) => ({
     return { hotbarSlots, selected: kind, selectedSlot: index, backpackItem: null };
   }),
   setBackpackItem: (backpackItem) => set({ backpackItem }),
+  setBucketWater: (bucketWater) => set({ bucketWater: Math.max(0, Math.floor(bucketWater)) }),
   setItemCount: (kind, count) => set((state) => {
     const itemCounts = { ...state.itemCounts, [kind]: Math.max(0, count) };
     if (state.gameplayMode !== 'survival' && state.gameplayMode !== 'planet' || count > 0 || kind === 'hand') return { itemCounts };
@@ -252,6 +256,7 @@ export const useGameStore = create<GameStore>((set) => ({
         ? ['pistol_iron', 'rifle_auto', 'pistol_bomb', 'bow', 'sword_iron', ...HOTBAR_BLOCKS.slice(0, 5)]
         : gameplayMode === 'pirates' ? [...PIRATE_KITS().defender.hotbar] : gameplayMode === 'survival' || gameplayMode === 'football' || gameplayMode === 'maze' ? ['hand', ...Array(9).fill(null)] : [...HOTBAR_BLOCKS.slice(0, 10)],
       backpackItem: null,
+      bucketWater: 0,
       itemCounts: gameplayMode === 'survival' ? { hand: 1 } : { ...DEFAULT_ITEM_COUNTS },
       equippedArmor: null,
       riding: null,
@@ -279,6 +284,7 @@ export const useGameStore = create<GameStore>((set) => ({
       worldName,
       generation: state.generation + 1,
       backpackOpen: false,
+      bucketWater: 0,
       mode: 'menu',
     }));
   },

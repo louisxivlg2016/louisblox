@@ -78,6 +78,7 @@ export type WorldSave = {
   lives?: number;
   hotbar?: Array<SelectedKind | null>;
   itemCounts?: Partial<Record<string, number>>;
+  bucketWater?: number;
   equippedArmor?: ArmorKind | null;
   vehicles?: SavedCar[];
   saddledHorses?: SavedHorse[];
@@ -1004,6 +1005,7 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
     selectedSlot: Math.max(0, hotbarSlots.indexOf(selected)),
     hotbarSlots,
     itemCounts,
+    bucketWater: Math.max(0, Math.floor(restore?.bucketWater ?? 0)),
     equippedArmor: restore?.equippedArmor ?? null,
     riding: null,
     ridingRole: null,

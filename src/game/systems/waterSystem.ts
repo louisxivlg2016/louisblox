@@ -1,7 +1,8 @@
 import type { World } from 'koota';
 import { addVoxel, batchVoxelEdits, getBlockIndex, isChunkLoaded, removeVoxel, setVoxelFloodSource, setVoxelWaterlogged } from '../chunks';
 import { isCollidable } from './collisionSystem';
-import { MIN_WORLD_Y } from '../levels';
+import { hasWaterOpening } from '../extraBlocks';
+import { MAX_BUILD_Y, MIN_WORLD_Y } from '../levels';
 import { BlockKind, isWaterBlock, voxelKey } from '../voxel';
 import type { Voxel, VoxelHit } from '../voxel';
 
@@ -47,6 +48,34 @@ export function drainConnectedWater(world: World, hit: VoxelHit) {
     }
   });
   return drained;
+}
+
+export function placeConnectedWater(world: World, start: { x: number; y: number; z: number }, amount: number) {
+  const blocks = getBlockIndex(world);
+  const positions = [start];
+  const visited = new Set([voxelKey(start.x, start.y, start.z)]);
+  let placed = 0;
+  batchVoxelEdits(world, () => {
+    for (let index = 0; index < positions.length && placed < amount; index += 1) {
+      const source = positions[index];
+      if (source.y < MIN_WORLD_Y || source.y > MAX_BUILD_Y || !isChunkLoaded(world, source.x, source.z)) continue;
+      const key = voxelKey(source.x, source.y, source.z);
+      const target = blocks.get(key);
+      if (isWaterBlock(target?.kind) || target?.waterlogged || target && !hasWaterOpening(target)) continue;
+      if (target) setVoxelWaterlogged(world, target, true);
+      else addVoxel(world, source.x, source.y, source.z, BlockKind.CalmWater);
+      if (blocks.get(key)?.waterlogged !== true && !isWaterBlock(blocks.get(key)?.kind)) continue;
+      placed += 1;
+      for (const [dx, dy, dz] of [...directions, [0, 1, 0]] as const) {
+        const next = { x: source.x + dx, y: source.y + dy, z: source.z + dz };
+        const nextKey = voxelKey(next.x, next.y, next.z);
+        if (visited.has(nextKey)) continue;
+        visited.add(nextKey);
+        positions.push(next);
+      }
+    }
+  });
+  return placed;
 }
 
 const floodClocks = new WeakMap<World, number>();
