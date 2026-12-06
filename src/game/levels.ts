@@ -78,6 +78,25 @@ export function biomeAt(x: number, z: number, seed: number): Biome {
 
 const terrainHeights = new Map<string, number>();
 const MOUNTAIN_CELL_SIZE = 160;
+const HILL_CELL_SIZE = 192;
+
+function hillHeightAt(x: number, z: number, seed: number, baseHeight: number) {
+  const cellX = Math.floor(x / HILL_CELL_SIZE);
+  const cellZ = Math.floor(z / HILL_CELL_SIZE);
+  let height = baseHeight;
+  for (let dx = -1; dx <= 1; dx += 1) {
+    for (let dz = -1; dz <= 1; dz += 1) {
+      const peakCellX = cellX + dx;
+      const peakCellZ = cellZ + dz;
+      const peakX = (peakCellX + 0.5) * HILL_CELL_SIZE + (hash(peakCellX, peakCellZ, seed + 601) - 0.5) * 72;
+      const peakZ = (peakCellZ + 0.5) * HILL_CELL_SIZE + (hash(peakCellX, peakCellZ, seed + 607) - 0.5) * 72;
+      const summit = 14 + Math.floor(hash(peakCellX, peakCellZ, seed + 613) * 12);
+      const distance = Math.max(Math.abs(x - peakX), Math.abs(z - peakZ));
+      height = Math.max(height, summit - Math.floor(distance / 3));
+    }
+  }
+  return height;
+}
 
 function winterHeightAt(x: number, z: number, seed: number) {
   let height = 4 + Math.floor(noise(x / 64, z / 64, seed + 41) * 3);
@@ -115,6 +134,7 @@ export function heightAt(x: number, z: number, seed: number) {
       const carve = 1 - riverDistance / 0.025;
       height = Math.max(1, Math.floor(height - carve * 4));
     }
+    if (biome !== 'desert') height = hillHeightAt(x, z, seed, height);
   }
 
   const result = Math.max(1, height);
