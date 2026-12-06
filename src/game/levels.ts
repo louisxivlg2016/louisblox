@@ -116,6 +116,17 @@ function winterHeightAt(x: number, z: number, seed: number) {
   return height;
 }
 
+function riverDistanceAt(x: number, z: number, seed: number) {
+  const valley = Math.abs(noise(x / 110, z / 110, seed + 501) - 0.5);
+  const mountain = Math.abs(noise(x / 90, z / 90, seed + 901) - 0.5);
+  return Math.min(valley, mountain * 1.25);
+}
+
+export function riverSurfaceAt(x: number, z: number, seed: number) {
+  if (biomeAt(x, z, seed) === 'winter' || riverDistanceAt(x, z, seed) >= 0.025) return null;
+  return heightAt(x, z, seed) + 1;
+}
+
 export function heightAt(x: number, z: number, seed: number) {
   const key = `${seed}:${x}:${z}`;
   const cached = terrainHeights.get(key);
@@ -129,12 +140,12 @@ export function heightAt(x: number, z: number, seed: number) {
     const detail = noise(x / 11, z / 11, seed + 19) * 0.34;
     const jungleRoll = biome === 'jungle' ? noise(x / 23, z / 23, seed + 107) * 3 : 0;
     height = Math.floor(3.5 + (broad + detail) * 7 + jungleRoll);
-    const riverDistance = Math.abs(noise(x / 110, z / 110, seed + 501) - 0.5);
+    if (biome !== 'desert') height = hillHeightAt(x, z, seed, height);
+    const riverDistance = riverDistanceAt(x, z, seed);
     if (riverDistance < 0.025) {
       const carve = 1 - riverDistance / 0.025;
-      height = Math.max(1, Math.floor(height - carve * 4));
+      height = Math.max(1, Math.floor(height - (height > 10 ? 1 + carve : 2 + carve * 4)));
     }
-    if (biome !== 'desert') height = hillHeightAt(x, z, seed, height);
   }
 
   const result = Math.max(1, height);
@@ -225,9 +236,11 @@ export function generateChunk(cx: number, cz: number, seed = 73421): GeneratedCh
       }
       put(x, MIN_WORLD_Y, z, BlockKind.Bedrock);
 
-      if (height < SEA_LEVEL) {
+      const riverSurface = riverSurfaceAt(x, z, seed);
+      if (height < SEA_LEVEL || riverSurface !== null) {
         water.push({ x, z });
-        for (let y = height + 1; y <= SEA_LEVEL; y += 1) put(x, y, z, BlockKind.Water);
+        const surface = height < SEA_LEVEL ? SEA_LEVEL : riverSurface!;
+        for (let y = height + 1; y <= surface; y += 1) put(x, y, z, BlockKind.Water);
         if (biome === 'winter') {
           put(x, SEA_LEVEL, z, BlockKind.Ice);
           put(x, SEA_LEVEL + 1, z, BlockKind.CalmWater);
