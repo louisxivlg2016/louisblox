@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../game/store';
 import { newProtection, useProtectionStore } from '../game/protection';
-import { canCreateWorld, MAX_WORLDS, readWorldSave } from '../game/save';
+import { canCreateWorld, isMultiplayerWorld, listWorlds, MAX_WORLDS, readWorldSave } from '../game/save';
 import { normalizeRoomId, useMultiplayerStore } from '../game/multiplayerStore';
 import { isMinigameMode, isMultiplayerOnlyMode } from '../game/worldMode';
 import type { GameplayMode, WorldTemplate } from '../game/worldMode';
@@ -253,6 +253,17 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
     }
   };
   const openSoloMode = (mode: GameplayMode, card?: ModeCard) => {
+    const existing = listWorlds().find((world) => !isMultiplayerWorld(world) && world.gameplayMode === mode && (!card?.template || readWorldSave(world.id)?.template === card.template));
+    if (existing) {
+      loadingSelection.current = { mode, template: card?.template ?? readWorldSave(existing.id)?.template ?? 'nature' };
+      loadingStartedAt.current = Date.now();
+      setEnabled(false);
+      setCreateOpen(false);
+      setPendingWorld(existing.id);
+      useGameStore.getState().openWorld(existing.id, existing.name);
+      window.setTimeout(launchWorld, 0);
+      return;
+    }
     if (card?.template) {
       create(mode, false, { name: card.name, mode, template: card.template, multiplayer: false, canBreak: true, canPlace: true, allowDestructiveFire: true, allowCampfire: true, allowFloodingWater: true, allowCalmWater: true });
       return;
