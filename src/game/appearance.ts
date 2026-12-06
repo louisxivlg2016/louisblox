@@ -45,7 +45,7 @@ export function sanitizeAppearance(value: unknown, character: 'boy' | 'girl' = '
     eyebrowColor: data.eyebrowColor === null || color(data.eyebrowColor) ? data.eyebrowColor as string | null : null,
     clothingColor: data.clothingColor === null || color(data.clothingColor) ? data.clothingColor as string | null : null,
     hairStyle: data.hairStyle === 'long' || data.hairStyle === 'short' ? data.hairStyle : defaults.hairStyle,
-    originalHairColor: data.originalHairColor === true,
-    originalSkinColor: data.originalSkinColor === true,
+    originalHairColor: typeof data.originalHairColor === 'boolean' ? data.originalHairColor : defaults.originalHairColor,
+    originalSkinColor: typeof data.originalSkinColor === 'boolean' ? data.originalSkinColor : defaults.originalSkinColor,
   };
 }

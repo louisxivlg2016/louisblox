@@ -79,16 +79,17 @@ export function BoutiquePanel() {
   const setOutfit = useCharacterStore((state) => state.setOutfit);
   const setWig = useCharacterStore((state) => state.setWig);
   const setAppearance = useCharacterStore((state) => state.setAppearance);
-  const battle = useGameStore((state) => state.gameplayMode === 'battle');
-  const warrior = isWarriorArena();
   const gameplayMode = useGameStore((state) => state.gameplayMode);
+  const menu = useGameStore((state) => state.mode === 'menu');
+  const battle = !menu && gameplayMode === 'battle';
+  const warrior = !menu && isWarriorArena();
   const saiyanActive = useSaiyanStore((state) => state.active);
   const [tab, setTab] = useState<'shop' | 'settings'>('shop');
   const [outfitCategory, setOutfitCategory] = useState<OutfitCategory>('all');
   if (!open || gameplayMode === 'planet') return null;
   const close = () => {
     setOpen(false);
-    void requestPlay();
+    if (useGameStore.getState().mode !== 'menu') void requestPlay();
   };
   const quit = () => {
     saveWorld(world);

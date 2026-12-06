@@ -7,11 +7,13 @@ import { useWorld } from 'koota/react';
 import type { Group } from 'three';
 import { Player, PlayerBody, PlayerCollider, PlayerPosition } from '../game/traits';
 import { PlayerAvatar } from './PlayerAvatar';
+import { useGameStore } from '../game/store';
 
 export function PlayerView() {
   const world = useWorld();
   const { world: physicsWorld } = useRapier();
   const entity = world.queryFirst(Player);
+  const shopOpen = useGameStore((state) => state.shopOpen);
   const root = useRef<Group>(null);
   const body = useRef<RapierRigidBody>(null);
   const collider = useRef<RapierCollider>(null);
@@ -51,5 +53,5 @@ export function PlayerView() {
   });
   if (!entity) return null;
 
-  return <group ref={root} name="local-player"><PlayerAvatar entity={entity} /></group>;
+  return <group ref={root} name="local-player">{!shopOpen && <PlayerAvatar entity={entity} />}</group>;
 }

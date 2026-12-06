@@ -8,6 +8,7 @@ import { appearanceHairColor, appearanceSkinColor } from './appearance';
 import type { OutfitKind } from './outfits';
 
 type Part = 'body' | 'head' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg' | 'leftLowerLeg' | 'rightLowerLeg';
+type AppearancePiece = { geometry: BufferGeometry; material: Material; bounds: Box3; allowGrayHair: boolean; princessHair: boolean; outfit?: OutfitKind | 'classic-girl' | 'classic-boy'; meshNames: string[] };
 type Rig = Partial<Record<Exclude<Part, 'body'>, Group>> & { hair?: Group };
 const CENTER_PIECE_OUTFITS = new Set(['delivery', 'police', 'worker', 'thief', 'diver', 'miner', 'trader', 'king', 'saiyan', 'vegeta', 'goku', 'rose']);
 const CAPPED_LEG_OUTFITS = new Set(['police', 'worker', 'miner']);
@@ -265,16 +266,20 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
     }
   });
   const root = new Group();
+  const appearancePieces: AppearancePiece[] = [];
   const rig: Rig = {};
   const names: Record<Part, string> = { body: 'body', head: 'head', leftArm: 'left-arm', rightArm: 'right-arm', leftLeg: 'left-leg', rightLeg: 'right-leg', leftLowerLeg: 'left-knee', rightLowerLeg: 'right-knee' };
   const parts: Part[] = ['body', 'head', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg', 'leftLowerLeg', 'rightLowerLeg'];
   for (const part of parts) {
-    for (const piece of pieces) {
+    for (const [pieceIndex, piece] of pieces.entries()) {
       const indices = piece.indices[part];
       if (indices.length === 0) continue;
       const subset = piece.geometry.clone();
       subset.setIndex(indices);
       const mesh = new Mesh(subset, piece.material);
+      const appearancePiece = appearancePieces[pieceIndex] ??= { geometry: piece.geometry, material: piece.material, bounds, allowGrayHair: outfit === 'louis15', princessHair: outfit === 'princess' || outfit === 'classic-girl', outfit, meshNames: [] };
+      mesh.name = `character-appearance-${pieceIndex}-${appearancePiece.meshNames.length}`;
+      appearancePiece.meshNames.push(mesh.name);
       if (part === 'body') {
         root.add(mesh);
       } else {
@@ -299,7 +304,10 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
         pivot.add(mesh);
         if (cap) {
           cap.translate(-pivotX, -pivotY, 0);
-          pivot.add(new Mesh(cap, piece.material));
+          const capMesh = new Mesh(cap, piece.material);
+          capMesh.name = `character-appearance-${pieceIndex}-${appearancePiece.meshNames.length}`;
+          appearancePiece.meshNames.push(capMesh.name);
+          pivot.add(capMesh);
         }
       }
     }
@@ -316,12 +324,35 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
   rig.leftArm?.scale.set(1.22, 1, 1.22);
   rig.rightArm?.scale.set(1.22, 1, 1.22);
   root.userData.rig = rig;
+  root.userData.appearancePieces = appearancePieces;
   root.userData.armSwing = outfit === 'saiyan' ? 0.55 : 0.32;
   root.userData.keepLegsStraight = outfit === 'diver';
   root.userData.sourceBounds = { min: bounds.min.toArray(), max: bounds.max.toArray() };
   const center = bounds.getCenter(new Vector3());
   root.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
   return root;
+}
+
+export function recolorCharacterRig(root: Object3D, appearance?: CharacterAppearance) {
+  const pieces = root.userData.appearancePieces as AppearancePiece[] | undefined;
+  for (const piece of pieces ?? []) {
+    const material = appearance ? colorCharacterMaterial(piece.material, piece.geometry, piece.bounds, appearance, piece.allowGrayHair, piece.princessHair, piece.outfit) : piece.material;
+    for (const name of piece.meshNames) {
+      const mesh = root.getObjectByName(name) as Mesh | undefined;
+      if (mesh) mesh.material = material;
+    }
+  }
+  const cover = root.getObjectByName('head-neck-cover') as Mesh<BoxGeometry, MeshLambertMaterial> | undefined;
+  if (cover) {
+    cover.material = cover.material.clone();
+    cover.material.color.set(appearance ? appearanceSkinColor(appearance, 'boy') : '#c9926e');
+  }
+  const princessHair = root.getObjectByName('princess-back-hair');
+  princessHair?.traverse((object) => {
+    if (!(object instanceof Mesh) || Array.isArray(object.material)) return;
+    object.material = object.material.clone();
+    (object.material as MeshLambertMaterial).color.set(appearance ? appearanceHairColor(appearance, 'girl') : '#5a321c');
+  });
 }
 
 function turn(object: Group | undefined, target: number, delta: number) {

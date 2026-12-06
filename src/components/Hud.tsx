@@ -115,8 +115,9 @@ export function Hud() {
     if (document.pointerLockElement) document.exitPointerLock();
   };
   const openShop = () => {
-    useGameStore.getState().setShopOpen(true);
-    useGameStore.getState().setMode('pause');
+    const state = useGameStore.getState();
+    state.setShopOpen(true);
+    if (state.mode === 'play') state.setMode('pause');
     if (document.pointerLockElement) document.exitPointerLock();
   };
   const openConstruction = () => {

@@ -4,7 +4,7 @@ import { createPortal, useFrame } from '@react-three/fiber';
 import { Box3, Mesh, Vector3 } from 'three';
 import { hideCharacterHair } from '../game/characterAppearance';
 import type { Object3D } from 'three';
-import { animateCharacterRig, createCharacterRig } from '../game/characterRig';
+import { animateCharacterRig, createCharacterRig, recolorCharacterRig } from '../game/characterRig';
 import type { Ref, ReactNode } from 'react';
 import { type OutfitKind, type WigSelection } from '../game/outfits';
 import { world } from '../game/world';
@@ -50,6 +50,32 @@ import { appearanceHairColor, appearanceSkinColor } from '../game/appearance';
 
 export type FullCharacterModel = Exclude<OutfitKind, 'default'> | 'classic-girl' | 'classic-boy';
 const models: Partial<Record<FullCharacterModel, string>> = { king: kingUrl, military: militaryUrl, knight: knightUrl, explorer: explorerUrl, princess: princessUrl, louis14: louis14Url, louis15: louis15Url, pirate: pirateUrl, corsair: corsairUrl, footballer: footballerUrl, worker: workerUrl, miner: minerUrl, thief: thiefUrl, diver: diverUrl, delivery: deliveryUrl, firefighter: firefighterUrl, police: policeUrl, soldier: soldierUrl, 'classic-girl': classicGirlUrl, 'classic-boy': classicBoyUrl, trader: traderUrl, saiyan: saiyanUrl, vegeta: vegetaUrl, goku: gokuUrl, rose: roseUrl, snowman: snowmanUrl, elf: elfUrl, reindeer: reindeerUrl, santa: santaUrl };
+const characterCache = new Map<string, Object3D>();
+
+function cloneCharacter(source: Object3D) {
+  const userData = source.userData;
+  const rig = userData.rig as Record<string, Object3D | undefined> | undefined;
+  const appearancePieces = userData.appearancePieces;
+  source.userData = { ...userData, rig: undefined, appearancePieces: undefined };
+  const clone = source.clone(true);
+  source.userData = userData;
+  clone.userData.appearancePieces = appearancePieces;
+  if (rig) clone.userData.rig = Object.fromEntries(Object.entries(rig).map(([part, object]) => [part, object ? clone.getObjectByName(object.name) : undefined]));
+  return clone;
+}
+
+function cachedCharacter(key: string, create: () => Object3D) {
+  const cached = characterCache.get(key);
+  if (cached) {
+    characterCache.delete(key);
+    characterCache.set(key, cached);
+    return cloneCharacter(cached);
+  }
+  const character = create();
+  characterCache.set(key, character);
+  if (characterCache.size > 12) characterCache.delete(characterCache.keys().next().value!);
+  return cloneCharacter(character);
+}
 
 export function hasFullCharacter(_outfit: OutfitKind, _wig: WigSelection = 'auto') {
   return true;
@@ -91,7 +117,10 @@ function FullCharacter({ outfit, moving, airborne, remote = false, seated = fals
       });
       for (const part of sideHair) part.removeFromParent();
     }
-    return createCharacterRig(source, outfit, scale, appearance, hideHair);
+    const cacheKey = JSON.stringify([outfit, scale, Boolean(headAccessory), hideHair]);
+    const character = cachedCharacter(cacheKey, () => createCharacterRig(source, outfit, scale, undefined, hideHair));
+    recolorCharacterRig(character, appearance);
+    return character;
   }, [scene, outfit, scale, appearance?.skinColor, appearance?.hairColor, appearance?.eyeColor, appearance?.eyebrowColor, appearance?.clothingColor, appearance?.originalHairColor, appearance?.originalSkinColor, headAccessory, hideHair]);
   const metadata = useMemo(() => ({ outfit: outfit.startsWith('classic-') ? 'default' : outfit, avatar: profileAvatar, source: 'Hunyuan', whole: true }), [outfit, profileAvatar]);
   const headIdle = useMemo(() => createHeadIdle(character), [character]);
@@ -145,7 +174,9 @@ export function FullCharacterGlb(props: Parameters<typeof FullCharacter>[0]) {
 export function FirstPersonArmGlb({ outfit, side, appearance }: { outfit: FullCharacterModel; side: 'left' | 'right'; appearance?: CharacterAppearance }) {
   const { scene } = useGLTF(models[outfit] ?? explorerUrl);
   const arm = useMemo(() => {
-    const character = createCharacterRig(scene, outfit, 1, appearance);
+    const cacheKey = JSON.stringify(['first-person', outfit]);
+    const character = cachedCharacter(cacheKey, () => createCharacterRig(scene, outfit, 1));
+    recolorCharacterRig(character, appearance);
     const source = character.getObjectByName(`${side}-arm`);
     const clone = (source ?? character).clone(true);
     clone.name = `first-person-${side}-arm`;

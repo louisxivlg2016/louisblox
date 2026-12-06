@@ -77,6 +77,7 @@ export function Hands() {
   const riding = useGameStore((state) => state.riding);
   const sleeping = useGameStore((state) => state.sleepProgress !== null);
   const equippedArmor = useGameStore((state) => state.equippedArmor);
+  const shopOpen = useGameStore((state) => state.shopOpen);
   const appearance = useCharacterStore((state) => state.appearance);
   const character = useCharacterStore((state) => state.character);
   const outfit = useCharacterStore((state) => state.outfit);
@@ -104,7 +105,7 @@ export function Hands() {
   }, [camera, scene]);
   useEffect(() => () => heldMaterials.forEach((material) => material.dispose()), [heldMaterials]);
 
-  if (cameraMode !== 'first' || sleeping || riding !== null) return null;
+  if (shopOpen || cameraMode !== 'first' || sleeping || riding !== null) return null;
   return createPortal(
     <>
       <group visible={!eating}>

@@ -177,12 +177,13 @@ export function Game() {
     if (gameplayMode === 'pirates') useGameStore.setState({ hotbarSlots: [...PIRATE_LOADOUT], selected: PIRATE_LOADOUT[0], selectedSlot: 0 });
   }, [gameplayMode]);
   useEffect(() => {
+    if (mode === 'menu') return;
     if (isWarriorArena() && !WARRIOR_OUTFITS.includes(outfit as WarriorOutfit)) setOutfit('saiyan');
     if (gameplayMode === 'battle' && !isWarriorArena() && outfit !== 'military') setOutfit('military');
     if (gameplayMode === 'pirates' && outfit !== 'pirate' && outfit !== 'corsair') setOutfit('pirate');
     if (gameplayMode === 'football' && outfit !== 'footballer') setOutfit('footballer');
     if (gameplayMode === 'delivery' && outfit !== 'delivery') setOutfit('delivery');
-  }, [gameplayMode, outfit, setOutfit]);
+  }, [gameplayMode, mode, outfit, setOutfit]);
   if (!level) return null;
 
   return (
