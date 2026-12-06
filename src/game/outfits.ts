@@ -53,7 +53,7 @@ export function canRotateHead(_outfit: OutfitKind) {
 }
 
 export function selectedWig(outfit: OutfitKind, selection: WigSelection): WigKind | null {
-  if (outfit === 'louis14' || selection === 'none') return null;
+  if (outfit === 'louis14' || outfit === 'louis15' || selection === 'none') return null;
   if (selection !== 'auto') return selection;
-  return outfit === 'louis15' ? outfit : null;
+  return null;
 }
