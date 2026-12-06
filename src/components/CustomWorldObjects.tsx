@@ -1,6 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CanvasTexture, DoubleSide, NearestFilter, SRGBColorSpace } from 'three';
+import { useFrame } from '@react-three/fiber';
+import type { Group } from 'three';
 import { useGameStore } from '../game/store';
+import { world } from '../game/world';
+import { BlockKind } from '../game/voxel';
+import { useShopBlock } from '../game/shops';
 import type { CustomCharacter, CustomCharacterKind, CustomWorldImage } from '../game/worldCode';
 import { PixelPart } from './ItemModel';
 
@@ -88,6 +93,21 @@ function PixelCharacter({ character }: { character: CustomCharacter }) {
   );
 }
 
+function BotCharacter({ character, index }: { character: CustomCharacter; index: number }) {
+  const group = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    if (!group.current) return;
+    const time = clock.elapsedTime * 0.45 + index * 1.7;
+    group.current.position.set(character.x + Math.sin(time) * 2, character.y, character.z + Math.cos(time * 0.8) * 2);
+    group.current.rotation.y = Math.atan2(Math.cos(time) * 2, -Math.sin(time * 0.8) * 1.6);
+  });
+  const merchant = character.kind === 'trader';
+  return <group ref={group} onClick={merchant ? (event) => {
+    event.stopPropagation();
+    useShopBlock(world, { x: character.x, y: character.y, z: character.z, kind: BlockKind.Sign, shop: { action: 'buy', item: 'bread', count: 1, price: 5 } });
+  } : undefined}><PixelCharacter character={character} /></group>;
+}
+
 export function CustomWorldObjects({ preview = false, images, characters }: { preview?: boolean; images?: CustomWorldImage[]; characters?: CustomCharacter[] }) {
   const stored = useGameStore((state) => preview ? null : state.customWorld);
   const template = useGameStore((state) => preview ? null : state.worldTemplate);
@@ -96,7 +116,7 @@ export function CustomWorldObjects({ preview = false, images, characters }: { pr
   return (
     <>
       {worldImages.map((image, index) => <PixelImage key={`${image.x},${image.y},${image.z},${index}`} image={image} />)}
-      {worldCharacters.map((character, index) => <PixelCharacter key={`${character.x},${character.y},${character.z},${index}`} character={character} />)}
+      {worldCharacters.map((character, index) => <BotCharacter key={`${character.x},${character.y},${character.z},${index}`} character={character} index={index} />)}
     </>
   );
 }

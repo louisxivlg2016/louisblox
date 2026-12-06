@@ -506,6 +506,17 @@ export function executeWorldCode(source: string, seed = 73421, terrainHeight: (x
       images.push({ x, y, z, url: args[3], width, height });
       return;
     }
+    if (name === 'bot' || name === 'marchand') {
+      if (args.length < 3 || args.length > 5) throw new Error(translate(`Ligne ${line} : ${name} attend x, y, z, un type ou un nom, puis facultativement un nom.`, `Line ${line}: ${name} expects x, y, z, a kind or a name, then an optional name.`));
+      const [x, y, z] = position(args, 0, line);
+      const characterKind = name === 'marchand' ? 'trader' : args[3] === undefined ? 'trader' : customCharacterKind(args[3]);
+      if (!characterKind) throw new Error(translate(`Ligne ${line} : choisis travailleur, marchand, princesse, chevalier, pirate, policier ou explorateur.`, `Line ${line}: choose worker, trader, princess, knight, pirate, police, or explorer.`));
+      const nameArg = name === 'marchand' ? args[3] : args[4];
+      if (nameArg !== undefined && typeof nameArg !== 'string') throw new Error(translate(`Ligne ${line} : le nom doit être entre guillemets.`, `Line ${line}: the name must be in quotes.`));
+      if (characters.length >= 100) throw new Error(translate(`Ligne ${line} : maximum 100 personnages par monde.`, `Line ${line}: maximum 100 characters per world.`));
+      characters.push({ x, y, z, kind: characterKind, ...(typeof nameArg === 'string' && nameArg.trim() ? { name: nameArg.trim().slice(0, 24) } : {}) });
+      return;
+    }
     if (name === 'personnage') {
       if (args.length !== 4 && args.length !== 5) throw new Error(translate(`Ligne ${line} : personnage attend x, y, z, un type et facultativement un nom.`, `Line ${line}: character expects x, y, z, a kind, and an optional name.`));
       const [x, y, z] = position(args, 0, line);
