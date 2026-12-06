@@ -1,5 +1,5 @@
 import type { World } from 'koota';
-import { getBlockIndex, getWorldSeed, streamChunks } from './chunks';
+import { chunkCoordinate, getBlockIndex, getWorldSeed, loadChunk, streamChunks } from './chunks';
 import { groundAt } from './vehicles';
 import { isCollidable } from './systems/collisionSystem';
 import { biomeAt, heightAt, MAX_BUILD_Y, safeSpawnAt } from './levels';
@@ -25,6 +25,7 @@ function safeDestination(world: World, x: number, y: number, z: number, fromY = 
         if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue;
         const nextX = Math.round(x + dx);
         const nextZ = Math.round(z + dz);
+        loadChunk(world, chunkCoordinate(nextX), chunkCoordinate(nextZ));
         const ground = groundAt(world, nextX, nextZ, fromY);
         const feet = Math.ceil(ground + 0.5);
         if (!isCollidable(blocks.get(`${nextX},${feet},${nextZ}`)) && !isCollidable(blocks.get(`${nextX},${feet + 1},${nextZ}`))) return { x: nextX, y: ground + 0.02, z: nextZ };
@@ -221,13 +222,13 @@ export function teleportToHome(world: World, destination: Pick<Home, 'x' | 'y' |
   if (sleeping) sleeping.destroy();
   useGameStore.getState().setSleepProgress(null);
   for (let index = 0; index < 9; index += 1) streamChunks(world, destination.x, destination.z);
-  const safe = safeDestination(world, destination.x, destination.y, destination.z, destination.y + 0.2);
+  const safe = safeDestination(world, destination.x, destination.y, destination.z);
   streamChunks(world, safe.x, safe.z);
   position.set(safe.x, safe.y, safe.z);
   entity.get(PlayerBody)?.value?.setTranslation(safe, true);
   entity.get(PlayerVelocity)?.set(0, 0, 0);
   entity.set(PlayerState, { flying: false, grounded: false, yaw: destination.yaw, pitch: destination.pitch });
   useGameStore.getState().setFlying(false);
-  bringTamedAnimals(world, safe.x, safe.y, safe.z, destination.yaw, destination.y + 0.2);
+  bringTamedAnimals(world, safe.x, safe.y, safe.z, destination.yaw);
   return { x: safe.x, y: safe.y, z: safe.z };
 }
