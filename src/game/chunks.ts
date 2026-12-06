@@ -32,7 +32,7 @@ import { spawnAnimal, spawnChunkAnimals } from './animals';
 import { spawnChunkFish } from './fish';
 import { spawnBomb } from './bombLifecycle';
 import { spawnSapling } from './saplingLifecycle';
-import { hasWaterOpening, isBed, isCarpet, isChest, isCrop, isDoor, isFireBlock, isGrassPlate, isLadder, isPainting, isRail, isSapling, isSign, isSlab, isStair, isTrafficSign, isTrapdoor, PARIS_STREET_SIGN_TEXT } from './extraBlocks';
+import { EXTRA_BLOCKS, hasWaterOpening, isBed, isCarpet, isChest, isCrop, isDoor, isFireBlock, isGrassPlate, isLadder, isPainting, isRail, isSapling, isSign, isSlab, isStair, isTrafficSign, isTrapdoor, PARIS_STREET_SIGN_TEXT } from './extraBlocks';
 import { clearFires, extinguishFireAt, spawnFire } from './fireLifecycle';
 import { DEFAULT_ITEM_COUNTS, isSelectedKind, storedAnimalIdFromSelection } from './items';
 import type { ArmorKind, SelectedKind } from './items';
@@ -909,6 +909,19 @@ export function applyVoxelEdits(world: World, edits: Array<[string, ChunkEdit]>,
   });
 }
 
+function ensureBattleSpawnSafety(world: World, spawn: { x: number; z: number }, warrior: boolean) {
+  const x = Math.round(spawn.x);
+  const z = Math.round(spawn.z);
+  const blocks = getBlockIndex(world);
+  for (let y = 9; y <= 10; y += 1) {
+    const block = blocks.get(voxelKey(x, y, z));
+    if (block) removeVoxel(world, { block, x, y, z, normal: { x: 0, y: 1, z: 0 }, distance: 0 }, true);
+  }
+  const ground = warrior ? (x + z) % 2 === 0 ? EXTRA_BLOCKS.ConcreteWhite as BlockKind : EXTRA_BLOCKS.ConcreteBlack as BlockKind : BlockKind.Grass;
+  if (!blocks.has(voxelKey(x, 7, z))) addVoxel(world, x, 7, z, BlockKind.Bedrock, undefined, undefined, 0, undefined, undefined, false, true);
+  if (!blocks.has(voxelKey(x, 8, z))) addVoxel(world, x, 8, z, ground, undefined, undefined, 0, undefined, undefined, false, true);
+}
+
 export function loadLevel(world: World, generation = 0, saved: WorldSave | null = null): LevelData {
   resetBombLauncher();
   clearFires(world);
@@ -966,7 +979,7 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
   const legacyCitySignSpawn = city && restore !== null && Math.hypot(restore.player.x, restore.player.z) < 1;
   const selectedPirateTeam = useBattleStore.getState().team;
   const pirateStart = selectedPirateTeam === 'red' || selectedPirateTeam === 'blue' || selectedPirateTeam === 'green' || selectedPirateTeam === 'yellow' ? pirateSpawn(selectedPirateTeam) : useMultiplayerStore.getState().enabled ? pirateLobbySpawn() : pirateSpawn('red');
-  const spawn = gameplayMode === 'maze' ? mazePlaygroundSpawn(0) : restore && restorePosition && !legacyCitySignSpawn
+  const spawn = gameplayMode === 'maze' ? mazePlaygroundSpawn(0) : restore && restorePosition && !legacyCitySignSpawn && gameplayMode !== 'battle'
     ? { x: restore.player.x, y: restore.player.y, z: restore.player.z }
     : gameplayMode === 'christmas' ? { ...CHRISTMAS_SPAWN } : gameplayMode === 'heist' ? { ...HEIST_HIDEOUT } : gameplayMode === 'delivery' ? { ...DELIVERY_START } : gameplayMode === 'skyfall' ? { ...SKYFALL_SPAWN } : gameplayMode === 'planet' ? getPlanetUniverse() === 'zombie' ? { ...ZOMBIE_PLANET_SPAWN } : { ...PLANET_SPAWN } : gameplayMode === 'deep-dive' ? { ...DEEP_SPAWN } : gameplayMode === 'roleplay' ? { ...ROLEPLAY_SPAWN } : gameplayMode === 'pirates' ? worldTemplate === 'fortress' ? pirateFortressSpawn('red') : pirateStart : gameplayMode === 'football' ? footballSpawn(null) : gameplayMode === 'battle' ? worldTemplate === 'warrior-arena' ? warriorSpawn(null) : battleSpawn(null) : city ? { ...CITY_SPAWN } : worldTemplate === 'custom' ? customWorldSpawn(customWorld ?? createCustomWorld(DEFAULT_WORLD_SOURCE, seed), seed) : safeSpawnAt(0, 0, seed);
   world.spawn(
@@ -981,7 +994,7 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
     PlayerState({
       yaw: gameplayMode === 'maze' ? 0 : restore && restorePosition ? restore.player.yaw : Math.atan2(3, 8),
       pitch: gameplayMode === 'maze' ? -0.15 : restore && restorePosition ? restore.player.pitch : -0.15,
-      flying: gameplayMode === 'maze' ? false : restore?.player.flying ?? false,
+      flying: gameplayMode === 'maze' || gameplayMode === 'battle' ? false : restore?.player.flying ?? false,
     }),
   );
   world.spawn(BlockTarget(), TargetMesh(), PlacementMesh());
@@ -1020,8 +1033,8 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
     lives: gameplayMode === 'creative' ? 10 : restore?.lives ?? 10,
     apples: restore?.apples ?? 0,
     coins: restore?.coins ?? 0,
-    checkpoint: restore?.checkpoint ?? null,
-    flying: restore?.player.flying ?? false,
+    checkpoint: gameplayMode === 'battle' ? null : restore?.checkpoint ?? null,
+    flying: gameplayMode === 'battle' ? false : restore?.player.flying ?? false,
     notice: '',
   });
   for (const car of restore?.vehicles ?? []) {
@@ -1055,6 +1068,7 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
     loadChunk(world, 0, 0);
     loadChunk(world, 1, 0);
   } else for (let index = 0; index < 9; index += 1) streamChunks(world, spawn.x, spawn.z);
+  if (gameplayMode === 'battle') ensureBattleSpawnSafety(world, spawn, worldTemplate === 'warrior-arena');
   for (const animal of customWorld?.spawns ?? []) spawnAnimal(world, animal.kind, animal.x, animal.y, animal.z, seed);
   return { spawn };
 }
