@@ -8,7 +8,7 @@ import { world } from '../game/world';
 import { teleportToHome } from '../game/teleport';
 import { requestPlay } from '../game/input';
 import { translate } from '../game/language';
-import { allowsTeleport } from '../game/worldMode';
+import { allowsHomeTeleport } from '../game/worldMode';
 
 export function HomePanel() {
   const open = useHomeStore((state) => state.open);
@@ -101,7 +101,7 @@ export function HomePanel() {
       {homes.length >= MAX_HOMES && <p className="home-limit">{translate('Tu as atteint la limite de 5 maisons. Supprimes-en une pour en créer une autre.', 'You reached the 5-home limit. Delete one to create another.')}</p>}
       {message && <p className="home-message" role="status">{message}</p>}
       <div className="home-list">
-        {homes.length === 0 ? <p className="home-empty">{allowsTeleport(gameplayMode) ? translate('Crée ta première maison ici. Tu pourras ensuite t’y téléporter.', 'Create your first home here. You can teleport to it later.') : translate('Crée ta première maison ici.', 'Create your first home here.')}</p> : homes.map((home) => (
+        {homes.length === 0 ? <p className="home-empty">{allowsHomeTeleport(gameplayMode) ? translate('Crée ta première maison ici. Tu pourras ensuite t’y téléporter.', 'Create your first home here. You can teleport to it later.') : translate('Crée ta première maison ici.', 'Create your first home here.')}</p> : homes.map((home) => (
           <article className="home-row" key={home.id}>
             {editing === home.id ? (
               <form className="home-rename-form" onSubmit={(event) => rename(event, home)}>
@@ -117,7 +117,7 @@ export function HomePanel() {
               <>
                 <div className="home-details"><strong>{home.name}</strong><small>X {Math.round(home.x)} · Y {Math.round(home.y)} · Z {Math.round(home.z)}</small></div>
                 <div className="home-actions">
-                  {allowsTeleport(gameplayMode) && <button className="primary-button" onClick={() => travel(home)}>{translate('Y aller', 'Go')}</button>}
+                  {allowsHomeTeleport(gameplayMode) && <button className="primary-button" onClick={() => travel(home)}>{translate('Y aller', 'Go')}</button>}
                   <button className="secondary-button" onClick={() => { setEditing(home.id); setEditName(home.name); }}>{translate('Renommer', 'Rename')}</button>
                   <button className="home-delete-button" onClick={() => {
                     if (!window.confirm(translate(`Supprimer la maison « ${home.name} » ?`, `Delete home “${home.name}”?`))) return;

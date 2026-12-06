@@ -5,7 +5,8 @@ import { changeInventory, hasInventory, inventoryKey } from './inventory';
 import { useGameStore } from './store';
 import { DroppedItem, DroppedItemId, DroppedItemPosition, DroppedItemVelocity, Player, PlayerPosition, PlayerState } from './traits';
 import { sendDroppedItemPickup, sendDroppedItemSpawn } from './droppedItemSync';
-import { getBlockIndex } from './chunks';
+import { getBlockIndex, getWorldSeed } from './chunks';
+import { nearestVillageAt } from './villages';
 import { isCollidable } from './systems/collisionSystem';
 import { BLOCK_INFO } from './voxel';
 import { translate } from './language';
@@ -50,7 +51,7 @@ export function droppedItemSystem(gameWorld: World, dt: number) {
       entity.destroy();
       return;
     }
-    if (player && item.age > (item.mined ? 0.18 : 0.8) && position.distanceToSquared(player) < (item.mined ? 1.1 * 1.1 : 2.5 * 2.5)) {
+    if (player && item.age > (item.mined ? 0.18 : 0.8) && position.distanceToSquared(player) < (item.mined ? 1.1 * 1.1 : 2.5 * 2.5) && (useGameStore.getState().gameplayMode !== 'survival' || !nearestVillageAt(position.x, position.z, getWorldSeed(gameWorld), 40))) {
       const id = entity.get(DroppedItemId);
       if (id) sendDroppedItemPickup(id);
       changeInventory(item.kind, 1);

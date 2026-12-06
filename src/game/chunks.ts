@@ -656,8 +656,8 @@ function isPirateSeabed(block: Voxel) {
 
 export function removeVoxel(world: World, hit: VoxelHit, authoritative = false) {
   if (isPirateSeabed(hit.block)) return;
-  if (!authoritative && (hit.block.protected === true || !canEditAt(hit.x, hit.z, 'break'))) return;
   const state = stateFor(world);
+  if (!authoritative && (hit.block.protected === true || !canEditAt(hit.x, hit.z, 'break', undefined, state.seed))) return;
   const cx = chunkCoordinate(hit.x);
   const cz = chunkCoordinate(hit.z);
   const chunkEntity = state.chunks.get(chunkKey(cx, cz));
@@ -753,8 +753,8 @@ export function growSapling(world: World, kind: BlockKind, x: number, y: number,
 }
 
 export function setVoxelWaterlogged(world: World, target: Voxel, waterlogged: boolean, authoritative = false) {
-  if (!authoritative && !canEditAt(target.x, target.z, 'interact')) return;
   const state = stateFor(world);
+  if (!authoritative && !canEditAt(target.x, target.z, 'interact', undefined, state.seed)) return;
   const block = state.blocks.get(voxelKey(target.x, target.y, target.z));
   if (!block || block !== target || waterlogged && !hasWaterOpening(block)) return;
   if (waterlogged) block.waterlogged = true;
@@ -771,8 +771,8 @@ export function setVoxelWaterlogged(world: World, target: Voxel, waterlogged: bo
 }
 
 export function setVoxelFloodSource(world: World, target: Voxel, floodSource: boolean, authoritative = false) {
-  if (!authoritative && !canEditAt(target.x, target.z, 'interact')) return;
   const state = stateFor(world);
+  if (!authoritative && !canEditAt(target.x, target.z, 'interact', undefined, state.seed)) return;
   const block = state.blocks.get(voxelKey(target.x, target.y, target.z));
   if (!block || block !== target || !isWaterBlock(block.kind) && !block.waterlogged) return;
   if (floodSource) block.floodSource = true;
@@ -785,8 +785,8 @@ export function setVoxelFloodSource(world: World, target: Voxel, floodSource: bo
 }
 
 export function replaceVoxel(world: World, hit: VoxelHit, kind: BlockKind, open?: boolean, growth?: number, items?: SelectedKind[], facing?: Voxel['facing'], food?: SelectedKind, meat?: import('./animals').AnimalKind, protectedBlock?: boolean, authoritative = false) {
-  if (!authoritative && !canEditAt(hit.x, hit.z, 'interact')) return;
   const state = stateFor(world);
+  if (!authoritative && !canEditAt(hit.x, hit.z, 'interact', undefined, state.seed)) return;
   const block = state.blocks.get(voxelKey(hit.x, hit.y, hit.z));
   if (!block) return;
   const wasFire = isFireBlock(block.kind);

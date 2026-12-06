@@ -4,6 +4,7 @@ import { useGameStore } from './store';
 import { useMultiplayerStore } from './multiplayerStore';
 import { BlockKind } from './voxel';
 import { translate } from './language';
+import { nearestVillageAt } from './villages';
 
 export type WorldProtection = {
   ownerId: string;
@@ -125,8 +126,12 @@ export function placeProtectionBlock(x: number, z: number) {
   return true;
 }
 
-export function canEditAt(x: number, z: number, action: 'break' | 'place' | 'interact' = 'interact', kind?: BlockKind) {
+export function canEditAt(x: number, z: number, action: 'break' | 'place' | 'interact' = 'interact', kind?: BlockKind, seed?: number) {
   const mode = useGameStore.getState().gameplayMode;
+  if (mode === 'survival' && action !== 'place' && seed !== undefined && nearestVillageAt(x, z, seed, 40)) {
+    useGameStore.getState().setNotice(translate('Tu ne peux rien prendre dans un village en Survie.', 'You cannot take anything from a village in Survival.'));
+    return false;
+  }
   if (mode === 'pirates') return true;
   if (mode === 'football') return false;
   if (mode === 'maze') return true;

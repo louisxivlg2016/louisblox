@@ -1,7 +1,8 @@
 import type { World } from 'koota';
 import { Vector3 } from 'three';
 import type { Camera } from 'three';
-import { addVoxel, chunkCoordinate, getBlockIndex, removeVoxel, replaceVoxel, setVoxelFloodSource } from '../chunks';
+import { addVoxel, chunkCoordinate, getBlockIndex, getWorldSeed, removeVoxel, replaceVoxel, setVoxelFloodSource } from '../chunks';
+import { canEditAt } from '../protection';
 import { spawnBomb } from '../bombLifecycle';
 import { spawnSapling } from '../saplingLifecycle';
 import { isBed, isCeilingLight, isChest, isCrop, isDoor, isFurnace, isGlass, isLadder, isPainting, isRadio, isRail, isSapling, isSign, isSlab, isStair, isTrafficSign, isTrapdoor, signFacing, slabSource } from '../extraBlocks';
@@ -133,7 +134,7 @@ export function blockSystem(world: World, camera: Camera, dt: number, disabled =
   const kind = hit?.block.kind;
   const ranged = typeof store.selected === 'string' && ['gun', 'bow'].includes(getItemMeta(store.selected).category);
   const roleplayMining = store.gameplayMode !== 'roleplay' || hit !== null && canRoleplayMineAt(hit.x, hit.z);
-  const canMine = roleplayMining && hit?.block.protected !== true && !ranged && !isWaterBlock(kind) && !['bucket', 'water_bucket', 'empty_bucket'].includes(store.selected as string) && (store.gameplayMode === 'creative' || store.gameplayMode !== 'football' && store.gameplayMode !== 'maze' && ((store.selected === 'hand' && store.gameplayMode !== 'battle') || store.gameplayMode === 'survival' || typeof store.selected === 'number' || isSword(store.selected)
+  const canMine = roleplayMining && hit?.block.protected !== true && !ranged && !isWaterBlock(kind) && !['bucket', 'water_bucket', 'empty_bucket'].includes(store.selected as string) && (!hit || canEditAt(hit.x, hit.z, 'break', undefined, getWorldSeed(world))) && (store.gameplayMode === 'creative' || store.gameplayMode !== 'football' && store.gameplayMode !== 'maze' && ((store.selected === 'hand' && store.gameplayMode !== 'battle') || store.gameplayMode === 'survival' || typeof store.selected === 'number' || isSword(store.selected)
     || (typeof store.selected === 'string' && (['pickaxe', 'shovel'].includes(getItemMeta(store.selected).category) || getItemMeta(store.selected).shape === 'shears'))));
   const mining = canMine && isMouseDown(0) && hit !== null && useGameStore.getState().mode === 'play';
   if (mining && hit && kind !== undefined) {
@@ -253,6 +254,8 @@ export function blockSystem(world: World, camera: Camera, dt: number, disabled =
     if (open && isDoor(interactionHit.block.kind)) triggerChurchDoor(world, interactionHit.block);
     return;
   }
+
+  if ((actions.place > 0 || actions.harvest > 0) && (isCrop(hit.block.kind) || hit.block.kind === BlockKind.Apple) && !canEditAt(hit.x, hit.z, 'interact', undefined, getWorldSeed(world))) return;
 
   if ((actions.place > 0 || actions.harvest > 0) && isCrop(hit.block.kind)) {
     const definition = cropDefinition(hit.block.kind);
