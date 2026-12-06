@@ -41,10 +41,10 @@ function house(blocks: Voxel[], centerX: number, centerZ: number, color: BlockKi
 
 function marketStall(blocks: Voxel[], centerX: number, centerZ: number, shopIndex: number) {
   const shop = SHOPS[shopIndex];
-  for (let x = centerX - 2; x <= centerX + 2; x += 1) for (let z = centerZ - 1; z <= centerZ + 1; z += 1) put(blocks, x, 8, z, BlockKind.OakPlanks);
-  for (const x of [centerX - 2, centerX + 2]) for (const z of [centerZ - 1, centerZ + 1]) for (let y = 9; y <= 11; y += 1) put(blocks, x, y, z, BlockKind.Wood);
+  for (let x = centerX - 4; x <= centerX + 4; x += 1) for (let z = centerZ - 1; z <= centerZ + 1; z += 1) put(blocks, x, 8, z, BlockKind.OakPlanks);
+  for (const x of [centerX - 4, centerX + 4]) for (const z of [centerZ - 1, centerZ + 1]) for (let y = 9; y <= 11; y += 1) put(blocks, x, y, z, BlockKind.Wood);
   const awning = shopIndex % 2 === 0 ? [BlockKind.ConcretePurple, BlockKind.ConcreteYellow] : [BlockKind.ConcreteRed, BlockKind.ConcreteGreen];
-  for (let x = centerX - 3; x <= centerX + 3; x += 1) for (let z = centerZ - 2; z <= centerZ + 2; z += 1) put(blocks, x, 12, z, awning[Math.abs(x) % 2]);
+  for (let x = centerX - 5; x <= centerX + 5; x += 1) for (let z = centerZ - 2; z <= centerZ + 2; z += 1) put(blocks, x, 12, z, awning[Math.abs(x) % 2]);
   put(blocks, centerX, 9, centerZ + 1, BlockKind.Sign, { action: 'buy', item: shop.item, price: shop.price, count: 1 }, shop.name);
 }
 
