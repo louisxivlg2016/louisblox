@@ -116,7 +116,7 @@ export function initTaming(world: World) {
 }
 
 export function applyTameState(world: World, entity: Entity, state?: Partial<TameRecord> & { tamed?: boolean; happiness?: number }) {
-  if (entity.has(RuinMonster) && state?.tamed !== false) return;
+  if ((entity.has(RuinMonster) || entity.get(Animal)?.kind === 'zombie') && state?.tamed !== false) return;
   initTaming(world);
   const id = entity.get(AnimalId);
   const kind = entity.get(Animal)?.kind;
@@ -352,7 +352,7 @@ export function feedAnimal(world: World, entity: Entity, selected: SelectedKind)
   const id = entity.get(AnimalId);
   if (!kind || !id) return false;
   const store = useGameStore.getState();
-  if (entity.has(RuinMonster)) {
+  if (kind === 'zombie' || entity.has(RuinMonster)) {
     store.setNotice(translate('Ce monstre ne peut pas être apprivoisé.', 'This monster cannot be tamed.', 'Este monstruo no puede ser domesticado.'));
     return 'handled';
   }
