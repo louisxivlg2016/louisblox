@@ -8,7 +8,6 @@ import { drawPainting } from '../game/paintingArt';
 import { getVitrailDesign, getVitrailIcon } from '../game/vitrailDesigns';
 import { brickTexture, texture } from '../game/textures';
 import { isReferenceFood, referenceFoodIcons } from './ReferenceFoodModel';
-import tntUrl from '../../assets/references/tnt.png';
 import redFireUrl from '../../assets/ui/red-fire.png';
 import trafficLightUrl from '../../assets/ui/traffic-light.png';
 import streetLampUrl from '../../assets/ui/street-lamp.png';
@@ -144,7 +143,7 @@ export function ItemIcon({ kind }: { kind: SelectedKind }) {
   }
   if (typeof kind === 'number' && cropIcons[kind]) return <img className="item-model-icon" src={cropIcons[kind]} alt={info.name} />;
   if (typeof kind !== 'number' && isReferenceFood(kind as ItemKind | GalleryItemId)) return <img className="item-model-icon" style={kind === 'cake' ? { transform: 'scale(1.25)' } : undefined} src={referenceFoodIcons[kind as keyof typeof referenceFoodIcons]} alt={info.name} />;
-  if (kind === BlockKind.Tnt) return <img className="tnt-icon" src={tntUrl} alt="" />;
+  if (kind === BlockKind.Tnt) return <img className="block-swatch block-icon" src={blockIcon(kind)} alt={info.name} />;
   if (kind === BlockKind.Wildfire) return <img className="tnt-icon red-fire-icon" src={redFireUrl} alt="" />;
   if (kind === BlockKind.TrafficLight) return <img className="tnt-icon traffic-light-icon" src={trafficLightUrl} alt="" />;
   if (kind === BlockKind.StreetLamp) return <img className="tnt-icon street-lamp-icon" src={streetLampUrl} alt="" />;
