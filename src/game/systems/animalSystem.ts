@@ -16,7 +16,7 @@ import { translate } from '../language';
 import { companionAnimalName, DEFENSIVE_ANIMALS, findDefenseTarget, isOwnTamedAnimal, isTamedAnimal, tamingSystem } from '../taming';
 import { canSeePlayer } from '../hostility';
 import { hasEffect } from '../effects';
-import { hasGoldenWarrior } from '../saiyan';
+import { hasFireWarrior, hasGoldenWarrior } from '../saiyan';
 import { alertAnimalSound } from './animalSoundSystem';
 import { getFireSources, nearestFire } from '../hazards';
 import { interpolateAnimalMovement, isAnimalAuthority, syncAnimalState } from '../animalSync';
@@ -545,6 +545,7 @@ export function animalSystem(world: World, dt: number) {
       return;
     }
     const aggressive = !attentive && (entity.has(RuinMonster) || animal.kind === 'zombie' || animal.kind === 'bear' || animal.kind === 'snowBear' || animal.kind === 'wolf' || animal.kind === 'snowWolf') && (useGameStore.getState().gameplayMode !== 'creative' || hit.panic > 0);
+    const afraidOfWarrior = Boolean(player && distanceSquared < 12 * 12 && hasFireWarrior() && (animal.kind === 'bear' || animal.kind === 'snowBear' || animal.kind === 'wolf' || animal.kind === 'snowWolf'));
     const defenseTarget = tamed && owner && DEFENSIVE_ANIMALS.has(animal.kind) ? findDefenseTarget(world, entity, owner, claimedDefenseTargets) : null;
     if (defenseTarget) claimedDefenseTargets.add(defenseTarget);
     const targetPosition = defenseTarget?.get(AnimalPosition);
@@ -567,9 +568,10 @@ export function animalSystem(world: World, dt: number) {
       }
     }
     motion.sightIn -= stepDt;
-    if (fire) {
+    if (fire || afraidOfWarrior) {
       motion.hunting = false;
-      motion.yaw = Math.atan2(position.x - fire.x, position.z - fire.z);
+      const threat = fire ?? player!;
+      motion.yaw = Math.atan2(position.x - threat.x, position.z - threat.z);
       motion.turnIn = Math.max(motion.turnIn, 0.5);
       hit.panic = Math.max(hit.panic, 0.2);
     } else {
@@ -629,7 +631,7 @@ export function animalSystem(world: World, dt: number) {
           zombieTouches.set(entity, touches);
           damagePlayer(world, 2);
         }
-      } else damagePlayer(world, 2);
+      } else damagePlayer(world, hasFireWarrior() ? 1 : 2);
     }
     if (mesh.value) {
       if (hit.time > 0 && !hit.flashed) {
