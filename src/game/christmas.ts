@@ -76,11 +76,23 @@ export function generateChristmasChunk(cx: number, cz: number): GeneratedChunk {
     }
     const houses = [[-32, -32], [0, -38], [32, -32], [42, 0], [32, 32], [0, 42], [-32, 32], [-42, 0]] as const;
     houses.forEach(([x, z], index) => house(blocks, x, z, HOUSE_COLORS[index]));
+    const outerHouses = [[-52, -52], [0, -54], [52, -52], [54, 0], [52, 52], [0, 54], [-52, 52], [-54, 0]] as const;
+    outerHouses.forEach(([x, z], index) => house(blocks, x, z, HOUSE_COLORS[(index + 4) % HOUSE_COLORS.length]));
     marketStall(blocks, -13, -13, 0);
     marketStall(blocks, 13, -13, 1);
     marketStall(blocks, 13, 13, 2);
     marketStall(blocks, -13, 13, 3);
+    marketStall(blocks, -22, -22, 1);
+    marketStall(blocks, 22, -22, 2);
+    marketStall(blocks, 22, 22, 3);
+    marketStall(blocks, -22, 22, 0);
     christmasTree(blocks);
+    for (let index = 0; index < 16; index += 1) {
+      const angle = index / 16 * Math.PI * 2;
+      const x = Math.round(Math.sin(angle) * 8);
+      const z = Math.round(Math.cos(angle) * 8);
+      put(blocks, x, 9, z, index % 2 === 0 ? BlockKind.Candle : GARLAND_COLORS[index % GARLAND_COLORS.length]);
+    }
     for (const x of [-8, 8]) for (const z of [-24, 24]) {
       for (let y = 8; y <= 11; y += 1) put(blocks, x, y, z, BlockKind.Wood);
       put(blocks, x, 12, z, BlockKind.Candle);
