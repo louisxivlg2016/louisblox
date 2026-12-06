@@ -545,7 +545,7 @@ export function animalSystem(world: World, dt: number) {
       return;
     }
     const aggressive = !attentive && (entity.has(RuinMonster) || animal.kind === 'zombie' || animal.kind === 'bear' || animal.kind === 'snowBear' || animal.kind === 'wolf' || animal.kind === 'snowWolf') && (useGameStore.getState().gameplayMode !== 'creative' || hit.panic > 0);
-    const afraidOfWarrior = Boolean(player && distanceSquared < 12 * 12 && hasFireWarrior() && (animal.kind === 'bear' || animal.kind === 'snowBear' || animal.kind === 'wolf' || animal.kind === 'snowWolf'));
+    const afraidOfWarrior = Boolean(!tamed && player && distanceSquared < 12 * 12 && (hit.time > 0 || hit.panic > 0) && hasFireWarrior() && (animal.kind === 'bear' || animal.kind === 'snowBear' || animal.kind === 'wolf' || animal.kind === 'snowWolf'));
     const defenseTarget = tamed && owner && DEFENSIVE_ANIMALS.has(animal.kind) ? findDefenseTarget(world, entity, owner, claimedDefenseTargets) : null;
     if (defenseTarget) claimedDefenseTargets.add(defenseTarget);
     const targetPosition = defenseTarget?.get(AnimalPosition);

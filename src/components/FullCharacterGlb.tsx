@@ -144,27 +144,6 @@ export function FirstPersonArmGlb({ outfit, side, appearance }: { outfit: FullCh
     const character = createCharacterRig(scene, outfit, 1, appearance);
     const source = character.getObjectByName(`${side}-arm`);
     const clone = (source ?? character).clone(true);
-    const sourceBounds = character.userData.sourceBounds as { min: number[]; max: number[] };
-    const width = sourceBounds.max[0] - sourceBounds.min[0];
-    const height = sourceBounds.max[1] - sourceBounds.min[1];
-    clone.traverse((object) => {
-      if (!(object instanceof Mesh)) return;
-      const geometry = object.geometry.clone();
-      const position = geometry.getAttribute('position');
-      const index = geometry.index;
-      const indices: number[] = [];
-      for (let offset = 0; offset < (index?.count ?? position.count); offset += 3) {
-        const a = index?.getX(offset) ?? offset;
-        const b = index?.getX(offset + 1) ?? offset + 1;
-        const c = index?.getX(offset + 2) ?? offset + 2;
-        const x = (position.getX(a) + position.getX(b) + position.getX(c)) / 3;
-        const y = (position.getY(a) + position.getY(b) + position.getY(c)) / 3;
-        if (y >= -height * 0.54 && y <= -height * 0.05 && Math.abs(x) <= width * 0.34 && (side === 'left' ? x <= width * 0.08 : x >= -width * 0.08)) indices.push(a, b, c);
-      }
-      object.geometry = geometry.setIndex(indices);
-      object.geometry.computeBoundingBox();
-      object.geometry.computeBoundingSphere();
-    });
     clone.name = `first-person-${side}-arm`;
     clone.position.set(0, 0, 0);
     clone.scale.set(1, 1, 1);
@@ -189,10 +168,10 @@ export function FirstPersonArmGlb({ outfit, side, appearance }: { outfit: FullCh
     clone.traverse((object) => {
       if (object instanceof Mesh) object.geometry.translate(-center.x, -center.y, -center.z);
     });
-    clone.scale.setScalar(armHeight > 0 ? 0.44 / armHeight : 0.65);
-    clone.scale.x *= 1.22;
-    clone.scale.z *= 1.22;
-    clone.position.set(side === 'left' ? -0.43 : 0.42, -0.45, -0.72);
+    clone.scale.setScalar(armHeight > 0 ? 0.52 / armHeight : 0.65);
+    clone.scale.x *= 1.35;
+    clone.scale.z *= 1.35;
+    clone.position.set(side === 'left' ? -0.43 : 0.42, -0.32, -0.66);
     clone.rotation.set(-0.35, side === 'left' ? -0.086 : 0.084, Math.PI + (side === 'left' ? -0.215 : 0.21));
     return clone;
   }, [scene, outfit, side, appearance]);
