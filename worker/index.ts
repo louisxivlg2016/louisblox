@@ -54,7 +54,7 @@ type VoxelEdit = number | {
   season?: string;
 } | null;
 type EditEntry = [string, VoxelEdit];
-type GameplayMode = 'survival' | 'creative' | 'battle' | 'city-ancient' | 'city-modern' | 'pirates' | 'football' | 'maze' | 'heist' | 'delivery' | 'skyfall' | 'planet' | 'deep-dive' | 'roleplay';
+type GameplayMode = 'survival' | 'creative' | 'battle' | 'city-ancient' | 'city-modern' | 'pirates' | 'football' | 'maze' | 'heist' | 'delivery' | 'skyfall' | 'planet' | 'deep-dive' | 'roleplay' | 'christmas';
 type WorldTemplate = 'nature' | 'city-ancient' | 'city-modern' | 'custom' | 'fortress' | 'warrior-arena';
 type BattleTeam = 'red' | 'blue' | 'green' | 'yellow' | `solo:${string}`;
 

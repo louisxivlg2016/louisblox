@@ -1,0 +1,94 @@
+import { CHUNK_SIZE } from './levels';
+import type { GeneratedChunk } from './levels';
+import { BlockKind, voxelKey } from './voxel';
+import type { Voxel } from './voxel';
+
+const VILLAGE_LIMIT = 64;
+const HOUSE_COLORS = [BlockKind.ConcreteRed, BlockKind.ConcreteYellow, BlockKind.ConcreteGreen, BlockKind.ConcreteOrange, BlockKind.ConcreteLightBlue, BlockKind.ConcretePink, BlockKind.ConcreteLime, BlockKind.ConcreteMagenta] as const;
+const GARLAND_COLORS = [BlockKind.ConcreteRed, BlockKind.ConcreteGreen, BlockKind.ConcreteYellow] as const;
+const SHOPS = [
+  { item: 'cake', name: 'PATISSERIE DE NOEL', price: 12 },
+  { item: 'bread', name: 'BOULANGERIE', price: 6 },
+  { item: 'apple', name: 'FRUITS DE NOEL', price: 4 },
+  { item: BlockKind.Candle, name: 'BOUGIES ET LUMIERES', price: 8 },
+] as const;
+
+function put(blocks: Voxel[], x: number, y: number, z: number, kind: BlockKind, shop?: Voxel['shop'], text?: string) {
+  blocks.push({ x, y, z, kind, ...(shop ? { shop } : {}), ...(text ? { text } : {}) });
+}
+
+function house(blocks: Voxel[], centerX: number, centerZ: number, color: BlockKind) {
+  for (let x = centerX - 5; x <= centerX + 5; x += 1) for (let z = centerZ - 4; z <= centerZ + 4; z += 1) {
+    put(blocks, x, 7, z, BlockKind.OakPlanks);
+    const edge = x === centerX - 5 || x === centerX + 5 || z === centerZ - 4 || z === centerZ + 4;
+    if (!edge) continue;
+    const beam = x === centerX - 5 || x === centerX + 5;
+    for (let y = 8; y <= 13; y += 1) {
+      const door = z === centerZ + 4 && x === centerX && y <= 9;
+      const window = y >= 9 && y <= 10 && (x + z) % 4 === 0;
+      if (!door) put(blocks, x, y, z, window ? BlockKind.Glass : beam ? BlockKind.Wood : color);
+    }
+    put(blocks, x, 11, z, GARLAND_COLORS[Math.abs(x + z) % GARLAND_COLORS.length]);
+  }
+  put(blocks, centerX, 8, centerZ + 4, BlockKind.DoorBlack);
+  put(blocks, centerX, 9, centerZ + 4, BlockKind.DoorBlack);
+  for (const x of [centerX - 3, centerX + 3]) put(blocks, x, 9, centerZ + 2, BlockKind.Candle);
+  for (let level = 0; level < 4; level += 1) {
+    for (let x = centerX - 6 + level; x <= centerX + 6 - level; x += 1) for (let z = centerZ - 5; z <= centerZ + 5; z += 1) put(blocks, x, 14 + level, z, BlockKind.Snow);
+  }
+  for (let x = centerX - 5; x <= centerX + 5; x += 1) for (let z = centerZ - 4; z <= centerZ + 4; z += 1) put(blocks, x, 18, z, BlockKind.Snow);
+}
+
+function marketStall(blocks: Voxel[], centerX: number, centerZ: number, shopIndex: number) {
+  const shop = SHOPS[shopIndex];
+  for (let x = centerX - 2; x <= centerX + 2; x += 1) for (let z = centerZ - 1; z <= centerZ + 1; z += 1) put(blocks, x, 8, z, BlockKind.OakPlanks);
+  for (const x of [centerX - 2, centerX + 2]) for (const z of [centerZ - 1, centerZ + 1]) for (let y = 9; y <= 11; y += 1) put(blocks, x, y, z, BlockKind.Wood);
+  const awning = shopIndex % 2 === 0 ? [BlockKind.ConcretePurple, BlockKind.ConcreteYellow] : [BlockKind.ConcreteRed, BlockKind.ConcreteGreen];
+  for (let x = centerX - 3; x <= centerX + 3; x += 1) for (let z = centerZ - 2; z <= centerZ + 2; z += 1) put(blocks, x, 12, z, awning[Math.abs(x) % 2]);
+  put(blocks, centerX, 9, centerZ + 1, BlockKind.Sign, { action: 'buy', item: shop.item, price: shop.price, count: 1 }, shop.name);
+}
+
+function christmasTree(blocks: Voxel[]) {
+  for (let y = 8; y <= 14; y += 1) put(blocks, 0, y, 0, BlockKind.Wood);
+  for (let y = 10; y <= 23; y += 1) {
+    const radius = Math.max(1, 6 - Math.floor((y - 10) / 2));
+    for (let x = -radius; x <= radius; x += 1) for (let z = -radius; z <= radius; z += 1) {
+      if (Math.abs(x) + Math.abs(z) > radius + 1) continue;
+      const edge = Math.abs(x) + Math.abs(z) >= radius;
+      put(blocks, x, y, z, edge && (x + z + y) % 5 === 0 ? GARLAND_COLORS[Math.abs(x + z + y) % GARLAND_COLORS.length] : BlockKind.PineLeaves);
+      if (edge && (x * 3 + z * 5 + y) % 13 === 0) put(blocks, x, y + 1, z, BlockKind.Candle);
+    }
+  }
+  put(blocks, 0, 24, 0, BlockKind.Candle);
+  for (const [x, y, z] of [[0, 25, 0], [0, 26, 0], [-1, 25, 0], [1, 25, 0], [0, 25, -1], [0, 25, 1]] as const) put(blocks, x, y, z, BlockKind.GoldOre);
+}
+
+let villageCache: Voxel[] | null = null;
+
+export function generateChristmasChunk(cx: number, cz: number): GeneratedChunk {
+  if (!villageCache) {
+    const blocks: Voxel[] = [];
+    for (let x = -VILLAGE_LIMIT; x < VILLAGE_LIMIT; x += 1) for (let z = -VILLAGE_LIMIT; z < VILLAGE_LIMIT; z += 1) {
+      const plaza = Math.abs(x) <= 20 && Math.abs(z) <= 20;
+      const road = Math.abs(x) <= 3 || Math.abs(z) <= 3;
+      put(blocks, x, 7, z, plaza || road ? BlockKind.ConcreteLightGray : BlockKind.Snow);
+      if (road && (x === 0 || z === 0) && (x + z) % 6 === 0) put(blocks, x, 8, z, BlockKind.CarpetWhite);
+    }
+    const houses = [[-32, -32], [0, -38], [32, -32], [42, 0], [32, 32], [0, 42], [-32, 32], [-42, 0]] as const;
+    houses.forEach(([x, z], index) => house(blocks, x, z, HOUSE_COLORS[index]));
+    marketStall(blocks, -13, -13, 0);
+    marketStall(blocks, 13, -13, 1);
+    marketStall(blocks, 13, 13, 2);
+    marketStall(blocks, -13, 13, 3);
+    christmasTree(blocks);
+    for (const x of [-8, 8]) for (const z of [-24, 24]) {
+      for (let y = 8; y <= 11; y += 1) put(blocks, x, y, z, BlockKind.Wood);
+      put(blocks, x, 12, z, BlockKind.Candle);
+      put(blocks, x, 13, z, BlockKind.ConcreteYellow);
+    }
+    villageCache = [...new Map(blocks.map((block) => [voxelKey(block.x, block.y, block.z), block])).values()];
+  }
+  return { blocks: villageCache.filter((block) => Math.floor(block.x / CHUNK_SIZE) === cx && Math.floor(block.z / CHUNK_SIZE) === cz).map((block) => ({ ...block })), water: [] };
+}
+
+export const CHRISTMAS_SPAWN = { x: 0, y: 8.51, z: 24 };

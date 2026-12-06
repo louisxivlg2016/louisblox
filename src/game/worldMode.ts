@@ -1,14 +1,14 @@
 import { translate } from './language';
 
-export type GameplayMode = 'survival' | 'creative' | 'battle' | 'city-ancient' | 'city-modern' | 'pirates' | 'football' | 'maze' | 'heist' | 'delivery' | 'skyfall' | 'planet' | 'deep-dive' | 'roleplay';
+export type GameplayMode = 'survival' | 'creative' | 'battle' | 'city-ancient' | 'city-modern' | 'pirates' | 'football' | 'maze' | 'heist' | 'delivery' | 'skyfall' | 'planet' | 'deep-dive' | 'roleplay' | 'christmas';
 export type WorldTemplate = 'nature' | 'city-ancient' | 'city-modern' | 'custom' | 'fortress' | 'warrior-arena';
 
 export const isCityMode = (mode: GameplayMode) => mode === 'city-ancient' || mode === 'city-modern';
-export const isMinigameMode = (mode: GameplayMode) => mode === 'battle' || mode === 'pirates' || mode === 'football' || mode === 'maze' || mode === 'heist' || mode === 'delivery' || mode === 'skyfall' || mode === 'planet' || mode === 'deep-dive' || mode === 'roleplay';
-export const isMultiplayerOnlyMode = (mode: GameplayMode) => mode === 'pirates' || mode === 'football';
+export const isMinigameMode = (mode: GameplayMode) => mode === 'battle' || mode === 'pirates' || mode === 'football' || mode === 'maze' || mode === 'heist' || mode === 'delivery' || mode === 'skyfall' || mode === 'planet' || mode === 'deep-dive' || mode === 'roleplay' || mode === 'christmas';
+export const isMultiplayerOnlyMode = (mode: GameplayMode) => mode === 'pirates' || mode === 'football' || mode === 'christmas';
 const NO_BACKPACK_MODES: ReadonlySet<GameplayMode> = new Set(['battle', 'pirates', 'football', 'maze', 'heist', 'delivery', 'skyfall', 'deep-dive']);
 export const allowsBackpack = (mode: GameplayMode) => !NO_BACKPACK_MODES.has(mode);
-export const allowsConstruction = (mode: GameplayMode) => mode === 'creative' || mode === 'planet';
+export const allowsConstruction = (mode: GameplayMode) => mode === 'creative' || mode === 'planet' || mode === 'christmas';
 const NO_TELEPORT_MODES: ReadonlySet<GameplayMode> = new Set(['survival', 'pirates', 'football', 'battle', 'maze', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay']);
 export const allowsTeleport = (mode: GameplayMode) => !NO_TELEPORT_MODES.has(mode);
 export const allowsHomeTeleport = (mode: GameplayMode) => allowsTeleport(mode) || mode === 'survival';
@@ -31,6 +31,7 @@ export const GAMEPLAY_MODE_LABELS = (): Record<GameplayMode, string> => ({
   planet: translate('Mini-Planètes', 'Planet Survival'),
   'deep-dive': translate('Chasse au Trésor Sous-Marine', 'Deep Dive'),
   roleplay: translate('Vie de Ville', 'City Life'),
+  christmas: translate('Village de Noël', 'Christmas Village', 'Pueblo de Navidad'),
 });
 
 export function isGameplayMode(value: unknown): value is GameplayMode {
