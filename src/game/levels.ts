@@ -108,9 +108,9 @@ function winterHeightAt(x: number, z: number, seed: number) {
       const peakCellZ = cellZ + dz;
       const peakX = (peakCellX + 0.5) * MOUNTAIN_CELL_SIZE + (hash(peakCellX, peakCellZ, seed + 43) - 0.5) * 64;
       const peakZ = (peakCellZ + 0.5) * MOUNTAIN_CELL_SIZE + (hash(peakCellX, peakCellZ, seed + 47) - 0.5) * 64;
-      const summit = 24 + Math.floor(hash(peakCellX, peakCellZ, seed + 53) * 18);
+      const summit = 42 + Math.floor(hash(peakCellX, peakCellZ, seed + 53) * 30);
       const distance = Math.max(Math.abs(x - peakX), Math.abs(z - peakZ));
-      height = Math.max(height, summit - Math.floor(distance / 2));
+      height = Math.max(height, summit - Math.floor(distance / 1.5));
     }
   }
   return height;
@@ -123,8 +123,14 @@ function riverDistanceAt(x: number, z: number, seed: number) {
 }
 
 export function riverSurfaceAt(x: number, z: number, seed: number) {
-  if (biomeAt(x, z, seed) === 'winter' || riverDistanceAt(x, z, seed) >= 0.025) return null;
+  if (biomeAt(x, z, seed) === 'winter' || riverDistanceAt(x, z, seed) >= 0.045) return null;
   return heightAt(x, z, seed) + 1;
+}
+
+export function riverBankAt(x: number, z: number, seed: number) {
+  if (biomeAt(x, z, seed) === 'winter') return false;
+  const distance = riverDistanceAt(x, z, seed);
+  return distance >= 0.045 && distance < 0.075;
 }
 
 export function heightAt(x: number, z: number, seed: number) {
@@ -142,7 +148,7 @@ export function heightAt(x: number, z: number, seed: number) {
     height = Math.floor(3.5 + (broad + detail) * 7 + jungleRoll);
     if (biome !== 'desert') height = hillHeightAt(x, z, seed, height);
     const riverDistance = riverDistanceAt(x, z, seed);
-    if (riverDistance < 0.025) {
+    if (riverDistance < 0.045) {
       const carve = 1 - riverDistance / 0.025;
       height = Math.max(1, Math.floor(height - (height > 10 ? 1 + carve : 2 + carve * 4)));
     }
@@ -217,7 +223,7 @@ export function generateChunk(cx: number, cz: number, seed = 73421): GeneratedCh
     for (let z = minZ; z < maxZ; z += 1) {
       const height = heightAt(x, z, seed);
       const biome = biomeAt(x, z, seed);
-      const beach = height < SEA_LEVEL;
+      const beach = height < SEA_LEVEL || riverBankAt(x, z, seed);
 
       for (let y = Math.max(MIN_WORLD_Y, height - 12); y <= height; y += 1) {
         let kind: BlockKind = stoneAt(x, y, z, seed);
@@ -229,7 +235,7 @@ export function generateChunk(cx: number, cz: number, seed = 73421): GeneratedCh
           else if (biome === 'jungle') kind = BlockKind.JungleGrass;
           else kind = BlockKind.Grass;
         } else if (y >= height - 3) {
-          if (biome === 'winter' && height > 14) kind = BlockKind.Stone;
+          if (biome === 'winter' && height > 14) kind = y >= height - 2 ? BlockKind.Snow : BlockKind.Stone;
           else kind = biome === 'desert' || beach ? BlockKind.Sand : BlockKind.Dirt;
         }
         put(x, y, z, kind);
