@@ -5,7 +5,7 @@ export type WorldTemplate = 'nature' | 'city-ancient' | 'city-modern' | 'custom'
 
 export const isCityMode = (mode: GameplayMode) => mode === 'city-ancient' || mode === 'city-modern';
 export const isMinigameMode = (mode: GameplayMode) => mode === 'battle' || mode === 'pirates' || mode === 'football' || mode === 'maze' || mode === 'heist' || mode === 'delivery' || mode === 'skyfall' || mode === 'planet' || mode === 'deep-dive' || mode === 'roleplay' || mode === 'christmas';
-export const isMultiplayerOnlyMode = (mode: GameplayMode) => mode === 'pirates' || mode === 'football' || mode === 'christmas';
+export const isMultiplayerOnlyMode = (mode: GameplayMode) => mode === 'pirates' || mode === 'football';
 const NO_BACKPACK_MODES: ReadonlySet<GameplayMode> = new Set(['battle', 'pirates', 'football', 'maze', 'heist', 'delivery', 'skyfall', 'deep-dive']);
 export const allowsBackpack = (mode: GameplayMode) => !NO_BACKPACK_MODES.has(mode);
 export const allowsConstruction = (mode: GameplayMode) => mode === 'creative' || mode === 'planet' || mode === 'christmas';

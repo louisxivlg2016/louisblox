@@ -114,7 +114,7 @@ export function requestRoomMode(mode: GameplayMode | null, force = true) {
 
 function sendWorldInitialization(socket: WebSocket, world: World, force: boolean) {
   const edits = snapshotWorldEdits(world).flatMap(([, entries]) => entries);
-  socket.send(JSON.stringify({ type: 'world-init', seed: getWorldSeed(world), edits: edits.slice(0, 256), gameplayMode: useGameStore.getState().gameplayMode, worldId: useGameStore.getState().worldId, worldName: useGameStore.getState().worldName, template: useGameStore.getState().worldTemplate, customWorld: useGameStore.getState().customWorld ?? undefined, protection: useProtectionStore.getState().protection, force }));
+  socket.send(JSON.stringify({ type: 'world-init', seed: getWorldSeed(world), edits: edits.slice(0, 256), gameplayMode: requestedRoomMode ?? useGameStore.getState().gameplayMode, worldId: useGameStore.getState().worldId, worldName: useGameStore.getState().worldName, template: useGameStore.getState().worldTemplate, customWorld: useGameStore.getState().customWorld ?? undefined, protection: useProtectionStore.getState().protection, force }));
   for (let index = 256; index < edits.length; index += 256) {
     socket.send(JSON.stringify({ type: 'world-init-edits', edits: edits.slice(index, index + 256) }));
   }
@@ -353,10 +353,13 @@ export function MultiplayerConnection() {
     const applyPendingWorld = () => {
       const pending = pendingWorld.current;
       if (!pending) return;
+      const wantedMode = requestedRoomMode;
       if (world.query(Chunk).length < 9) {
         const position = world.queryFirst(Player)?.get(PlayerPosition);
-        streamChunks(world, position?.x ?? 0, position?.z ?? 0);
-        return;
+        const centerX = chunkCoordinate(position?.x ?? 0);
+        const centerZ = chunkCoordinate(position?.z ?? 0);
+        for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) loadChunk(world, centerX + dx, centerZ + dz);
+        if (world.query(Chunk).length < 9) return;
       }
       const joinOnly = isJoinOnlyRoom(room);
       if (joinOnly) requestedRoomMode = null;
@@ -401,7 +404,7 @@ export function MultiplayerConnection() {
         return;
       }
       const currentWorldId = pending.worldId ?? room;
-      const wanted = requestedRoomMode;
+      const wanted = wantedMode;
       if (wanted) {
         if (pending.seed !== null && pending.gameplayMode === wanted) {
           requestedRoomMode = null;
@@ -428,7 +431,7 @@ export function MultiplayerConnection() {
       const roomCreator = pendingSpawn.current === null;
       const saved = createWorldSave(world);
       if (!saved) return;
-      saved.gameplayMode = pending.gameplayMode ?? saved.gameplayMode ?? 'creative';
+      saved.gameplayMode = wanted ?? pending.gameplayMode ?? saved.gameplayMode ?? 'creative';
       saved.template = pending.template ?? saved.template ?? 'nature';
       saved.customWorld = saved.template === 'custom' ? sanitizeCustomWorld(pending.customWorld) ?? undefined : undefined;
       useGameStore.setState({ worldTemplate: saved.template, customWorld: saved.customWorld ?? null });
