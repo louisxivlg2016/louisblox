@@ -181,8 +181,8 @@ export function spawnChunkZombies(world: World, cx: number, cz: number, seed: nu
     const x = cx * 16 + 2 + Math.floor(hash(cx + index, cz, seed + 822) * 12);
     const z = cz * 16 + 2 + Math.floor(hash(cx, cz + index, seed + 823) * 12);
     const height = heightAt(x, z, seed);
-    if (height <= SEA_LEVEL + 1 || height > 24) continue;
-    const entity = spawnAnimal(world, 'zombie', x, height + 0.5, z, seed + index, `zombie:${nightIndex(world)}:${x}:${z}`);
+    if (height <= SEA_LEVEL + 1 || height > 24 || Math.abs(groundAt(world, x, z, MAX_BUILD_Y) - (height + 0.5)) > 0.05) continue;
+    const entity = spawnAnimal(world, 'zombie', x, height + 0.5, z, seed + index, `zombie:${nightIndex(world)}:${x}:${z}`, true);
     if (entity) entities.push(entity);
   }
   return entities;
