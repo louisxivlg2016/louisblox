@@ -55,7 +55,7 @@ function christmasTree(blocks: Voxel[]) {
     for (let x = -radius; x <= radius; x += 1) for (let z = -radius; z <= radius; z += 1) {
       if (Math.abs(x) + Math.abs(z) > radius + 1) continue;
       const edge = Math.abs(x) + Math.abs(z) >= radius;
-      put(blocks, x, y, z, edge && (x + z + y) % 5 === 0 ? GARLAND_COLORS[Math.abs(x + z + y) % GARLAND_COLORS.length] : BlockKind.PineLeaves);
+      put(blocks, x, y, z, edge && (x + z + y) % 5 === 0 ? GARLAND_COLORS[Math.abs(x + z + y) % GARLAND_COLORS.length] : BlockKind.ConcreteGreen);
       if (edge && (x * 3 + z * 5 + y) % 13 === 0) put(blocks, x, y + 1, z, BlockKind.Candle);
     }
   }
