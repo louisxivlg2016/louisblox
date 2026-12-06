@@ -1,5 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useWorld } from 'koota/react';
+import type { World } from 'koota';
 import { streamChunks } from '../game/chunks';
 import { consumeActions } from '../game/input';
 import { useGameStore } from '../game/store';
@@ -44,6 +45,18 @@ import { updateSirenAudibility } from '../game/vehicleControls';
 import { pirateTeamLobbySystem } from '../game/pirateTeamLobby';
 import { churchHauntSystem } from '../game/churchTrap';
 
+const animalTicks = new WeakMap<World, number>();
+const traderTicks = new WeakMap<World, number>();
+const soundTicks = new WeakMap<World, number>();
+const chunkTicks = new WeakMap<World, number>();
+
+function tickPassed(ticks: WeakMap<World, number>, world: World, interval: number) {
+  const now = performance.now();
+  if (now < (ticks.get(world) ?? 0)) return false;
+  ticks.set(world, now + interval);
+  return true;
+}
+
 export function Systems({ spawn }: { spawn: { x: number; y: number; z: number } }) {
   const world = useWorld();
 
@@ -79,9 +92,9 @@ export function Systems({ spawn }: { spawn: { x: number; y: number; z: number } 
       const cannonHandled = !sleeping && !modeHandled && vehicleWeaponSystem(world, camera, delta, actions.tap);
       const vehicleTarget = !sleeping && !modeHandled && (cannonHandled || vehicleCombatSystem(world, camera, dt, actions.tap));
       const animalTarget = !sleeping && !modeHandled && !vehicleTarget && animalCombatSystem(world, camera, dt, actions.tap);
-      animalSystem(world, Math.min(delta, 2));
-      animalSoundSystem(world, Math.min(delta, 0.25));
-      traderSystem(world, Math.min(delta, 0.25));
+      if (tickPassed(animalTicks, world, 50)) animalSystem(world, Math.min(delta, 2));
+      if (tickPassed(soundTicks, world, 100)) animalSoundSystem(world, Math.min(delta, 0.25));
+      if (tickPassed(traderTicks, world, 100)) traderSystem(world, Math.min(delta, 0.25));
       churchHauntSystem(world, dt);
       fishSystem(world, dt);
       meatDropSystem(world, dt);
@@ -116,7 +129,7 @@ export function Systems({ spawn }: { spawn: { x: number; y: number; z: number } 
     const playerEntity = world.queryFirst(Player);
     const player = playerEntity?.get(PlayerPosition);
     const vehiclePosition = playerEntity?.get(PlayerMount)?.vehicle?.get(VehiclePosition);
-    if (player) streamChunks(world, vehiclePosition?.x ?? player.x, vehiclePosition?.z ?? player.z);
+    if (player && tickPassed(chunkTicks, world, 100)) streamChunks(world, vehiclePosition?.x ?? player.x, vehiclePosition?.z ?? player.z);
     environmentSystem(world, delta, camera);
     saveSystem(world, delta);
   });
