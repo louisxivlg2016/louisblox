@@ -324,7 +324,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
                       <span className="world-mode-player-count" aria-label={`${playerCount} ${translate('joueur', 'player')}${playerCount > 1 ? 's' : ''} ${translate('en', 'in')} ${card.name}`}>{playerCount} {translate('joueur', 'player')}{playerCount > 1 ? 's' : ''}</span>
                     </span>}
                   </button>
-                  <button type="button" className="world-card-solo" data-solo-world-mode={card.mode} data-world-template={card.template} aria-label={translate(`Jouer à ${card.name} en solo`, `Play ${card.name} solo`, `Jugar a ${card.name} en solitario`)} onClick={() => setModeBriefing({ card, solo: true })} disabled={pendingWorld !== null}>Solo</button>
+                  {!enabled && <button type="button" className="world-card-solo" data-solo-world-mode={card.mode} data-world-template={card.template} aria-label={translate(`Jouer à ${card.name} en solo`, `Play ${card.name} solo`, `Jugar a ${card.name} en solitario`)} onClick={() => setModeBriefing({ card, solo: true })} disabled={pendingWorld !== null}>Solo</button>}
                 </div>
               );
             })}
