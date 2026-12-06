@@ -198,11 +198,11 @@ export function initInput() {
       }
       if (state.shopOpen) {
         state.setShopOpen(false);
-        void requestPlay();
+        if (state.mode !== 'menu') void requestPlay();
       } else {
         useHomeStore.getState().setOpen(false);
         state.setShopOpen(true);
-        state.setMode('pause');
+        if (state.mode === 'play') state.setMode('pause');
         if (document.pointerLockElement) document.exitPointerLock();
       }
       return;
