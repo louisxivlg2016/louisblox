@@ -18,7 +18,7 @@ export type ItemKind =
   | 'raw_chicken' | 'cooked_chicken' | 'raw_salmon' | 'cooked_salmon'
   | 'cheese_slice' | 'cheese_wheel' | 'milk' | 'wool'
   | 'bow' | 'crossbow' | 'pistol_iron' | 'pistol_gold' | 'pistol_bomb' | 'rifle_auto' | 'rifle_flintlock'
-  | 'car_red' | 'car_blue' | 'plane' | 'train' | 'metro' | 'boat' | 'jeep' | 'police_car' | 'firetruck' | 'carriage' | 'cannon' | 'saddle' | 'parachute'
+  | 'car_red' | 'car_blue' | 'plane' | 'train' | 'metro' | 'boat' | 'jeep' | 'police_car' | 'firetruck' | 'carriage' | 'cannon' | 'sleigh' | 'saddle' | 'parachute'
   | 'handcuffs' | 'taser' | 'grappling_hook' | 'heist_trap' | 'security_key' | 'gold_bag';
 export type StoredAnimalItem = `stored_animal_${string}`;
 export type SelectedKind = BlockKind | ItemKind | GalleryItemId | StoredAnimalItem;
@@ -119,6 +119,7 @@ export const ITEM_META: Record<ItemKind, ItemMeta> = {
   firetruck: item('Camion de pompier avec sirène', '#d63632', 'vehicle', { shape: 'firetruck' }),
   carriage: item('Calèche avec chevaux', '#d6ae40', 'vehicle', { shape: 'carriage' }),
   cannon: item('Canon à roues', '#6d4829', 'vehicle', { shape: 'cannon' }),
+  sleigh: item('Traîneau du Père Noël et son renne', '#c93b36', 'vehicle', { shape: 'sleigh' }),
   saddle: item('Selle pour cheval', '#80502e', 'saddle'),
   extinguisher: item('Extincteur', '#d72b25', 'resource', { shape: 'extinguisher' }),
   parachute: item('Parachute', '#d94b45', 'resource', { shape: 'parachute' }),

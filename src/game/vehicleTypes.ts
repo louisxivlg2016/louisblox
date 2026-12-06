@@ -1,4 +1,4 @@
-export const VEHICLE_KINDS = ['car', 'plane', 'train', 'metro', 'boat', 'jeep', 'police', 'firetruck', 'carriage', 'cannon'] as const;
+export const VEHICLE_KINDS = ['car', 'plane', 'train', 'metro', 'boat', 'jeep', 'police', 'firetruck', 'carriage', 'cannon', 'sleigh'] as const;
 export type VehicleKind = (typeof VEHICLE_KINDS)[number];
 export type MountKind = VehicleKind | 'horse' | 'camel';
 export type SeatRole = 'driver' | 'passenger';
@@ -32,6 +32,7 @@ export const CABINS: Partial<Record<VehicleKind, CabinDefinition>> = {
   police: { halfWidth: 0.9, floor: 0.3, ceiling: 2.3, front: -1.2, rear: 1.3, entrance: [1.45, 0, 0] },
   firetruck: { halfWidth: 1, floor: 0.3, ceiling: 2.5, front: -1.45, rear: 2, entrance: [1.55, 0, 0] },
   carriage: { halfWidth: 1.08, floor: 1.02, ceiling: 3.2, front: -0.5, rear: 1.9, entrance: [2, 0, 1.3] },
+  sleigh: { halfWidth: 1.4, floor: 0.2, ceiling: 3, front: -2, rear: 2, entrance: [1.8, 0, 0] },
 };
 
 export function canWalkInVehicle(kind: MountKind | null, role: SeatRole) {

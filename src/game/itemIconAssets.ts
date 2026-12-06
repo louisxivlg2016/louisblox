@@ -69,6 +69,7 @@ import saddleUrl from '../../assets/icons/items/saddle.png';
 import extinguisherUrl from '../../assets/icons/items/extinguisher.png';
 import parachuteUrl from '../../assets/icons/items/parachute.png';
 import radioUrl from '../../assets/icons/items/radio.png';
+import sleighUrl from '../../assets/icons/items/sleigh.png';
 
 export const ITEM_ICON_ASSETS: Partial<Record<ItemKind, string>> = {
   "stick": stickUrl,
@@ -136,6 +137,7 @@ export const ITEM_ICON_ASSETS: Partial<Record<ItemKind, string>> = {
   "firetruck": firetruckUrl,
   "carriage": carriageUrl,
   "cannon": cannonUrl,
+  "sleigh": sleighUrl,
   "saddle": saddleUrl,
   "extinguisher": extinguisherUrl,
   "parachute": parachuteUrl,

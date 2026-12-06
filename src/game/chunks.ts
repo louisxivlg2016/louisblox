@@ -7,6 +7,7 @@ import type { GeneratedChunk, LevelData } from './levels';
 import { battleSpawn, generateBattleChunk } from './battleArena';
 import { generateWarriorArenaChunk, warriorSpawn } from './warriorArena';
 import { CHRISTMAS_SPAWN, generateChristmasChunk } from './christmas';
+import { spawnVehicle } from './vehicles';
 import { generatePirateChunk, pirateLobbySpawn, pirateSpawn } from './pirates';
 import { generatePirateFortressChunk, pirateFortressSpawn } from './pirateFortress';
 import { spawnPirateCannons } from './pirateCannons';
@@ -1047,6 +1048,7 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
     );
   }
   if (gameplayMode === 'pirates') spawnPirateCannons(world);
+  if (gameplayMode === 'christmas') spawnVehicle(world, 'sleigh', 4, 8.51, 24, '#c93b36', Math.PI);
   if (gameplayMode === 'skyfall') {
     for (let cx = -1; cx <= 1; cx += 1) for (let cz = -1; cz <= 1; cz += 1) loadChunk(world, cx, cz);
   } else if (gameplayMode === 'deep-dive') {

@@ -15,6 +15,7 @@ export const allowsHomeTeleport = (mode: GameplayMode) => allowsTeleport(mode) |
 export const hasTeamCombat = (mode: GameplayMode) => mode === 'battle' || mode === 'pirates';
 export const CITY_LIMIT = 5000;
 export const CITY_CENTER_LIMIT = 800;
+export const isChristmasSeason = (date = new Date()) => date.getMonth() === 11 && date.getDate() >= 1 && date.getDate() <= 26;
 
 export const GAMEPLAY_MODE_LABELS = (): Record<GameplayMode, string> => ({
   creative: translate('Créatif', 'Creative'),

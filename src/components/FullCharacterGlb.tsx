@@ -39,13 +39,17 @@ import vegetaUrl from '../../assets/models/full-vegeta.glb';
 import gokuUrl from '../../assets/models/full-goku.glb';
 import roseUrl from '../../assets/models/full-rose.glb';
 import saiyanUrl from '../../assets/models/full-saiyan.glb';
+import snowmanUrl from '../../assets/models/full-snowman.glb';
+import elfUrl from '../../assets/models/full-elf.glb';
+import reindeerUrl from '../../assets/models/full-reindeer.glb';
+import santaUrl from '../../assets/models/full-santa.glb';
 import { PoliceSunglasses } from './PoliceSunglasses';
 import { PixelPart } from './ItemModel';
 import { createHeadIdle } from '../game/headIdle';
 import { appearanceHairColor, appearanceSkinColor } from '../game/appearance';
 
 export type FullCharacterModel = Exclude<OutfitKind, 'default'> | 'classic-girl' | 'classic-boy';
-const models: Partial<Record<FullCharacterModel, string>> = { king: kingUrl, military: militaryUrl, knight: knightUrl, explorer: explorerUrl, princess: princessUrl, louis14: louis14Url, louis15: louis15Url, pirate: pirateUrl, corsair: corsairUrl, footballer: footballerUrl, worker: workerUrl, miner: minerUrl, thief: thiefUrl, diver: diverUrl, delivery: deliveryUrl, firefighter: firefighterUrl, police: policeUrl, soldier: soldierUrl, 'classic-girl': classicGirlUrl, 'classic-boy': classicBoyUrl, trader: traderUrl, saiyan: saiyanUrl, vegeta: vegetaUrl, goku: gokuUrl, rose: roseUrl };
+const models: Partial<Record<FullCharacterModel, string>> = { king: kingUrl, military: militaryUrl, knight: knightUrl, explorer: explorerUrl, princess: princessUrl, louis14: louis14Url, louis15: louis15Url, pirate: pirateUrl, corsair: corsairUrl, footballer: footballerUrl, worker: workerUrl, miner: minerUrl, thief: thiefUrl, diver: diverUrl, delivery: deliveryUrl, firefighter: firefighterUrl, police: policeUrl, soldier: soldierUrl, 'classic-girl': classicGirlUrl, 'classic-boy': classicBoyUrl, trader: traderUrl, saiyan: saiyanUrl, vegeta: vegetaUrl, goku: gokuUrl, rose: roseUrl, snowman: snowmanUrl, elf: elfUrl, reindeer: reindeerUrl, santa: santaUrl };
 
 export function hasFullCharacter(_outfit: OutfitKind, _wig: WigSelection = 'auto') {
   return true;
@@ -66,7 +70,7 @@ function ExplorerMouth({ appearance }: { appearance: CharacterAppearance }) {
 function FullCharacter({ outfit, moving, airborne, remote = false, seated = false, emote = null, headRef, appearance, headAccessory, profileAvatar = 'pixel', hideHair = false, hasCostumeWig = false }: { outfit: FullCharacterModel; moving?: boolean; airborne?: boolean; remote?: boolean; seated?: boolean; emote?: EmoteKind | null; headRef?: Ref<Object3D>; appearance?: CharacterAppearance; headAccessory?: ReactNode; profileAvatar?: import('../game/avatar').ProfileAvatarKind; hideHair?: boolean; hasCostumeWig?: boolean }) {
   const group = useRef<Object3D>(null);
   const { scene } = useGLTF(models[outfit] ?? explorerUrl);
-  const scale = 2.05 / fullCharacterHeights[outfit];
+  const scale = (outfit === 'elf' ? 1.45 : 2.05) / fullCharacterHeights[outfit];
   const character = useMemo(() => {
     const source = scene.clone(true);
     if (headAccessory || hideHair) {

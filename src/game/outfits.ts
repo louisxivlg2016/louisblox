@@ -1,7 +1,10 @@
 import { translate } from './language';
+import { isChristmasSeason } from './worldMode';
 
-export const OUTFIT_ORDER = ['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery', 'saiyan', 'vegeta', 'goku', 'rose'] as const;
+export const OUTFIT_ORDER = ['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery', 'saiyan', 'vegeta', 'goku', 'rose', 'snowman', 'elf', 'reindeer', 'santa'] as const;
 export type OutfitKind = (typeof OUTFIT_ORDER)[number];
+const CHRISTMAS_OUTFITS = new Set<OutfitKind>(['snowman', 'elf', 'reindeer', 'santa']);
+export const isChristmasOutfitAvailable = (kind: OutfitKind, date = new Date()) => !CHRISTMAS_OUTFITS.has(kind) || isChristmasSeason(date);
 
 export const OUTFITS = (): Record<OutfitKind, { name: string; description: string; body: string; legs: string; color: string }> => ({
   default: { name: translate('Tenue normale', 'Default Outfit'), description: translate('Le style LouisBlox classique.', 'The classic LouisBlox style.'), body: '#526b45', legs: '#38363b', color: '#526b45' },
@@ -28,6 +31,10 @@ export const OUTFITS = (): Record<OutfitKind, { name: string; description: strin
   vegeta: { name: 'Prince Zafir', description: translate('Armure blanche et dorée, combinaison bleue et cheveux noirs.', 'White and gold armor, blue suit and black hair.'), body: '#172c54', legs: '#172c54', color: '#d6b23e' },
   goku: { name: 'Gohan', description: translate('Tenue orange et bleue avec des cheveux hérissés dorés.', 'Orange and blue outfit with spiky golden hair.'), body: '#e87516', legs: '#e87516', color: '#ffd500' },
   rose: { name: 'Rose Nocturne', description: translate('Tenue noire et cheveux roses du guerrier sombre.', 'Black outfit and pink hair of the dark warrior.'), body: '#25262a', legs: '#25262a', color: '#e38ea5' },
+  snowman: { name: translate('Bonhomme de neige', 'Snowman', 'Muñeco de nieve'), description: translate('Chapeau haut de forme, écharpe rouge et nez de carotte.', 'Top hat, red scarf and carrot nose.', 'Sombrero de copa, bufanda roja y nariz de zanahoria.'), body: '#f1f4f4', legs: '#e7eeee', color: '#e8edf0' },
+  elf: { name: translate('Lutin de Noël', 'Christmas Elf', 'Elfo de Navidad'), description: translate('Petit lutin vert et rouge avec son bonnet à grelot.', 'Small green and red elf with a bell hat.', 'Pequeño elfo verde y rojo con gorro de cascabel.'), body: '#329b3a', legs: '#c93b36', color: '#50b84d' },
+  reindeer: { name: translate('Renne de Noël', 'Christmas Reindeer', 'Reno de Navidad'), description: translate('Bois, bois de cerf, nez rouge et clochette dorée.', 'Brown fur, antlers, red nose and golden bell.', 'Pelaje marrón, cuernos, nariz roja y campana dorada.'), body: '#9a673b', legs: '#78502f', color: '#b07b49' },
+  santa: { name: translate('Père Noël', 'Santa Claus', 'Papá Noel'), description: translate('Costume rouge, longue barbe blanche et hotte du Père Noël.', 'Red suit, long white beard and Santa hat.', 'Traje rojo, larga barba blanca y gorro de Papá Noel.'), body: '#c93b36', legs: '#b52f31', color: '#e24c45' },
 });
 
 export function isOutfitKind(value: unknown): value is OutfitKind {

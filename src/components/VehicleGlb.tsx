@@ -13,6 +13,7 @@ import type { VehicleKind } from '../game/vehicleTypes';
 import { VehicleAccessories } from './VehicleAccessories';
 import { PlaneTitle } from './PlaneTitle';
 import { PoliceTitle } from './PoliceTitle';
+import { VehicleAssetModel } from './VehicleAssetModel';
 
 const models = {
   raceCar: raceCarUrl,
@@ -132,6 +133,7 @@ export function VehicleGlb({ entity, kind, color, interior = false }: { entity: 
   if (kind === 'boat') return <group scale={[1.2, 1.2, 1.45]}><BoatModel color={color} hovercraft /></group>;
   if (kind === 'police' || kind === 'firetruck') return <Suspense fallback={null}><VehicleAccessories entity={entity} kind={kind} interior={interior} />{!interior && kind === 'police' && <PoliceTitle />}</Suspense>;
   if (kind === 'jeep' || kind === 'carriage' || kind === 'cannon') return <VehicleAccessories entity={entity} kind={kind} interior={interior} />;
+  if (kind === 'sleigh') return <Suspense fallback={null}><VehicleAssetModel kind="sleigh" color={color} /></Suspense>;
   return (
     <Suspense fallback={kind === 'car' ? <CarModel color={color} /> : null}>
       {!interior || kind !== 'plane' && kind !== 'train' && kind !== 'metro' && kind !== 'car' ? <Model kind={kind} color={color} interior={interior} /> : null}

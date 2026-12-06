@@ -9,7 +9,7 @@ import { translate } from '../game/language';
 import { usePlaneTitleStore } from '../game/planeTitle';
 import { usePoliceTitleStore } from '../game/policeTitle';
 
-const names = (): Record<VehicleKind, string> => ({ car: translate('Voiture', 'Car'), plane: translate('Avion', 'Airplane'), train: 'Train', metro: translate('Métro', 'Metro'), boat: translate('Bateau', 'Boat'), jeep: 'Jeep', police: translate('Voiture de police', 'Police Car'), firetruck: translate('Camion de pompier', 'Fire Truck'), carriage: translate('Calèche', 'Carriage'), cannon: translate('Canon', 'Cannon') });
+const names = (): Record<VehicleKind, string> => ({ car: translate('Voiture', 'Car'), plane: translate('Avion', 'Airplane'), train: 'Train', metro: translate('Métro', 'Metro'), boat: translate('Bateau', 'Boat'), jeep: 'Jeep', police: translate('Voiture de police', 'Police Car'), firetruck: translate('Camion de pompier', 'Fire Truck'), carriage: translate('Calèche', 'Carriage'), cannon: translate('Canon', 'Cannon'), sleigh: translate('Traîneau', 'Sleigh', 'Trineo') });
 
 export function SeatChoicePanel() {
   const choice = useGameStore((state) => state.seatChoice);

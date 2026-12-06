@@ -11,6 +11,7 @@ import fireTruckUrl from '../../assets/models/fire-truck.glb';
 import jeepUrl from '../../assets/models/reference-jeep.glb';
 import carriageUrl from '../../assets/models/reference-carriage.glb';
 import cannonUrl from '../../assets/models/reference-cannon.glb';
+import sleighUrl from '../../assets/models/full-sleigh.glb';
 import { METRO_LENGTH, PLANE_SCALE, TRAIN_LENGTH } from '../game/vehicleTypes';
 import type { VehicleKind } from '../game/vehicleTypes';
 
@@ -25,6 +26,7 @@ const models = {
   jeep: jeepUrl,
   carriage: carriageUrl,
   cannon: cannonUrl,
+  sleigh: sleighUrl,
 };
 
 const dimensions = {

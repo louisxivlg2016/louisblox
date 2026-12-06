@@ -37,6 +37,10 @@ import saiyanUrl from '../../assets/avatars/outfits/saiyan.png';
 import vegetaUrl from '../../assets/avatars/outfits/vegeta.png';
 import gokuUrl from '../../assets/avatars/outfits/goku.png';
 import roseUrl from '../../assets/avatars/outfits/rose.png';
+import snowmanUrl from '../../assets/avatars/outfits/models/snowman.png';
+import elfUrl from '../../assets/avatars/outfits/models/elf.png';
+import reindeerUrl from '../../assets/avatars/outfits/models/reindeer.png';
+import santaUrl from '../../assets/avatars/outfits/models/santa.png';
 import { translate } from '../game/language';
 
 export const PHOTO_AVATARS = () => ({
@@ -73,6 +77,10 @@ export const PHOTO_AVATARS = () => ({
   vegeta: { name: 'Prince Zafir', url: vegetaUrl },
   goku: { name: 'Gohan', url: gokuUrl },
   rose: { name: 'Rose Nocturne', url: roseUrl },
+  snowman: { name: translate('Bonhomme de neige', 'Snowman', 'Muñeco de nieve'), url: snowmanUrl },
+  elf: { name: translate('Lutin de Noël', 'Christmas Elf', 'Elfo de Navidad'), url: elfUrl },
+  reindeer: { name: translate('Renne de Noël', 'Christmas Reindeer', 'Reno de Navidad'), url: reindeerUrl },
+  santa: { name: translate('Père Noël', 'Santa Claus', 'Papá Noel'), url: santaUrl },
 });
 const photoKinds = Object.keys(PHOTO_AVATARS()) as Array<keyof ReturnType<typeof PHOTO_AVATARS>>;
 

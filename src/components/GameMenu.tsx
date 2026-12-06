@@ -3,7 +3,7 @@ import { useGameStore } from '../game/store';
 import { newProtection, useProtectionStore } from '../game/protection';
 import { canCreateWorld, isMultiplayerWorld, listWorlds, MAX_WORLDS, readWorldSave } from '../game/save';
 import { normalizeRoomId, useMultiplayerStore } from '../game/multiplayerStore';
-import { isMinigameMode, isMultiplayerOnlyMode } from '../game/worldMode';
+import { isChristmasSeason, isMinigameMode, isMultiplayerOnlyMode } from '../game/worldMode';
 import type { GameplayMode, WorldTemplate } from '../game/worldMode';
 import piratesUrl from '../../assets/menu/pirates.webp';
 import piratesEsUrl from '../../assets/menu/spanish/modo-pirates.webp';
@@ -70,6 +70,8 @@ import roleplayUrl from '../../assets/menu/roleplay.webp';
 import roleplayEnUrl from '../../assets/menu/english/roleplay.webp';
 import roleplayEsUrl from '../../assets/menu/spanish/roleplay.webp';
 import christmasUrl from '../../assets/menu/christmas.webp';
+import christmasEnUrl from '../../assets/menu/english/christmas.webp';
+import christmasEsUrl from '../../assets/menu/spanish/navidad.webp';
 import { useLanguageStore, translate } from '../game/language';
 import { LanguagePanel } from './LanguagePanel';
 import { PlayerWorlds } from './PlayerWorlds';
@@ -110,7 +112,7 @@ const MODE_CARDS = (): ModeCard[] => [
   { mode: 'planet', image: translate(planetUrl, planetEnUrl, planetEsUrl), alt: translate('Petites planètes et fusée', 'Small planets and rocket'), name: translate('Mini-Planètes', 'Planet Survival'), className: 'battle-card', description: () => translate('Mine, améliore tes outils et explore la glace, la lave, la jungle et les bonbons', 'Mine, upgrade your tools and explore ice, lava, jungle and candy planets'), tag: () => translate('Survie spatiale', 'Space survival') },
   { mode: 'deep-dive', image: translate(deepDiveUrl, deepDiveEnUrl, deepDiveEsUrl), alt: translate('Plongeur et coffre sous-marin', 'Diver and underwater chest', 'Buzo y cofre submarino'), name: translate('Chasse au Trésor Sous-Marine', 'Deep Dive', 'Caza del Tesoro Submarina'), className: 'battle-card', description: () => translate('Gère ton oxygène, ouvre des coffres et améliore ta plongée', 'Manage oxygen, open chests and upgrade your diving gear', 'Gestiona tu oxígeno, abre cofres y mejora tu equipo de buceo'), tag: () => translate('Exploration sous-marine', 'Underwater exploration', 'Exploración submarina') },
   { mode: 'roleplay', image: translate(roleplayUrl, roleplayEnUrl, roleplayEsUrl), alt: translate('Maisons et métiers de la ville', 'City homes and jobs'), name: translate('Vie de Ville', 'City Life'), className: 'city-card', description: () => translate('Sans combat · métier, pièces et décoration de ta maison', 'No combat · job, coins and home decorating'), tag: () => translate('Métiers et maison', 'Jobs and housing') },
-  { mode: 'christmas', image: christmasUrl, alt: translate('Village de Noël enneigé et ses commerces', 'Snowy Christmas village and shops', 'Pueblo de Navidad nevado y sus tiendas'), name: translate('Village de Noël', 'Christmas Village', 'Pueblo de Navidad'), className: 'city-card', multiplayer: true, description: () => translate('Multijoueur · maisons colorées, grand sapin et commerces de Noël', 'Multiplayer · colorful houses, large Christmas tree and Christmas shops', 'Multijugador · casas de colores, gran árbol y tiendas de Navidad'), tag: () => translate('Multijoueur', 'Multiplayer', 'Multijugador') },
+  { mode: 'christmas', image: translate(christmasUrl, christmasEnUrl, christmasEsUrl), alt: translate('Village de Noël enneigé et ses commerces', 'Snowy Christmas village and shops', 'Pueblo de Navidad nevado y sus tiendas'), name: translate('Village de Noël', 'Christmas Village', 'Pueblo de Navidad'), className: 'city-card', multiplayer: true, description: () => translate('Multijoueur · maisons colorées, grand sapin et commerces de Noël', 'Multiplayer · colorful houses, large Christmas tree and Christmas shops', 'Multijugador · casas de colores, gran árbol y tiendas de Navidad'), tag: () => translate('Multijoueur', 'Multiplayer', 'Multijugador') },
   { mode: 'city-ancient', image: translate(citiesFrUrl, citiesEnUrl, citiesEsUrl), alt: translate('Capitales européennes et leurs monuments', 'European capitals and their landmarks'), name: translate('Ville ancienne', 'Historic City'), className: 'city-card', description: () => translate('Paris, Londres, Berlin, Rome et 5 autres capitales · 10 km × 10 km', 'Paris, London, Berlin, Rome and 5 more capitals · 10 km × 10 km', 'París, Londres, Berlín, Roma y 5 capitales más · 10 km × 10 km'), tag: (enabled) => enabled ? translate('Multijoueur', 'Multiplayer') : 'Solo' },
   { mode: 'city-modern', image: translate(citiesFrUrl, citiesEnUrl, citiesEsUrl), alt: translate('Ville moderne, villas et immeubles de verre', 'Modern city with villas and glass buildings'), name: translate('Ville moderne', 'Modern City'), className: 'city-card', description: () => translate('Villas et petits gratte-ciel · 10 km × 10 km', 'Villas and small skyscrapers · 10 km × 10 km'), tag: (enabled) => enabled ? translate('Multijoueur', 'Multiplayer') : 'Solo' },
 ];
@@ -218,6 +220,10 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   }, [enabled, status, worldReady, currentMode, room, players.length]);
   const full = !canCreateWorld();
   const create = (gameplayMode: GameplayMode, sharedOverride?: boolean, options?: import('./CreateWorldDialog').CreateWorldOptions) => {
+    if (gameplayMode === 'christmas' && !isChristmasSeason()) {
+      useGameStore.getState().setNotice(translate('Le Village de Noël est disponible du 1er au 26 décembre.', 'Christmas Village is available from December 1 to December 26.', 'El Pueblo de Navidad está disponible del 1 al 26 de diciembre.'));
+      return;
+    }
     if (pendingWorld !== null) return;
     if (full) return;
     loadingSelection.current = { mode: gameplayMode, template: options?.template ?? 'nature' };
@@ -320,7 +326,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
               const playerCount = modePlayerCounts[card.mode] ?? 0;
               return (
                 <div className="world-card-shell" key={card.id ?? card.mode}>
-                  <button className={['world-card', card.className].filter(Boolean).join(' ')} data-world-mode={card.mode} data-world-template={card.template} aria-haspopup="dialog" onClick={() => setModeBriefing({ card, solo: false })} disabled={pendingWorld !== null}>
+                  <button className={['world-card', card.className].filter(Boolean).join(' ')} data-world-mode={card.mode} data-world-template={card.template} aria-haspopup="dialog" onClick={() => setModeBriefing({ card, solo: false })} disabled={pendingWorld !== null || card.mode === 'christmas' && !isChristmasSeason()}>
                     <img src={card.image} alt={card.alt} />
                     <span className="world-card-label"><strong>{card.name}</strong></span>
                     {!['skyfall', 'planet', 'deep-dive'].includes(card.mode) && card.template !== 'fortress' && <span className={['world-mode-tag', card.tagClass].filter(Boolean).join(' ')}>{card.tag(enabled)}</span>}
@@ -329,7 +335,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
                       <span className="world-mode-player-count" aria-label={`${playerCount} ${translate('joueur', 'player')}${playerCount > 1 ? 's' : ''} ${translate('en', 'in')} ${card.name}`}>{playerCount} {translate('joueur', 'player')}{playerCount > 1 ? 's' : ''}</span>
                     </span>}
                   </button>
-                  {!enabled && !isMultiplayerOnlyMode(card.mode) && <button type="button" className="world-card-solo" data-solo-world-mode={card.mode} data-world-template={card.template} aria-label={translate(`Jouer à ${card.name} en solo`, `Play ${card.name} solo`, `Jugar a ${card.name} en solitario`)} onClick={() => setModeBriefing({ card, solo: true })} disabled={pendingWorld !== null}>Solo</button>}
+                  {!enabled && !isMultiplayerOnlyMode(card.mode) && <button type="button" className="world-card-solo" data-solo-world-mode={card.mode} data-world-template={card.template} aria-label={translate(`Jouer à ${card.name} en solo`, `Play ${card.name} solo`, `Jugar a ${card.name} en solitario`)} onClick={() => setModeBriefing({ card, solo: true })} disabled={pendingWorld !== null || card.mode === 'christmas' && !isChristmasSeason()}>Solo</button>}
                 </div>
               );
             })}
