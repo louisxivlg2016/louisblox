@@ -110,7 +110,10 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, { initialImage?: st
   const pointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     if (!loaded || event.button !== 0) return;
     event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+    }
     const current = point(event);
     const context = event.currentTarget.getContext('2d')!;
     remember();

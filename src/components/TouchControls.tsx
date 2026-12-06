@@ -13,6 +13,13 @@ import { hasFireWarrior, hasFlyingWarrior, useSaiyanStore } from '../game/saiyan
 import { useCharacterStore } from '../game/characterStore';
 import { fireSaiyanAttack } from '../game/ruinMonsterAttacks';
 
+function capturePointer(event: ReactPointerEvent<HTMLElement>) {
+  try {
+    event.currentTarget.setPointerCapture(event.pointerId);
+  } catch {
+  }
+}
+
 function HoldButton({ code, label, onDoubleTap, ariaLabel }: { code: string; label: string; onDoubleTap?: () => void; ariaLabel?: string }) {
   const lastTap = useRef(0);
   const release = () => setTouchKey(code, false);
@@ -23,7 +30,7 @@ function HoldButton({ code, label, onDoubleTap, ariaLabel }: { code: string; lab
       onPointerDown={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        event.currentTarget.setPointerCapture(event.pointerId);
+        capturePointer(event);
         setTouchKey(code, true);
         if (code === 'KeyE' && useGameStore.getState().gameplayMode !== 'football') queueHarvest();
         if (onDoubleTap) {
@@ -52,7 +59,7 @@ function CannonFireButton() {
       onPointerDown={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        event.currentTarget.setPointerCapture(event.pointerId);
+        capturePointer(event);
         setTouchMouseButton(0, true);
       }}
       onPointerUp={release}
@@ -112,7 +119,7 @@ export function TouchControls() {
         onPointerDown={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          event.currentTarget.setPointerCapture(event.pointerId);
+          capturePointer(event);
           moveJoystick(event);
         }}
         onPointerMove={(event) => {

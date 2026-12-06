@@ -191,7 +191,10 @@ export function Backpack() {
               onPointerDown={(event) => {
                 if (kind === null) return;
                 dragSlot.current = { index, kind, pointerId: event.pointerId, x: event.clientX, y: event.clientY };
-                event.currentTarget.setPointerCapture(event.pointerId);
+                try {
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                } catch {
+                }
               }}
               onPointerUp={(event) => {
                 const drag = dragSlot.current;

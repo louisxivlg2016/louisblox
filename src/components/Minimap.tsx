@@ -253,7 +253,10 @@ export function Minimap() {
     const center = viewCenter ?? { x: player?.x ?? 0, z: player?.z ?? 0 };
     drag.current = { pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY, x: center.x, z: center.z, moved: false };
     event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+    }
     event.currentTarget.style.cursor = 'grabbing';
   };
   const moveMapDrag = (event: React.PointerEvent<HTMLCanvasElement>) => {
