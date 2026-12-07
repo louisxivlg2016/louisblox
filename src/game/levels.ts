@@ -216,7 +216,7 @@ export function generateChunk(cx: number, cz: number, seed = 73421): GeneratedCh
   const put = (x: number, y: number, z: number, kind: BlockKind, overwrite = true, growth?: number, facing?: Voxel['facing'], text?: string) => {
     if (x < minX || x >= maxX || z < minZ || z >= maxZ || y < MIN_WORLD_Y || y > MAX_BUILD_Y) return;
     const treePart = kind === BlockKind.Wood || kind === BlockKind.Leaves || kind === BlockKind.PineLeaves || kind === BlockKind.AutumnLeaves || kind === BlockKind.JungleLeaves || kind === BlockKind.JungleVine || kind === BlockKind.Apple;
-    if (treePart && biomeAt(x, z, seed) === 'winter' && heightAt(x, z, seed) > 14) return;
+    if (treePart && (biomeAt(x, z, seed) === 'winter' && heightAt(x, z, seed) > 14 || riverSurfaceAt(x, z, seed) !== null)) return;
     const key = voxelKey(x, y, z);
     if (overwrite || !blocks.has(key)) blocks.set(key, { x, y, z, kind, ...(growth !== undefined ? { growth } : {}), ...(facing ? { facing } : {}), ...(text ? { text } : {}), ...(kind === BlockKind.Water ? { floodSource: true } : {}) });
   };
@@ -279,7 +279,7 @@ export function generateChunk(cx: number, cz: number, seed = 73421): GeneratedCh
     for (let z = minZ - 5; z < maxZ + 5; z += 1) {
       if (Math.abs(x) < 4 && Math.abs(z) < 4) continue;
       const height = heightAt(x, z, seed);
-      if (height <= SEA_LEVEL + 1) continue;
+      if (height <= SEA_LEVEL + 1 || riverSurfaceAt(x, z, seed) !== null || riverBankAt(x, z, seed)) continue;
       const biome = biomeAt(x, z, seed);
       const chance = hash(x, z, seed + 91);
       if (biome === 'winter' && height > 14) continue;

@@ -7,7 +7,8 @@ import type { GeneratedChunk, LevelData } from './levels';
 import { battleSpawn, generateBattleChunk } from './battleArena';
 import { generateWarriorArenaChunk, warriorSpawn } from './warriorArena';
 import { CHRISTMAS_SPAWN, generateChristmasChunk } from './christmas';
-import { spawnVehicle } from './vehicles';
+import { groundAt, spawnVehicle } from './vehicles';
+import { isCollidable } from './systems/collisionSystem';
 import { generatePirateChunk, pirateLobbySpawn, pirateSpawn } from './pirates';
 import { generatePirateFortressChunk, pirateFortressSpawn } from './pirateFortress';
 import { spawnPirateCannons } from './pirateCannons';
@@ -922,6 +923,19 @@ function ensureBattleSpawnSafety(world: World, spawn: { x: number; z: number }, 
   if (!blocks.has(voxelKey(x, 8, z))) addVoxel(world, x, 8, z, ground, undefined, undefined, 0, undefined, undefined, false, true);
 }
 
+function ensurePlayerAboveGround(world: World, spawn: { x: number; y: number; z: number }) {
+  const ground = groundAt(world, spawn.x, spawn.z, MAX_BUILD_Y);
+  const x = Math.round(spawn.x);
+  const z = Math.round(spawn.z);
+  const feet = Math.ceil(ground + 0.5);
+  const blocks = getBlockIndex(world);
+  const blocked = isCollidable(blocks.get(voxelKey(x, feet, z))) || isCollidable(blocks.get(voxelKey(x, feet + 1, z)));
+  const y = ground + 0.02;
+  if (!blocked && spawn.y >= y - 0.05) return;
+  spawn.y = y;
+  world.queryFirst(Player)?.get(PlayerPosition)?.set(spawn.x, y, spawn.z);
+}
+
 export function loadLevel(world: World, generation = 0, saved: WorldSave | null = null): LevelData {
   resetBombLauncher();
   clearFires(world);
@@ -1069,6 +1083,7 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
     loadChunk(world, 1, 0);
   } else for (let index = 0; index < 9; index += 1) streamChunks(world, spawn.x, spawn.z);
   if (gameplayMode === 'battle') ensureBattleSpawnSafety(world, spawn, worldTemplate === 'warrior-arena');
+  else ensurePlayerAboveGround(world, spawn);
   for (const animal of customWorld?.spawns ?? []) spawnAnimal(world, animal.kind, animal.x, animal.y, animal.z, seed);
   return { spawn };
 }
