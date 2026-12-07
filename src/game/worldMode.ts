@@ -16,6 +16,10 @@ export const hasTeamCombat = (mode: GameplayMode) => mode === 'battle' || mode =
 export const CITY_LIMIT = 5000;
 export const CITY_CENTER_LIMIT = 800;
 export const isChristmasSeason = (date = new Date()) => date.getMonth() === 11 && date.getDate() >= 1 && date.getDate() <= 26;
+export const isChristmasAvailable = (date = new Date()) => {
+  const hostname = typeof location === 'undefined' ? '' : location.hostname;
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1' || isChristmasSeason(date);
+};
 
 export const GAMEPLAY_MODE_LABELS = (): Record<GameplayMode, string> => ({
   creative: translate('Créatif', 'Creative'),

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useCharacterStore } from '../game/characterStore';
 import { requestPlay } from '../game/input';
-import { OUTFIT_ORDER, OUTFITS, WIG_ORDER, WIGS, isChristmasOutfitAvailable, type OutfitKind } from '../game/outfits';
+import { OUTFIT_ORDER, OUTFITS, WIG_ORDER, WIGS, isChristmasOutfitAvailable, isChristmasOutfitKind, type OutfitKind } from '../game/outfits';
+import { isChristmasOutfitUnlocked, useChristmasStore } from '../game/christmasRewards';
 import { useGameStore } from '../game/store';
 import { defaultAppearance } from '../game/appearance';
 import { BoutiqueAvatarPreview } from './BoutiqueAvatarPreview';
@@ -86,6 +87,7 @@ export function BoutiquePanel() {
   const battle = !menu && gameplayMode === 'battle';
   const warrior = !menu && isWarriorArena();
   const saiyanActive = useSaiyanStore((state) => state.active);
+  useChristmasStore((state) => state.unlocked);
   const [tab, setTab] = useState<'shop' | 'settings'>('shop');
   const [outfitCategory, setOutfitCategory] = useState<OutfitCategory>('classics');
   if (!open || gameplayMode === 'planet') return null;
@@ -128,12 +130,13 @@ export function BoutiquePanel() {
             <div className="outfit-grid">
               {(warrior ? WARRIOR_OUTFITS : OUTFIT_ORDER.filter((kind) => isChristmasOutfitAvailable(kind) && (outfitCategory === 'all' || OUTFIT_CATEGORY_ITEMS[outfitCategory].includes(kind)))).map((kind) => {
                 const item = OUTFITS()[kind];
-                const locked = kind === 'saiyan' && !saiyanActive;
+                const christmasLocked = isChristmasOutfitKind(kind) && !isChristmasOutfitUnlocked(kind);
+                const locked = kind === 'saiyan' && !saiyanActive || christmasLocked;
                 return (
-                  <button key={kind} className={`outfit-card ${outfit === kind ? 'active' : ''}`} onClick={() => setOutfit(kind)} disabled={battle && (warrior ? kind !== outfit : kind !== 'military') || locked} aria-pressed={outfit === kind} title={locked ? translate('Mange la viande d’un monstre bleu ou doré pour le débloquer.', 'Eat blue or golden monster meat to unlock it.', 'Come carne de monstruo azul o dorada para desbloquearlo.') : undefined}>
+                  <button key={kind} className={`outfit-card ${outfit === kind ? 'active' : ''}`} onClick={() => setOutfit(kind)} disabled={battle && (warrior ? kind !== outfit : kind !== 'military') || locked} aria-pressed={outfit === kind} title={christmasLocked ? translate('Débloque ce costume dans les cadeaux du Village de Noël.', 'Unlock this costume in the Christmas Village gifts.', 'Desbloquea este disfraz en los regalos del Pueblo de Navidad.') : locked ? translate('Mange la viande d’un monstre bleu ou doré pour le débloquer.', 'Eat blue or golden monster meat to unlock it.', 'Come carne de monstruo azul o dorada para desbloquearlo.') : undefined}>
                     <img className="outfit-swatch outfit-character-image" src={kind === 'default' && character === 'girl' ? defaultGirlUrl : OUTFIT_IMAGES[kind]} alt={item.name} />
                     <strong>{item.name}</strong>
-                    <small>{locked ? translate('Viande de monstre bleu ou doré requise.', 'Blue or golden monster meat required.', 'Requiere carne de monstruo azul o dorada.') : item.description}</small>
+                    <small>{christmasLocked ? translate('Costume à débloquer dans les cadeaux de Noël.', 'Unlock this costume in the Christmas gifts.', 'Desbloquea este disfraz en los regalos de Navidad.') : locked ? translate('Viande de monstre bleu ou doré requise.', 'Blue or golden monster meat required.', 'Requiere carne de monstruo azul o dorada.') : item.description}</small>
                     {outfit === kind && <span className="outfit-selected">{translate('Portée', 'Equipped')}</span>}
                   </button>
                 );

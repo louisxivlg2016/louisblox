@@ -4,6 +4,8 @@ import type { ProfileAvatarKind } from '../game/avatar';
 import type { CharacterAppearance } from '../game/appearance';
 import type { CharacterKind } from '../game/characterStore';
 import type { OutfitKind, WigSelection } from '../game/outfits';
+import { isChristmasOutfitAvailable, isChristmasOutfitKind } from '../game/outfits';
+import { isChristmasOutfitUnlocked } from '../game/christmasRewards';
 import girlUrl from '../../assets/avatars/fille.webp';
 import girlDarkUrl from '../../assets/avatars/fille-noir.webp';
 import girlBrownUrl from '../../assets/avatars/fille-brune.webp';
@@ -82,7 +84,7 @@ export const PHOTO_AVATARS = () => ({
   reindeer: { name: translate('Renne de Noël', 'Christmas Reindeer', 'Reno de Navidad'), url: reindeerUrl },
   santa: { name: translate('Père Noël', 'Santa Claus', 'Papá Noel'), url: santaUrl },
 });
-const photoKinds = Object.keys(PHOTO_AVATARS()) as Array<keyof ReturnType<typeof PHOTO_AVATARS>>;
+const photoKinds = (Object.keys(PHOTO_AVATARS()) as Array<keyof ReturnType<typeof PHOTO_AVATARS>>).filter((kind) => !isChristmasOutfitKind(kind as OutfitKind) || isChristmasOutfitAvailable(kind as OutfitKind) && isChristmasOutfitUnlocked(kind as OutfitKind));
 
 export function ProfileAvatar({ kind, size = 58 }: {
   kind?: ProfileAvatarKind | OutfitKind;
@@ -94,7 +96,8 @@ export function ProfileAvatar({ kind, size = 58 }: {
 }) {
   const selected = useAvatarStore((state) => state.kind);
   const current = kind ?? selected;
-  const photoKind = current === 'pixel' || current === 'default' ? 'boy' : current;
+  const christmasUnavailable = isChristmasOutfitKind(current as OutfitKind) && (!isChristmasOutfitAvailable(current as OutfitKind) || !isChristmasOutfitUnlocked(current as OutfitKind));
+  const photoKind = christmasUnavailable || current === 'pixel' || current === 'default' ? 'boy' : current;
   const photo = PHOTO_AVATARS()[photoKind];
   const newPortrait = ['girl', 'boy', 'trader', 'soldier'].includes(photoKind) || photoKind.startsWith('girl-') || photoKind.startsWith('boy-');
   return <img className={`profile-photo${current === 'footballer' ? ' profile-photo-footballer' : ''}${newPortrait ? ' profile-photo-new' : ''}`} src={photo.url} width={size} height={size} alt={`Portrait ${photo.name}`} />;

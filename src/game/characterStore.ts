@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { isOutfitKind, isWigSelection } from './outfits';
+import { isChristmasOutfitAvailable, isOutfitKind, isWigSelection } from './outfits';
+import { isChristmasOutfitUnlocked } from './christmasRewards';
 import type { OutfitKind, WigSelection } from './outfits';
 import { DEFAULT_APPEARANCE, defaultAppearance, sanitizeAppearance } from './appearance';
 import type { CharacterAppearance } from './appearance';
@@ -28,7 +29,8 @@ function initialCharacter(): CharacterKind {
 function initialOutfit(): OutfitKind {
   try {
     const saved = localStorage.getItem('louisblox-outfit');
-    return saved === 'saiyan' && localStorage.getItem('louisblox-saiyan') !== 'true' ? 'default' : isOutfitKind(saved) ? saved : 'default';
+    if (saved === 'saiyan' && localStorage.getItem('louisblox-saiyan') !== 'true') return 'default';
+    return isOutfitKind(saved) && isChristmasOutfitAvailable(saved) && isChristmasOutfitUnlocked(saved) ? saved : 'default';
   } catch {
     return 'default';
   }
@@ -77,6 +79,7 @@ export const useCharacterStore = create<CharacterStore>((set) => ({
     });
   },
   setOutfit: (outfit) => {
+    if (!isChristmasOutfitAvailable(outfit) || !isChristmasOutfitUnlocked(outfit)) return;
     try {
       localStorage.setItem('louisblox-outfit', outfit);
     } catch {

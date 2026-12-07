@@ -62,7 +62,9 @@ import { ConstructionPanel } from './ConstructionPanel';
 import { BlueprintControls } from './BlueprintControls';
 import { CompanionPanel } from './CompanionPanel';
 import { useCompanionMenuStore } from '../game/companionMenu';
-import { allowsBackpack, allowsConstruction, allowsTeleport } from '../game/worldMode';
+import { allowsBackpack, allowsConstruction, allowsTeleport, isChristmasAvailable } from '../game/worldMode';
+import { useChristmasStore } from '../game/christmasRewards';
+import { ChristmasRewardsPanel } from './ChristmasRewardsPanel';
 
 export function Hud() {
   const language = useLanguageStore((state) => state.language);
@@ -93,6 +95,8 @@ export function Hud() {
   const tribeOpen = useTribeStore((state) => state.panelOpen);
   const tribeInvitations = useTribeStore((state) => state.invitations.length);
   const gameplayMode = useGameStore((state) => state.gameplayMode);
+  const rewardsOpen = useChristmasStore((state) => state.open);
+  const setRewardsOpen = useChristmasStore((state) => state.setOpen);
   const worldTemplate = useGameStore((state) => state.worldTemplate);
   const lives = useGameStore((state) => state.lives);
   const battleTeam = useBattleStore((state) => state.team);
@@ -120,6 +124,11 @@ export function Hud() {
     if (state.mode === 'play') state.setMode('pause');
     if (document.pointerLockElement) document.exitPointerLock();
   };
+  const openRewards = () => {
+    setRewardsOpen(true);
+    useGameStore.getState().setMode('pause');
+    if (document.pointerLockElement) document.exitPointerLock();
+  };
   const openConstruction = () => {
     useConstructionStore.getState().setOpen(true);
     useGameStore.getState().setMode('pause');
@@ -138,6 +147,7 @@ export function Hud() {
           {miningProgress > 0 && <div className="mining-meter"><div className="mining-fill" style={{ width: `${miningProgress * 100}%` }} /></div>}
           {allowsBackpack(gameplayMode) && <button className="backpack-toggle" onClick={openBackpack} aria-label={translate('Sac à dos', 'Backpack')}><img src={translate(backpackButtonFrUrl, backpackButtonEnUrl, backpackButtonEsUrl)} alt="" /></button>}
           {!['pirates', 'football', 'maze', 'battle'].includes(gameplayMode) && <button className="shop-toggle" onClick={openShop} aria-label={translate('Boutique', 'Shop')}><img src={translate(shopButtonFrUrl, shopButtonEnUrl, shopButtonEsUrl)} alt="" /></button>}
+          {gameplayMode === 'christmas' && isChristmasAvailable() && <button className="christmas-rewards-toggle" onClick={openRewards} aria-label={translate('Cadeaux de Noël', 'Christmas gifts', 'Regalos de Navidad')}>{translate('CADEAUX', 'GIFTS', 'REGALOS')}</button>}
           {allowsConstruction(gameplayMode) && <button className="construction-toggle" onClick={openConstruction} aria-label={translate('Construction · C', 'Construction · C')}><img src={constructionButtonUrl} alt={translate('Construction', 'Construction')} /></button>}
           {allowsTeleport(gameplayMode) && <button className="teleport-toggle" onClick={openTeleport} aria-label={translate('Téléportation · T', 'Teleportation · T')}><img src={teleportButtonUrl} alt={translate('Téléportation · T', 'Teleportation · T', 'Teletransporte · T')} /></button>}
           {multiplayerReady && <button className="tribe-toggle" onClick={openTribe} aria-label={translate('Ouvrir ma tribu', 'Open my tribe')}>{language === 'es' ? <span className="localized-button-text">TRIBU</span> : <img src={tribeButtonUrl} alt="TRIBU" />}{tribeInvitations > 0 && <span className="tribe-invitation-count">{tribeInvitations}</span>}</button>}
@@ -170,7 +180,7 @@ export function Hud() {
       <PlaneTitleEditor />
       <PoliceTitleEditor />
 
-      {mode !== 'play' && !teamSelection && !teleportRequestOpen && !backpackOpen && !shopOpen && !constructionOpen && !teleportOpen && !containerOpen && !bookOpen && !seatChoice && !signOpen && !paintingOpen && !chatOpen && !emoteOpen && !tradeOpen && !companionOpen && !homeOpen && !tribeOpen && (
+      {mode !== 'play' && !teamSelection && !teleportRequestOpen && !backpackOpen && !shopOpen && !constructionOpen && !teleportOpen && !containerOpen && !bookOpen && !seatChoice && !signOpen && !paintingOpen && !chatOpen && !emoteOpen && !tradeOpen && !companionOpen && !homeOpen && !tribeOpen && !rewardsOpen && (
         <GameMenu paused={mode === 'pause'} onPlay={requestPlay} onShop={openShop} />
       )}
 
@@ -203,6 +213,7 @@ export function Hud() {
       )}
       <Backpack />
       <BoutiquePanel />
+      <ChristmasRewardsPanel />
       <ConstructionPanel />
       <BlueprintControls />
       <ContainerPanel />

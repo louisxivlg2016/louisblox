@@ -1,10 +1,11 @@
 import { translate } from './language';
-import { isChristmasSeason } from './worldMode';
+import { isChristmasAvailable } from './worldMode';
 
 export const OUTFIT_ORDER = ['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery', 'saiyan', 'vegeta', 'goku', 'rose', 'snowman', 'elf', 'reindeer', 'santa'] as const;
 export type OutfitKind = (typeof OUTFIT_ORDER)[number];
 const CHRISTMAS_OUTFITS = new Set<OutfitKind>(['snowman', 'elf', 'reindeer', 'santa']);
-export const isChristmasOutfitAvailable = (kind: OutfitKind, date = new Date()) => !CHRISTMAS_OUTFITS.has(kind) || isChristmasSeason(date);
+export const isChristmasOutfitKind = (kind: OutfitKind) => CHRISTMAS_OUTFITS.has(kind);
+export const isChristmasOutfitAvailable = (kind: OutfitKind, date = new Date()) => !isChristmasOutfitKind(kind) || isChristmasAvailable(date);
 
 export const OUTFITS = (): Record<OutfitKind, { name: string; description: string; body: string; legs: string; color: string }> => ({
   default: { name: translate('Tenue normale', 'Default Outfit'), description: translate('Le style LouisBlox classique.', 'The classic LouisBlox style.'), body: '#526b45', legs: '#38363b', color: '#526b45' },
