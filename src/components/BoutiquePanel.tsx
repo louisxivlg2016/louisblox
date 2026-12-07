@@ -50,8 +50,9 @@ const SKIN_COLORS = ['#f0c7a6', '#e7a0aa', '#c98962', '#966045', '#704735', '#49
 const HAIR_COLORS = ['#49382f', '#25232a', '#8a5838', '#d6b46a', '#d7d0c3', '#a74a82', '#4e79a7', '#50844a'];
 const CLOTHING_COLORS = ['#4d83a7', '#9a5f9f', '#8e303d', '#526647', '#c467a5', '#2d467f', '#b98a53', '#35434c'];
 const OUTFIT_IMAGES: Record<OutfitKind, string> = { default: defaultBoyUrl, king: kingAvatarUrl, military: militaryAvatarUrl, knight: knightAvatarUrl, explorer: explorerAvatarUrl, princess: princessAvatarUrl, louis14: louis14AvatarUrl, louis15: louis15AvatarUrl, pirate: pirateAvatarUrl, corsair: corsairAvatarUrl, footballer: footballerAvatarUrl, firefighter: firefighterAvatarUrl, worker: workerAvatarUrl, miner: minerAvatarUrl, police: policeAvatarUrl, soldier: soldierAvatarUrl, trader: traderAvatarUrl, thief: thiefAvatarUrl, diver: diverAvatarUrl, delivery: deliveryAvatarUrl, saiyan: saiyanAvatarUrl, vegeta: vegetaAvatarUrl, goku: gokuAvatarUrl, rose: roseAvatarUrl, snowman: snowmanAvatarUrl, elf: elfAvatarUrl, reindeer: reindeerAvatarUrl, santa: santaAvatarUrl };
-type OutfitCategory = 'all' | 'heroes' | 'royalty' | 'jobs' | 'adventure' | 'christmas';
+type OutfitCategory = 'all' | 'classics' | 'heroes' | 'royalty' | 'jobs' | 'adventure' | 'christmas';
 const OUTFIT_CATEGORY_ITEMS: Record<Exclude<OutfitCategory, 'all'>, OutfitKind[]> = {
+  classics: ['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery'],
   heroes: ['saiyan', 'vegeta', 'goku', 'rose'],
   royalty: ['king', 'princess', 'louis14', 'louis15'],
   jobs: ['military', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'delivery'],
@@ -60,6 +61,7 @@ const OUTFIT_CATEGORY_ITEMS: Record<Exclude<OutfitCategory, 'all'>, OutfitKind[]
 };
 const OUTFIT_CATEGORY_NAMES = (): Record<OutfitCategory, string> => ({
   all: translate('Tous', 'All', 'Todos'),
+  classics: translate('Classiques', 'Classics', 'Clásicos'),
   heroes: translate('Héros', 'Heroes', 'Héroes'),
   royalty: translate('Royauté', 'Royalty', 'Realeza'),
   jobs: translate('Métiers', 'Jobs', 'Oficios'),
@@ -85,7 +87,7 @@ export function BoutiquePanel() {
   const warrior = !menu && isWarriorArena();
   const saiyanActive = useSaiyanStore((state) => state.active);
   const [tab, setTab] = useState<'shop' | 'settings'>('shop');
-  const [outfitCategory, setOutfitCategory] = useState<OutfitCategory>('all');
+  const [outfitCategory, setOutfitCategory] = useState<OutfitCategory>('classics');
   if (!open || gameplayMode === 'planet') return null;
   const close = () => {
     setOpen(false);
