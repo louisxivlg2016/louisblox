@@ -32,7 +32,11 @@ function house(blocks: Voxel[], centerX: number, centerZ: number, color: BlockKi
   }
   put(blocks, centerX, 8, centerZ + 4, BlockKind.DoorBlack);
   put(blocks, centerX, 9, centerZ + 4, BlockKind.DoorBlack);
-  for (const x of [centerX - 3, centerX + 3]) put(blocks, x, 9, centerZ + 2, BlockKind.Candle);
+  for (const x of [centerX - 4, centerX - 2, centerX, centerX + 2, centerX + 4]) {
+    put(blocks, x, 9, centerZ + 4, BlockKind.Candle);
+    put(blocks, x, 12, centerZ + 4, BlockKind.Candle);
+  }
+  for (let x = centerX - 5; x <= centerX + 5; x += 2) put(blocks, x, 15, centerZ + 5, GARLAND_COLORS[Math.abs(x) % GARLAND_COLORS.length]);
   for (let level = 0; level < 4; level += 1) {
     for (let x = centerX - 6 + level; x <= centerX + 6 - level; x += 1) for (let z = centerZ - 5; z <= centerZ + 5; z += 1) put(blocks, x, 14 + level, z, BlockKind.Snow);
   }
@@ -40,7 +44,7 @@ function house(blocks: Voxel[], centerX: number, centerZ: number, color: BlockKi
 }
 
 function marketStall(blocks: Voxel[], centerX: number, centerZ: number, shopIndex: number) {
-  const shop = SHOPS[shopIndex];
+  const shop = SHOPS[shopIndex % SHOPS.length];
   for (let x = centerX - 4; x <= centerX + 4; x += 1) for (let z = centerZ - 1; z <= centerZ + 1; z += 1) put(blocks, x, 8, z, BlockKind.OakPlanks);
   for (const x of [centerX - 4, centerX + 4]) for (const z of [centerZ - 1, centerZ + 1]) for (let y = 9; y <= 11; y += 1) put(blocks, x, y, z, BlockKind.Wood);
   const awning = shopIndex % 2 === 0 ? [BlockKind.ConcretePurple, BlockKind.ConcreteYellow] : [BlockKind.ConcreteRed, BlockKind.ConcreteGreen];
@@ -74,18 +78,18 @@ export function generateChristmasChunk(cx: number, cz: number): GeneratedChunk {
       put(blocks, x, 7, z, plaza || road ? BlockKind.ConcreteLightGray : BlockKind.Snow);
       if (road && (x === 0 || z === 0) && (x + z) % 6 === 0) put(blocks, x, 8, z, BlockKind.CarpetWhite);
     }
-    const houses = [[-32, -32], [0, -38], [32, -32], [42, 0], [32, 32], [0, 42], [-32, 32], [-42, 0]] as const;
-    houses.forEach(([x, z], index) => house(blocks, x, z, HOUSE_COLORS[index]));
-    const outerHouses = [[-52, -52], [0, -54], [52, -52], [54, 0], [52, 52], [0, 54], [-52, 52], [-54, 0]] as const;
-    outerHouses.forEach(([x, z], index) => house(blocks, x, z, HOUSE_COLORS[(index + 4) % HOUSE_COLORS.length]));
-    marketStall(blocks, -13, -13, 0);
-    marketStall(blocks, 13, -13, 1);
-    marketStall(blocks, 13, 13, 2);
-    marketStall(blocks, -13, 13, 3);
-    marketStall(blocks, -22, -22, 1);
-    marketStall(blocks, 22, -22, 2);
-    marketStall(blocks, 22, 22, 3);
-    marketStall(blocks, -22, 22, 0);
+    const houses: Array<readonly [number, number]> = [];
+    for (let x = -55; x <= 55; x += 11) for (const z of [-52, -36, 36, 52]) if (Math.abs(x) > 4) houses.push([x, z]);
+    for (let z = -25; z <= 25; z += 11) for (const x of [-52, -36, 36, 52]) if (Math.abs(z) > 4) houses.push([x, z]);
+    houses.forEach(([x, z], index) => house(blocks, x, z, HOUSE_COLORS[index % HOUSE_COLORS.length]));
+    const marketSites = [
+      [-13, -13, 0], [13, -13, 1], [13, 13, 2], [-13, 13, 3],
+      [-22, -22, 1], [22, -22, 2], [22, 22, 3], [-22, 22, 0],
+      [-33, -26, 0], [-11, -26, 1], [11, -26, 2], [33, -26, 3],
+      [-33, 26, 1], [-11, 26, 2], [11, 26, 3], [33, 26, 0],
+      [-26, -11, 1], [-26, 11, 2], [26, -11, 3], [26, 11, 0],
+    ] as const;
+    for (const [x, z, index] of marketSites) marketStall(blocks, x, z, index);
     christmasTree(blocks);
     for (let index = 0; index < 16; index += 1) {
       const angle = index / 16 * Math.PI * 2;
