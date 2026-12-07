@@ -1,4 +1,4 @@
-import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, MeshBasicMaterial, MeshLambertMaterial, NearestFilter, SRGBColorSpace } from 'three';
+import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, MeshBasicMaterial, MeshLambertMaterial, NearestFilter, SRGBColorSpace, Vector2 } from 'three';
 import type { Material } from 'three';
 import { brickTexture, texture } from './textures';
 import { EXTRA_BLOCK_META, hasWaterOpening, isCarpet, isCrop, isDoor, isGlass, isGrassPlate, isPainting, isSapling, isSign, isSlab, isStair, isTrapdoor, isUtilityBlock } from './extraBlocks';
@@ -36,6 +36,7 @@ type GeometryGroup = {
   uvs: number[];
   colors: number[];
   indices: number[];
+  tileOrigins: number[];
 };
 
 function createAtlas() {
@@ -206,10 +207,106 @@ function addFace(group: GeometryGroup, block: Voxel, face: (typeof faces)[number
     group.positions.push(block.x + corner[0], block.y + corner[1], block.z + corner[2]);
     group.normals.push(nx, ny, nz);
     group.uvs.push(uvCorners[index][0], uvCorners[index][1]);
+    group.tileOrigins.push(0, 0);
     if (color) group.colors.push(color.r, color.g, color.b);
     else group.colors.push(1, 1, 1);
   }
   group.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+}
+
+type FaceRecord = {
+  block: Voxel;
+  face: (typeof faces)[number];
+  uvKey: string;
+  color: Color | null;
+  mirrorU: boolean;
+  mirrorV: boolean;
+};
+
+function faceCoordinates(record: FaceRecord) {
+  const normal = record.face.direction;
+  return normal[0] !== 0
+    ? { u: record.block.z, v: record.block.y, fixed: record.block.x, uAxis: 2, vAxis: 1, fixedAxis: 0 }
+    : normal[1] !== 0
+      ? { u: record.block.x, v: record.block.z, fixed: record.block.y, uAxis: 0, vAxis: 2, fixedAxis: 1 }
+      : { u: record.block.x, v: record.block.y, fixed: record.block.z, uAxis: 0, vAxis: 1, fixedAxis: 2 };
+}
+
+function addMergedFace(group: GeometryGroup, record: FaceRecord, u: number, v: number, width: number, height: number, coordinates: ReturnType<typeof faceCoordinates>) {
+  const { face, block, mirrorU, mirrorV, color } = record;
+  const tile = block.kind >= BlockKind.ConcreteWhite && block.kind <= BlockKind.ConcreteBlack ? tileUV(WHITE_TILE) : tileUV(record.uvKey, mirrorU, mirrorV);
+  const tileOrigin = [Math.min(tile.left, tile.right), Math.min(tile.top, tile.bottom)];
+  const base = group.positions.length / 3;
+  const normal = face.direction;
+  for (let index = 0; index < 4; index += 1) {
+    const corner = face.corners[index];
+    const position = [0, 0, 0];
+    position[coordinates.uAxis] = corner[coordinates.uAxis] < 0 ? u - 0.5 : u + width - 0.5;
+    position[coordinates.vAxis] = corner[coordinates.vAxis] < 0 ? v - 0.5 : v + height - 0.5;
+    position[coordinates.fixedAxis] = coordinates.fixed + corner[coordinates.fixedAxis];
+    group.positions.push(...position);
+    group.normals.push(...normal);
+    const uRatio = face.corners[1][coordinates.uAxis] !== face.corners[0][coordinates.uAxis]
+      ? (corner[coordinates.uAxis] - face.corners[0][coordinates.uAxis]) / width
+      : (corner[coordinates.vAxis] - face.corners[0][coordinates.vAxis]) / height;
+    const vRatio = face.corners[3][coordinates.uAxis] !== face.corners[0][coordinates.uAxis]
+      ? (corner[coordinates.uAxis] - face.corners[0][coordinates.uAxis]) / width
+      : (corner[coordinates.vAxis] - face.corners[0][coordinates.vAxis]) / height;
+    group.uvs.push(tile.left + (tile.right - tile.left) * uRatio, tile.top + (tile.bottom - tile.top) * vRatio);
+    group.tileOrigins.push(...tileOrigin);
+    if (color) group.colors.push(color.r, color.g, color.b);
+    else group.colors.push(1, 1, 1);
+  }
+  group.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+}
+
+function mergeOpaqueFaces(records: FaceRecord[], groups: Map<string, GeometryGroup>) {
+  const cells = new Map<string, FaceRecord>();
+  const coordinates = new Map<FaceRecord, ReturnType<typeof faceCoordinates>>();
+  const keys = new Map<FaceRecord, string>();
+  for (const record of records) {
+    const coordinate = faceCoordinates(record);
+    coordinates.set(record, coordinate);
+    const color = record.color ? `${record.color.r},${record.color.g},${record.color.b}` : '1';
+    const key = `${record.block.kind}:${record.face.direction.join(',')}:${coordinate.fixed}:${color}:${record.uvKey}:${record.mirrorU}:${record.mirrorV}`;
+    keys.set(record, key);
+    cells.set(`${key}:${coordinate.u},${coordinate.v}`, record);
+  }
+  const used = new Set<FaceRecord>();
+  const sorted = [...records].sort((a, b) => {
+    const ca = coordinates.get(a)!;
+    const cb = coordinates.get(b)!;
+    return ca.fixed - cb.fixed || ca.v - cb.v || ca.u - cb.u;
+  });
+  for (const record of sorted) {
+    if (used.has(record)) continue;
+    const coordinate = coordinates.get(record)!;
+    const key = keys.get(record)!;
+    const get = (u: number, v: number) => {
+      const candidate = cells.get(`${key}:${u},${v}`);
+      return candidate && !used.has(candidate) ? candidate : undefined;
+    };
+    let width = 1;
+    while (get(coordinate.u + width, coordinate.v)) width += 1;
+    let height = 1;
+    let expand = true;
+    while (expand) {
+      for (let offset = 0; offset < width; offset += 1) {
+        if (!get(coordinate.u + offset, coordinate.v + height)) {
+          expand = false;
+          break;
+        }
+      }
+      if (expand) height += 1;
+    }
+    for (let du = 0; du < width; du += 1) for (let dv = 0; dv < height; dv += 1) used.add(get(coordinate.u + du, coordinate.v + dv)!);
+    let group = groups.get('opaque');
+    if (!group) {
+      group = { positions: [], normals: [], uvs: [], colors: [], indices: [], tileOrigins: [] };
+      groups.set('opaque', group);
+    }
+    addMergedFace(group, record, coordinate.u, coordinate.v, width, height, coordinate);
+  }
 }
 
 function makeGeometry(group: GeometryGroup) {
@@ -218,16 +315,36 @@ function makeGeometry(group: GeometryGroup) {
   geometry.setAttribute('normal', new Float32BufferAttribute(group.normals, 3));
   geometry.setAttribute('uv', new Float32BufferAttribute(group.uvs, 2));
   geometry.setAttribute('color', new Float32BufferAttribute(group.colors, 3));
+  geometry.setAttribute('tileOrigin', new Float32BufferAttribute(group.tileOrigins, 2));
   geometry.setIndex(group.indices);
   geometry.computeBoundingSphere();
   return geometry;
+}
+
+function repeatedTileMaterial(map: CanvasTexture) {
+  const material = new MeshLambertMaterial({ map, vertexColors: true });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.atlasSize = { value: new Vector2(map.image.width / TILE_SIZE, map.image.height / TILE_SIZE) };
+    shader.vertexShader = `attribute vec2 tileOrigin; varying vec2 vTileOrigin;\n${shader.vertexShader}`;
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', 'vTileOrigin = tileOrigin;\n#include <begin_vertex>');
+    shader.fragmentShader = `uniform vec2 atlasSize; varying vec2 vTileOrigin;\n${shader.fragmentShader}`;
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+      #ifdef USE_MAP
+        vec2 tileUv = vTileOrigin + fract(vMapUv * atlasSize) / atlasSize;
+        vec4 sampledDiffuseColor = texture2D(map, tileUv);
+        diffuseColor *= sampledDiffuseColor;
+      #endif
+    `);
+  };
+  material.customProgramCacheKey = () => 'atlas-tile-repeat-v2';
+  return material;
 }
 
 function getMaterials() {
   if (materials) return materials;
   const map = createAtlas();
   materials = {
-    opaque: new MeshLambertMaterial({ map, vertexColors: true }),
+    opaque: repeatedTileMaterial(map),
     unlit: new MeshBasicMaterial({ map, vertexColors: true }),
     foliage: new MeshLambertMaterial({ map, vertexColors: true, alphaTest: 0.35 }),
     water: new MeshLambertMaterial({ map, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false }),
@@ -278,6 +395,7 @@ const seasonColors = new Map<Exclude<Season, 'auto'>, Color>([
 export function buildChunkGeometry(blocks: Voxel[], blockIndex: Map<string, Voxel>, lookup = createChunkLookup(blocks, blockIndex)) {
   createAtlas();
   const groups = new Map<string, GeometryGroup>();
+  const opaqueRecords: FaceRecord[] = [];
   const appendBlock = (block: Voxel) => {
     if (isGrassPlate(block) || usesSeparateModel(block.kind)) return;
     const groupName = groupFor(block.kind);
@@ -295,20 +413,26 @@ export function buildChunkGeometry(blocks: Voxel[], blockIndex: Map<string, Voxe
       const [dx, dy, dz] = face.direction;
       const neighbor = lookup(block.x + dx, block.y + dy, block.z + dz);
       if (!visibleFace(block, neighbor)) continue;
-      let group = groups.get(groupName);
-      if (!group) {
-        group = { positions: [], normals: [], uvs: [], colors: [], indices: [] };
-        groups.set(groupName, group);
-      }
       const mirrorU = isGlass(block.kind) && (face.direction[0] !== 0 ? block.z % 2 !== 0 : block.x % 2 !== 0);
       const mirrorV = isGlass(block.kind) && (face.direction[1] !== 0 ? block.z % 2 !== 0 : block.y % 2 !== 0);
-      addFace(group, block, face, tileUV(faceTexture(block, face.direction), mirrorU, mirrorV), color);
+      const uvKey = faceTexture(block, face.direction);
+      if (groupName === 'opaque') {
+        opaqueRecords.push({ block, face, uvKey, color, mirrorU, mirrorV });
+        continue;
+      }
+      let group = groups.get(groupName);
+      if (!group) {
+        group = { positions: [], normals: [], uvs: [], colors: [], indices: [], tileOrigins: [] };
+        groups.set(groupName, group);
+      }
+      addFace(group, block, face, tileUV(uvKey, mirrorU, mirrorV), color);
     }
   };
   for (const block of blocks) {
     if (block.waterlogged && hasWaterOpening(block)) appendBlock({ ...block, kind: BlockKind.Water });
     appendBlock(block);
   }
+  mergeOpaqueFaces(opaqueRecords, groups);
   const sharedMaterials = getMaterials();
   return [...groups.entries()].map(([name, group]) => ({
     geometry: makeGeometry(group),
