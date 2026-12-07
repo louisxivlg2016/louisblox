@@ -241,6 +241,23 @@ export const EXTRA_BLOCKS = {
   KitchenFurnace: 266,
   DrawingPainting: 267,
   ProtectionBlock: 268,
+  ThinPlanksWhite: 269,
+  ThinPlanksOrange: 270,
+  ThinPlanksMagenta: 271,
+  ThinPlanksLightBlue: 272,
+  ThinPlanksYellow: 273,
+  ThinPlanksLime: 274,
+  ThinPlanksPink: 275,
+  ThinPlanksGray: 276,
+  ThinPlanksLightGray: 277,
+  ThinPlanksCyan: 278,
+  ThinPlanksPurple: 279,
+  ThinPlanksBlue: 280,
+  ThinPlanksBrown: 281,
+  ThinPlanksGreen: 282,
+  ThinPlanksRed: 283,
+  ThinPlanksBlack: 284,
+  ThinPlanksOak: 285,
 } as const;
 
 export const PARIS_STREET_SIGN_TEXT = '4th arrondissement\nPeace Street';
@@ -258,6 +275,7 @@ export const isMetalTrapdoor = (kind: number) => kind >= EXTRA_BLOCKS.TrapdoorIr
 export const isStair = (kind: number) => kind >= EXTRA_BLOCKS.StairOak && kind <= EXTRA_BLOCKS.StairBedrock;
 export const isSlab = (kind: number) => kind >= EXTRA_BLOCKS.SlabOak && kind <= EXTRA_BLOCKS.SlabGlassBlack;
 export const isCarpet = (kind: number) => kind >= EXTRA_BLOCKS.CarpetWhite && kind <= EXTRA_BLOCKS.CarpetBlack;
+export const isThinPlank = (kind: number) => kind >= EXTRA_BLOCKS.ThinPlanksWhite && kind <= EXTRA_BLOCKS.ThinPlanksOak;
 export const PAINTING_KINDS = [EXTRA_BLOCKS.PaintingCastle, EXTRA_BLOCKS.PaintingSunset, EXTRA_BLOCKS.PaintingKing, EXTRA_BLOCKS.PaintingCat, EXTRA_BLOCKS.PaintingForest, EXTRA_BLOCKS.PaintingAbstract, EXTRA_BLOCKS.PaintingCustom, EXTRA_BLOCKS.DrawingPainting] as const;
 export const isPainting = (kind: number) => (PAINTING_KINDS as readonly number[]).includes(kind);
 export const STAIR_SOURCES: Readonly<Partial<Record<ExtraBlockKind, number>>> = {
@@ -372,6 +390,23 @@ const BASE_EXTRA_BLOCK_META: Record<number, ExtraBlockMeta> = {
   [EXTRA_BLOCKS.OakPlanks]: block('Planches de chêne', '#b98a53', 1.8),
   [EXTRA_BLOCKS.PinePlanks]: block('Planches de sapin', '#765334', 1.8),
   [EXTRA_BLOCKS.AutumnPlanks]: block('Planches d’arbre d’automne', '#a76738', 1.8),
+  [EXTRA_BLOCKS.ThinPlanksWhite]: block('Planche fine blanche', '#d8dedc', 0.2),
+  [EXTRA_BLOCKS.ThinPlanksOrange]: block('Planche fine orange', '#e88422', 0.2),
+  [EXTRA_BLOCKS.ThinPlanksMagenta]: block('Planche fine magenta', '#b54bb4', 0.2),
+  [EXTRA_BLOCKS.ThinPlanksLightBlue]: block('Planche fine bleu clair', '#56a7dd', 0.2),
+  [EXTRA_BLOCKS.ThinPlanksYellow]: block('Planche fine jaune', '#e5c92c', 0.2),
+  [EXTRA_BLOCKS.ThinPlanksLime]: block('Planche fine lime', '#67b83c', 0.2),
+  [EXTRA_BLOCKS.ThinPlanksPink]: block('Planche fine rose', '#e68ea3', 0.2),
+  [EXTRA_BLOCKS.ThinPlanksGray]: block('Planche fine grise', '#555b60', 0.2),
+  [EXTRA_BLOCKS.ThinPlanksLightGray]: block('Planche fine gris clair', '#9aa3a5', 0.2),
+  [EXTRA_BLOCKS.ThinPlanksCyan]: block('Planche fine cyan', '#2c9aa0', 0.2),
+  [EXTRA_BLOCKS.ThinPlanksPurple]: block('Planche fine violette', '#743ba5', 0.2),
+  [EXTRA_BLOCKS.ThinPlanksBlue]: block('Planche fine bleu roi', '#374ca5', 0.2),
+  [EXTRA_BLOCKS.ThinPlanksBrown]: block('Planche fine marron', '#79523a', 0.2),
+  [EXTRA_BLOCKS.ThinPlanksGreen]: block('Planche fine verte', '#3f7c3a', 0.2),
+  [EXTRA_BLOCKS.ThinPlanksRed]: block('Planche fine rouge', '#b83935', 0.2),
+  [EXTRA_BLOCKS.ThinPlanksBlack]: block('Planche fine noire', '#25282b', 0.2),
+  [EXTRA_BLOCKS.ThinPlanksOak]: block('Planche fine de chêne', '#b98a53', 0.2),
   [EXTRA_BLOCKS.DoorWhite]: block('Porte blanche', '#d8dedc', 1.2),
   [EXTRA_BLOCKS.DoorOrange]: block('Porte orange', '#e88422', 1.2),
   [EXTRA_BLOCKS.DoorMagenta]: block('Porte magenta', '#b54bb4', 1.2),

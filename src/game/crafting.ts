@@ -2,7 +2,7 @@ import { BlockKind } from './voxel';
 import { getItemMeta, selectionInfo } from './items';
 import type { SelectedKind } from './items';
 import { GALLERY_ITEM_MAP, isGalleryItem } from './galleryCatalog';
-import { isCarpet, isGlass, isPainting, isSlab, isStair, isTrafficSign, slabSource, stairSource } from './extraBlocks';
+import { isCarpet, isGlass, isPainting, isSlab, isStair, isThinPlank, isTrafficSign, slabSource, stairSource } from './extraBlocks';
 import { changeInventory, inventoryCount } from './inventory';
 import { useGameStore } from './store';
 import { translate } from './language';
@@ -35,6 +35,11 @@ function blockRecipe(kind: BlockKind): Recipe | null {
   }
   if (isStair(kind)) return recipe(kind, 4, [[stairSource(kind) as BlockKind, 1]]);
   if (isSlab(kind)) return recipe(kind, 6, [[slabSource(kind) as BlockKind, 1]]);
+  if (isThinPlank(kind)) {
+    if (kind === BlockKind.ThinPlanksOak) return recipe(kind, 6, [[BlockKind.OakPlanks, 1]]);
+    const concrete = (BlockKind.ConcreteWhite + kind - BlockKind.ThinPlanksWhite) as BlockKind;
+    return recipe(kind, 6, [[BlockKind.OakPlanks, 1], [concrete, 1]]);
+  }
   if (kind === BlockKind.OakPlanks || kind === BlockKind.PinePlanks || kind === BlockKind.AutumnPlanks) return recipe(kind, 4, [[BlockKind.Wood, 1]]);
   if (kind >= BlockKind.DoorWhite && kind <= BlockKind.DoorBlack) return recipe(kind, 1, [[BlockKind.OakPlanks, 4]]);
   if (kind >= BlockKind.TrapdoorWhite && kind <= BlockKind.TrapdoorBlack) return recipe(kind, 1, [[BlockKind.OakPlanks, 3]]);

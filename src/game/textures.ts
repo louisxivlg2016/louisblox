@@ -1,7 +1,7 @@
 import { BoxGeometry, CanvasTexture, LinearFilter, MeshBasicMaterial, MeshLambertMaterial, NearestFilter, SRGBColorSpace } from 'three';
 import type { Material } from 'three';
 import { BlockKind, isWaterBlock } from './voxel';
-import { EXTRA_BLOCK_META, isGlass, isSapling } from './extraBlocks';
+import { EXTRA_BLOCK_META, isGlass, isSapling, isThinPlank } from './extraBlocks';
 import { getVitrailTexture } from './vitrailDesigns';
 import type { ExtraBlockKind } from './extraBlocks';
 import { useSeasonStore } from './seasons';
@@ -101,7 +101,7 @@ export function texture(kind: BlockKind, face: 'side' | 'top' | 'bottom') {
     paintBricks(context, kind);
   }
 
-  if (kind === BlockKind.OakPlanks || kind === BlockKind.PinePlanks || kind === BlockKind.AutumnPlanks) {
+  if (kind === BlockKind.OakPlanks || kind === BlockKind.PinePlanks || kind === BlockKind.AutumnPlanks || isThinPlank(kind)) {
     paintPlanks(context, kind);
   }
 
@@ -189,7 +189,7 @@ function paintPlanks(context: CanvasRenderingContext2D, kind: BlockKind) {
     [BlockKind.PinePlanks]: { boards: ['#725136', '#7c5839', '#69492f', '#896441'], seam: '#3f2c1e', dark: '#543b27', light: '#9c744b' },
     [BlockKind.AutumnPlanks]: { boards: ['#a66c3d', '#b07540', '#976033', '#b98048'], seam: '#5b3924', dark: '#7d4e2d', light: '#c88d52' },
   };
-  const style = styles[kind];
+  const style = styles[kind] ?? { boards: EXTRA_BLOCK_META[kind as ExtraBlockKind].palette, seam: EXTRA_BLOCK_META[kind as ExtraBlockKind].palette[0], dark: EXTRA_BLOCK_META[kind as ExtraBlockKind].palette[1] ?? EXTRA_BLOCK_META[kind as ExtraBlockKind].color, light: EXTRA_BLOCK_META[kind as ExtraBlockKind].palette.at(-1) ?? EXTRA_BLOCK_META[kind as ExtraBlockKind].color };
   context.clearRect(0, 0, 16, 16);
   for (let row = 0; row < 4; row += 1) {
     const joint = row % 2 === 0 ? 8 : 4;

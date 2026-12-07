@@ -3,7 +3,7 @@ import { companionAnimalName, storedAnimals } from '../game/taming';
 import { world } from '../game/world';
 import type { GalleryItemId, ItemKind, SelectedKind } from '../game/items';
 import { BlockKind } from '../game/voxel';
-import { isBed, isCarpet, isGlass, isPainting, isSlab, isSmallTrapdoor, isStair, isTrafficSign, slabSource, stairSource } from '../game/extraBlocks';
+import { isBed, isCarpet, isGlass, isPainting, isSlab, isSmallTrapdoor, isStair, isThinPlank, isTrafficSign, slabSource, stairSource } from '../game/extraBlocks';
 import { drawPainting } from '../game/paintingArt';
 import { getVitrailDesign, getVitrailIcon } from '../game/vitrailDesigns';
 import { brickTexture, texture } from '../game/textures';
@@ -187,6 +187,7 @@ export function ItemIcon({ kind }: { kind: SelectedKind }) {
       return <span className="block-swatch stair-block-icon"><img className="stair-icon-lower" src={blockIcon(source)} alt="" /><img className="stair-icon-upper" src={blockIcon(source)} alt="" /></span>;
     }
     if (isCarpet(kind)) return <img className="block-swatch block-icon" style={{ objectFit: 'cover', transform: 'scaleY(0.18)' }} src={blockIcon(kind)} alt={info.name} />;
+    if (isThinPlank(kind)) return <img className="block-swatch block-icon" style={{ objectFit: 'cover', transform: 'scaleY(0.12)' }} src={blockIcon(kind)} alt={info.name} />;
     if (isSlab(kind)) {
       const source = slabSource(kind) as BlockKind;
       return <img className="block-swatch block-icon" style={{ objectFit: 'cover', transform: 'scaleY(0.35)' }} src={blockIcon(source)} alt="" />;
