@@ -252,6 +252,7 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
   const floor = bounds.min.y;
   const pieces: Array<ReturnType<typeof splitGeometry>> = [];
   const colorAppearance = appearance;
+  const hero = outfit === 'saiyan' || outfit === 'vegeta' || outfit === 'goku' || outfit === 'rose';
   scene.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     const materials = Array.isArray(object.material) ? object.material : [object.material];
@@ -290,7 +291,7 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
         const kneeHeight = 0.24;
         const pivotY = floor + height * (part === 'head' ? 0.68 : part.endsWith('Arm') ? 0.7 : lowerLeg ? kneeHeight : hipHeight);
         const pivotX = part === 'head' ? 0 : side * width * (part.endsWith('Arm') ? outfit === 'saiyan' ? 0.24 : 0.28 : (outfit === 'trader' || outfit === 'king') ? 0.16 : 0.12);
-        const separation = part.endsWith('Arm') ? width * (outfit === 'delivery' ? 0.025 : outfit === 'military' ? 0.008 : outfit === 'king' ? 0.004 : 0.015) : part.endsWith('Leg') ? width * (outfit === 'police' || outfit === 'king' ? 0.0015 : 0.002) : 0;
+        const separation = part.endsWith('Arm') && !hero ? width * (outfit === 'delivery' ? 0.025 : outfit === 'military' ? 0.008 : outfit === 'king' ? 0.004 : 0.015) : part.endsWith('Leg') ? width * (outfit === 'police' || outfit === 'king' ? 0.0015 : 0.002) : 0;
         let pivot = rig[part];
         if (!pivot) {
           pivot = new Group();
@@ -322,8 +323,8 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
   }
   if (outfit === 'princess') addPrincessHair(rig.head ?? root, width, height, bounds.max.z - bounds.min.z, floor, rig.head ? -(floor + height * 0.68) : 0, appearance ? appearanceHairColor(appearance, 'girl') : undefined);
   if (outfit === 'saiyan') addSaiyanHairRig(rig, height);
-  rig.leftArm?.scale.set(1.22, 1, 1.22);
-  rig.rightArm?.scale.set(1.22, 1, 1.22);
+  rig.leftArm?.scale.set(hero ? 1 : 1.22, 1, hero ? 1 : 1.22);
+  rig.rightArm?.scale.set(hero ? 1 : 1.22, 1, hero ? 1 : 1.22);
   root.userData.rig = rig;
   root.userData.appearancePieces = appearancePieces;
   root.userData.armSwing = outfit === 'saiyan' ? 0.55 : 0.32;
