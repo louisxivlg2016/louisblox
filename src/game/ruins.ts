@@ -41,9 +41,9 @@ function siteFor(_type: RuinType, cx: number, cz: number, seed: number): RuinSit
   const x = cx * RUIN_SPACING + layout.ox + Math.floor(hash(cx, cz, type.length, seed) * 5) - 2;
   const z = cz * RUIN_SPACING + layout.oz + Math.floor(hash(cx, cz, type.length + 31, seed) * 5) - 2;
   const bounds = boundsFor(type, x, z);
-  const baseY = Math.max(SEA_LEVEL + 1, ...[
+  const baseY = Math.max(SEA_LEVEL + 1, Math.min(...[
     [bounds.minX, bounds.minZ], [bounds.maxX, bounds.minZ], [bounds.minX, bounds.maxZ], [bounds.maxX, bounds.maxZ], [x, z],
-  ].map(([px, pz]) => heightAt(px, pz, seed)));
+  ].map(([px, pz]) => heightAt(px, pz, seed))));
   return { type, x, z, baseY, seed };
 }
 
@@ -103,7 +103,7 @@ function foundation(site: RuinSite, put: Put, remove: Remove) {
     for (let z = bounds.minZ; z <= bounds.maxZ; z += 1) {
       const ground = heightAt(x, z, site.seed);
       for (let y = ground + 1; y <= site.baseY + layout.height + 2; y += 1) remove(x, y, z);
-      for (let y = ground + 1; y < site.baseY; y += 1) put(x, y, z, BlockKind.Stone);
+      for (let y = ground + 1; y < site.baseY; y += 1) put(x, y, z, BlockKind.Dirt);
       put(x, site.baseY, z, layout.foundation);
     }
   }

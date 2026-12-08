@@ -1,4 +1,4 @@
-import { heightAt, SEA_LEVEL } from './levels';
+import { heightAt, riverBankAt, riverSurfaceAt, SEA_LEVEL } from './levels';
 import { writeVillageChurch } from './constructionTemplates';
 import { BlockKind, voxelKey } from './voxel';
 import type { Voxel } from './voxel';
@@ -28,16 +28,35 @@ function builder(blocks: Map<string, Voxel>) {
 }
 
 export function villageChurchAt(site: Site, seed: number) {
-  const centerX = site.x;
-  const centerZ = site.z - 21;
-  return { centerX, centerZ, ground: floorAt(centerX, centerZ, seed) - 1, doorZ: centerZ + 6 };
+  let fallback: { centerX: number; centerZ: number } | null = null;
+  for (let radius = 0; radius <= 32; radius += 1) {
+    for (let dx = -radius; dx <= radius; dx += 1) for (let dz = -radius; dz <= radius; dz += 1) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue;
+      const centerX = site.x + dx;
+      const centerZ = site.z - 21 + dz;
+      fallback ??= { centerX, centerZ };
+      let dry = true;
+      for (let x = centerX - 5; x <= centerX + 5 && dry; x += 1) for (let z = centerZ - 8; z <= centerZ + 8 && dry; z += 1) {
+        if (heightAt(x, z, seed) <= SEA_LEVEL + 1 || riverSurfaceAt(x, z, seed) !== null || riverBankAt(x, z, seed)) dry = false;
+      }
+      if (!dry) continue;
+      const ground = Math.max(...[-4, 0, 4].flatMap((x) => [-6, 0, 6].map((z) => heightAt(centerX + x, centerZ + z, seed))));
+      return { centerX, centerZ, ground, doorZ: centerZ + 6 };
+    }
+  }
+  const { centerX, centerZ } = fallback ?? { centerX: site.x, centerZ: site.z - 21 };
+  const ground = Math.max(SEA_LEVEL + 2, ...[-4, 0, 4].flatMap((x) => [-6, 0, 6].map((z) => heightAt(centerX + x, centerZ + z, seed))));
+  return { centerX, centerZ, ground, doorZ: centerZ + 6 };
 }
 
 export function smallChurchBlocks(site: Site, seed: number): Voxel[] {
-  const centerX = site.x;
-  const centerZ = site.z - 21;
+  const { centerX, centerZ, ground } = villageChurchAt(site, seed);
   const blocks = new Map<string, Voxel>();
-  writeVillageChurch(builder(blocks), centerX, floorAt(centerX, centerZ, seed) - 1, centerZ);
+  const put = builder(blocks);
+  for (let x = centerX - 4; x <= centerX + 4; x += 1) for (let z = centerZ - 6; z <= centerZ + 6; z += 1) {
+    for (let y = heightAt(x, z, seed) + 1; y <= ground; y += 1) put(x, y, z, BlockKind.Dirt);
+  }
+  writeVillageChurch(put, centerX, ground, centerZ);
   return [...blocks.values()];
 }
 
