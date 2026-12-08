@@ -1321,7 +1321,8 @@
       .boutique-customization > .appearance-section { position: relative; z-index: 3; grid-column: 1 / -1; grid-row: 2; }
       .boutique-column-title { margin: 0 0 12px; color: #f2e5bd; font-size: 15px; text-align: center; }
       .outfit-categories { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 14px; }
-      .outfit-category { min-height: 38px; padding: 7px 11px; color: #d9e5d3; background: #24362a; border: 1px solid #526b58; cursor: pointer; touch-action: manipulation; }
+      .outfit-category { width: 132px; min-height: 38px; padding: 4px; color: #d9e5d3; background: #24362a; border: 1px solid #526b58; cursor: pointer; touch-action: manipulation; }
+      .outfit-category img { display: block; width: 100%; max-height: 104px; object-fit: contain; }
       .outfit-category.active { color: #fff1b0; background: #415239; border-color: #d8b34b; }
       .boutique-customization .outfit-grid { grid-template-columns: 1fr; margin: 0 0 16px; }
       .boutique-customization .appearance-section { margin: 0; }
@@ -1491,7 +1492,7 @@
       .world-loading-content strong { color: #ffb128; font-size: clamp(22px, 3vw, 36px); letter-spacing: 2px; }
       .world-loading-content span { font-size: clamp(12px, 1.6vw, 16px); font-weight: 700; }
       .world-loading-mode-image { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; background: #111b29; border: 0; image-rendering: pixelated; }
-      .world-loading-overlay[data-mode="christmas"] .world-loading-mode-image { object-fit: contain; padding: clamp(10px, 3vw, 42px); box-sizing: border-box; background: #8fc4e5; }
+      .world-loading-overlay[data-mode="christmas"] .world-loading-mode-image { object-fit: cover; background: #8fc4e5; }
       .world-loading-season { color: #ffdc78; font-size: clamp(13px, 1.8vw, 18px); font-weight: 900; }
       .world-loading-content .world-loading-mode-name { color: #fff; font-size: clamp(16px, 2.4vw, 24px); }
       .world-loading-dots { display: flex; gap: 9px; }
@@ -1515,6 +1516,15 @@
         .touch-actions, .plane-touch-actions { bottom: 96px; }
       }
       .christmas-rewards-toggle { position: absolute; top: 18px; right: 166px; min-height: 48px; padding: 8px 14px; color: #fff7cf; font-size: 12px; font-weight: 900; background: #a52d36; border: 2px solid #f0c65d; box-shadow: 0 3px 0 #55171d; cursor: pointer; touch-action: manipulation; }
+      .vehicle-color-toggle { position: absolute; right: 18px; bottom: 112px; min-height: 44px; padding: 8px 12px; color: #fff; background: #355e91; border: 2px solid #a9c9ef; box-shadow: 0 3px 0 #1d3554; cursor: pointer; touch-action: manipulation; }
+      .vehicle-color-backdrop { z-index: 55; }
+      .vehicle-color-panel { position: relative; width: min(520px, 100%); padding: 28px; background: #1e2b38; border: 2px solid #6c92b9; }
+      .vehicle-color-panel h2 { margin: 0 0 18px; color: #fff; }
+      .vehicle-color-close { position: absolute; top: 12px; right: 12px; }
+      .vehicle-color-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
+      .vehicle-color-swatch { aspect-ratio: 1; border: 3px solid rgba(255,255,255,.35); cursor: pointer; }
+      .vehicle-color-swatch.active { border-color: #ffe28a; outline: 2px solid #fff; }
+      @media (max-width: 600px) { .vehicle-color-grid { grid-template-columns: repeat(4, 1fr); } }
       .christmas-rewards-backdrop { z-index: 55; }
       .christmas-rewards-panel { position: relative; width: min(900px, 100%); max-height: calc(100dvh - 36px); padding: 28px; overflow-y: auto; color: #eaf2e4; background: linear-gradient(rgba(20,55,35,.97), rgba(50,22,28,.97)); border: 3px solid #d8b653; }
       .christmas-rewards-panel h2 { margin: 0 0 10px; color: #ffe48b; }
@@ -1524,6 +1534,11 @@
       .christmas-welcome-gift { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; padding: 14px; background: rgba(255,255,255,.08); border: 2px solid #8db477; }
       .christmas-welcome-gift > div { display: grid; gap: 6px; }
       .christmas-welcome-gift span { color: #d8e7d0; font-size: 12px; }
+      .christmas-mission-list { display: grid; gap: 8px; margin-bottom: 18px; }
+      .christmas-mission-list h3 { margin: 0; color: #ffe48b; }
+      .christmas-mission-list > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; background: rgba(13,30,20,.62); border-left: 3px solid #8db477; }
+      .christmas-mission-list > div.complete { border-left-color: #ffda72; opacity: .8; }
+      .christmas-mission-list strong { color: #ffda72; white-space: nowrap; }
       .christmas-reward-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
       .christmas-reward-card { display: grid; justify-items: center; gap: 8px; padding: 12px; background: rgba(13,30,20,.78); border: 2px solid #779565; text-align: center; }
       .christmas-reward-card img { width: 110px; height: 150px; object-fit: contain; }

@@ -2,7 +2,6 @@ import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { createPortal, useFrame } from '@react-three/fiber';
 import { Box3, Mesh, Vector3 } from 'three';
-import { hideCharacterHair } from '../game/characterAppearance';
 import type { Object3D } from 'three';
 import { animateCharacterRig, createCharacterRig, recolorCharacterRig } from '../game/characterRig';
 import type { Ref, ReactNode } from 'react';
@@ -99,15 +98,6 @@ function FullCharacter({ outfit, moving, airborne, remote = false, seated = fals
   const scale = (outfit === 'elf' ? 1.45 : 2.05) / fullCharacterHeights[outfit];
   const character = useMemo(() => {
     const source = scene.clone(true);
-    if (headAccessory || hideHair) {
-      const bounds = new Box3().setFromObject(source);
-      source.traverse((object) => {
-        if (!(object instanceof Mesh)) return;
-        const materials = Array.isArray(object.material) ? object.material : [object.material];
-        const hidden = materials.map((material) => hideCharacterHair(material, object.geometry, bounds, hideHair));
-        object.material = Array.isArray(object.material) ? hidden : hidden[0];
-      });
-    }
     if (outfit === 'soldier') {
       const sideHair: Object3D[] = [];
       source.traverse((object) => {

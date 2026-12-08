@@ -125,14 +125,14 @@ function riverDistanceAt(x: number, z: number, seed: number) {
 }
 
 export function riverSurfaceAt(x: number, z: number, seed: number) {
-  if (biomeAt(x, z, seed) === 'winter' || riverDistanceAt(x, z, seed) >= 0.045) return null;
+  if (biomeAt(x, z, seed) === 'winter' || riverDistanceAt(x, z, seed) >= 0.025) return null;
   return heightAt(x, z, seed) + 1;
 }
 
 export function riverBankAt(x: number, z: number, seed: number) {
   if (biomeAt(x, z, seed) === 'winter') return false;
   const distance = riverDistanceAt(x, z, seed);
-  return distance >= 0.045 && distance < 0.075;
+  return distance >= 0.025 && distance < 0.05;
 }
 
 export function heightAt(x: number, z: number, seed: number) {
@@ -148,9 +148,12 @@ export function heightAt(x: number, z: number, seed: number) {
     const detail = noise(x / 11, z / 11, seed + 19) * 0.34;
     const jungleRoll = biome === 'jungle' ? noise(x / 23, z / 23, seed + 107) * 3 : 0;
     height = Math.floor(3.5 + (broad + detail) * 7 + jungleRoll);
-    if (biome !== 'desert') height = hillHeightAt(x, z, seed, height);
+    if (biome !== 'desert') {
+      height = hillHeightAt(x, z, seed, height);
+      if (height > 10) height += Math.floor(noise(x / 6, z / 6, seed + 733) * 2);
+    }
     const riverDistance = riverDistanceAt(x, z, seed);
-    if (riverDistance < 0.045) {
+    if (riverDistance < 0.025) {
       const carve = 1 - riverDistance / 0.025;
       height = Math.max(1, Math.floor(height - (height > 10 ? 1 + carve : 2 + carve * 4)));
     }
@@ -238,7 +241,7 @@ export function generateChunk(cx: number, cz: number, seed = 73421): GeneratedCh
           else kind = BlockKind.Grass;
         } else if (y >= height - 3) {
           if (biome === 'winter' && height > 14) kind = y >= height - 2 ? BlockKind.Snow : BlockKind.Stone;
-          else kind = biome === 'desert' || beach ? BlockKind.Sand : BlockKind.Dirt;
+          else kind = biome === 'desert' || beach ? BlockKind.Sand : height > 10 ? BlockKind.Stone : BlockKind.Dirt;
         }
         put(x, y, z, kind);
       }

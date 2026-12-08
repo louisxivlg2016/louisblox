@@ -22,6 +22,7 @@ import { useVehicleSteeringStore } from './vehicleSteering';
 import { nearestVillageAt, tradeCityAt } from './villages';
 import { useNavigationStore } from './navigation';
 import { playerIdentity } from './playerIdentity';
+import { useChristmasStore } from './christmasRewards';
 export { METRO_LENGTH, PLANE_SCALE, TRAIN_LENGTH } from './vehicleTypes';
 
 const isVehicleFoliage = (kind: BlockKind) => kind === BlockKind.Leaves || kind === BlockKind.PineLeaves || kind === BlockKind.AutumnLeaves || kind === BlockKind.JungleLeaves;
@@ -191,6 +192,7 @@ export function mountEntity(world: World, vehicle: Entity, kind: MountKind, role
   mount.landing = false;
   mount.cabinPosition = walkable ? new Vector3(...seatOffset(kind, role, 0)) : null;
   useGameStore.getState().setRiding(kind, role);
+  if (kind === 'sleigh') useChristmasStore.getState().recordSleighRide();
   useGameStore.setState({ cameraMode: 'first' });
   useGameStore.getState().setNotice(
     kind === 'horse' ? role === 'passenger' ? translate('Passager du cheval · E : descendre', 'Horse passenger · E: dismount') : vehicle.get(HorseRider)?.saddled ? translate('Cheval sellé · WASD : le guider · Espace : sauter · E : descendre', 'Saddled horse · WASD: guide · Space: jump · E: dismount') : translate('Cheval sans selle · WASD / flèches : le guider · Espace : sauter · E : descendre', 'Unsaddled horse · WASD / arrows: guide · Space: jump · E: dismount')

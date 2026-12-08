@@ -25,10 +25,9 @@ function house(blocks: Voxel[], centerX: number, centerZ: number, color: BlockKi
     const beam = x === centerX - 5 || x === centerX + 5;
     for (let y = 8; y <= 13; y += 1) {
       const door = z === centerZ + 4 && x === centerX && y <= 9;
-      const window = y >= 9 && y <= 10 && (x + z) % 4 === 0;
-      if (!door) put(blocks, x, y, z, window ? BlockKind.Glass : beam ? BlockKind.Wood : color);
+      const window = y >= 9 && y <= 10 && (beam ? Math.abs(z - centerZ) === 2 : Math.abs(x - centerX) === 2);
+      if (!door) put(blocks, x, y, z, window ? BlockKind.Glass : y <= 11 ? color : BlockKind.RedBrick);
     }
-    put(blocks, x, 11, z, GARLAND_COLORS[Math.abs(x + z) % GARLAND_COLORS.length]);
   }
   put(blocks, centerX, 8, centerZ + 4, BlockKind.DoorBlack);
   put(blocks, centerX, 9, centerZ + 4, BlockKind.DoorBlack);

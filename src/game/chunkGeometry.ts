@@ -416,7 +416,7 @@ export function buildChunkGeometry(blocks: Voxel[], blockIndex: Map<string, Voxe
       const mirrorU = isGlass(block.kind) && (face.direction[0] !== 0 ? block.z % 2 !== 0 : block.x % 2 !== 0);
       const mirrorV = isGlass(block.kind) && (face.direction[1] !== 0 ? block.z % 2 !== 0 : block.y % 2 !== 0);
       const uvKey = faceTexture(block, face.direction);
-      if (groupName === 'opaque') {
+      if (groupName === 'opaque' && block.kind === BlockKind.Stone) {
         opaqueRecords.push({ block, face, uvKey, color, mirrorU, mirrorV });
         continue;
       }

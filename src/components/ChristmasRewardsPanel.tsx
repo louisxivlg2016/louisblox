@@ -21,6 +21,9 @@ export function ChristmasRewardsPanel() {
   const open = useChristmasStore((state) => state.open);
   const giftClaimed = useChristmasStore((state) => state.giftClaimed);
   const unlocked = useChristmasStore((state) => state.unlocked);
+  const purchases = useChristmasStore((state) => state.purchases);
+  const sales = useChristmasStore((state) => state.sales);
+  const sleighDriven = useChristmasStore((state) => state.sleighDriven);
   const setOpen = useChristmasStore((state) => state.setOpen);
   const claimWelcomeGift = useChristmasStore((state) => state.claimWelcomeGift);
   const unlockOutfit = useChristmasStore((state) => state.unlockOutfit);
@@ -47,6 +50,12 @@ export function ChristmasRewardsPanel() {
       <div className="christmas-welcome-gift">
         <div><strong>{translate('Cadeau de bienvenue du sapin', 'Welcome gift from the tree', 'Regalo de bienvenida del árbol')}</strong><span>{translate('50 pièces + le costume Bonhomme de neige', '50 coins + the Snowman costume', '50 monedas + el disfraz de Muñeco de nieve')}</span></div>
         <button type="button" className="primary-button" disabled={giftClaimed} onClick={claimGift}>{giftClaimed ? translate('Cadeau reçu', 'Gift claimed', 'Regalo recibido') : translate('Ouvrir le cadeau', 'Open gift', 'Abrir regalo')}</button>
+      </div>
+      <div className="christmas-mission-list">
+        <h3>{translate('Missions du Village', 'Village missions', 'Misiones del Pueblo')}</h3>
+        <div className={unlocked.includes('elf') ? 'complete' : ''}><span>{translate('Acheter 2 objets dans les commerces', 'Buy 2 items from the shops', 'Compra 2 objetos en las tiendas')}</span><strong>{unlocked.includes('elf') ? translate('Lutin débloqué', 'Elf unlocked', 'Elfo desbloqueado') : `${Math.min(purchases, 2)}/2`}</strong></div>
+        <div className={unlocked.includes('santa') ? 'complete' : ''}><span>{translate('Vendre 3 objets dans les commerces', 'Sell 3 items to the shops', 'Vende 3 objetos en las tiendas')}</span><strong>{unlocked.includes('santa') ? translate('Père Noël débloqué', 'Santa unlocked', 'Papá Noel desbloqueado') : `${Math.min(sales, 3)}/3`}</strong></div>
+        <div className={sleighDriven ? 'complete' : ''}><span>{translate('Conduire le traîneau', 'Drive the sleigh', 'Conduce el trineo')}</span><strong>{sleighDriven ? translate('Renne débloqué', 'Reindeer unlocked', 'Reno desbloqueado') : '0/1'}</strong></div>
       </div>
       <div className="christmas-reward-grid">
         {rewards.map(({ kind, image }) => {

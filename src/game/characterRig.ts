@@ -10,7 +10,7 @@ import type { OutfitKind } from './outfits';
 type Part = 'body' | 'head' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg' | 'leftLowerLeg' | 'rightLowerLeg';
 type AppearancePiece = { geometry: BufferGeometry; material: Material; bounds: Box3; allowGrayHair: boolean; princessHair: boolean; outfit?: OutfitKind | 'classic-girl' | 'classic-boy'; meshNames: string[] };
 type Rig = Partial<Record<Exclude<Part, 'body'>, Group>> & { hair?: Group };
-const CENTER_PIECE_OUTFITS = new Set(['delivery', 'police', 'worker', 'thief', 'diver', 'miner', 'trader', 'king', 'saiyan', 'vegeta', 'goku', 'rose']);
+const CENTER_PIECE_OUTFITS = new Set(['police', 'worker', 'thief', 'diver', 'miner', 'trader', 'king']);
 const CAPPED_LEG_OUTFITS = new Set(['police', 'worker', 'miner']);
 
 type CutVertex = { position: Vector3; values: Record<string, number[]> };

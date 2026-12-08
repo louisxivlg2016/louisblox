@@ -44,18 +44,6 @@ import warriorArenaUrl from '../../assets/menu/warrior-arena.webp';
 import warriorArenaEnUrl from '../../assets/menu/english/warrior-arena.webp';
 import warriorArenaEsUrl from '../../assets/menu/spanish/arena-de-combate.webp';
 import charactersLoadingUrl from '../../assets/loading/characters.webp';
-import jobsFrLoadingUrl from '../../assets/loading/jobs.webp';
-import jobsEnLoadingUrl from '../../assets/loading/jobs-en.webp';
-import jobsEsLoadingUrl from '../../assets/loading/jobs-es.webp';
-import royalsFrLoadingUrl from '../../assets/loading/royals.webp';
-import royalsEnLoadingUrl from '../../assets/loading/royals-en.webp';
-import royalsEsLoadingUrl from '../../assets/loading/royals-es.webp';
-import battleArenaFrLoadingUrl from '../../assets/loading/battle-arena.webp';
-import battleArenaEnLoadingUrl from '../../assets/loading/battle-arena-en.webp';
-import battleArenaEsLoadingUrl from '../../assets/loading/battle-arena-es.webp';
-import christmasFrLoadingUrl from '../../assets/loading/christmas-fr.webp';
-import christmasEnLoadingUrl from '../../assets/loading/christmas-en.webp';
-import christmasEsLoadingUrl from '../../assets/loading/christmas-es.webp';
 import citiesFrUrl from '../../assets/menu/cities.webp';
 import citiesEnUrl from '../../assets/menu/english/built-city.webp';
 import citiesEsUrl from '../../assets/menu/spanish/ciudad-contruida.webp';
@@ -165,13 +153,9 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const [pirateTeam, setPirateTeam] = useState<'red' | 'blue'>('red');
   const currentMode = useGameStore((state) => state.gameplayMode);
   const currentTemplate = useGameStore((state) => state.worldTemplate);
-  const jobsLoadingUrl = translate(jobsFrLoadingUrl, jobsEnLoadingUrl, jobsEsLoadingUrl);
-  const royalsLoadingUrl = translate(royalsFrLoadingUrl, royalsEnLoadingUrl, royalsEsLoadingUrl);
-  const battleArenaLoadingUrl = translate(battleArenaFrLoadingUrl, battleArenaEnLoadingUrl, battleArenaEsLoadingUrl);
-  const christmasLoadingUrl = translate(christmasFrLoadingUrl, christmasEnLoadingUrl, christmasEsLoadingUrl);
   const loadingCard = MODE_CARDS().find((card) => card.mode === (loadingSelection.current?.mode ?? currentMode) && (!card.template || card.template === (loadingSelection.current?.template ?? currentTemplate)));
-  const loadingImage = loadingCard?.mode === 'christmas' ? christmasLoadingUrl : loadingCard?.template === 'warrior-arena' ? loadingCard.image : loadingCard?.mode === 'battle' ? battleArenaLoadingUrl : loadingCard?.mode === 'city-ancient' ? royalsLoadingUrl : loadingCard?.mode === 'roleplay' || loadingCard?.mode === 'city-modern' ? jobsLoadingUrl : charactersLoadingUrl;
-  const loadingImages = (loadingCard?.mode === 'christmas' ? [loadingImage] : [loadingImage, charactersLoadingUrl, jobsLoadingUrl, royalsLoadingUrl, battleArenaLoadingUrl]).filter((image): image is string => Boolean(image)).filter((image, index, images) => images.indexOf(image) === index);
+  const loadingImage = loadingCard?.mode === 'survival' || loadingCard?.mode === 'creative' ? charactersLoadingUrl : loadingCard?.image ?? charactersLoadingUrl;
+  const loadingImages = [loadingImage].filter((image): image is string => Boolean(image));
   const [browseMode, setBrowseMode] = useState<GameplayMode>(currentMode);
   useEffect(() => {
     try {

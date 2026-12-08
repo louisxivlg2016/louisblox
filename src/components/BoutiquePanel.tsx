@@ -40,6 +40,28 @@ import snowmanAvatarUrl from '../../assets/avatars/outfits/models/snowman.png';
 import elfAvatarUrl from '../../assets/avatars/outfits/models/elf.png';
 import reindeerAvatarUrl from '../../assets/avatars/outfits/models/reindeer.png';
 import santaAvatarUrl from '../../assets/avatars/outfits/models/santa.png';
+import allCategoryUrl from '../../assets/categories/all.webp';
+import adventureFrCategoryUrl from '../../assets/categories/adventure-fr.webp';
+import adventureEnCategoryUrl from '../../assets/categories/adventure-en.webp';
+import adventureEsCategoryUrl from '../../assets/categories/adventure-es.webp';
+import heroesFrCategoryUrl from '../../assets/categories/heroes-fr.webp';
+import heroesEnCategoryUrl from '../../assets/categories/heroes-en.webp';
+import heroesEsCategoryUrl from '../../assets/categories/heroes-es.webp';
+import royaltyFrCategoryUrl from '../../assets/categories/royalty-fr.webp';
+import royaltyEnCategoryUrl from '../../assets/categories/royalty-en.webp';
+import royaltyEsCategoryUrl from '../../assets/categories/royalty-es.webp';
+import jobsFrCategoryUrl from '../../assets/categories/jobs-fr.webp';
+import jobsEnCategoryUrl from '../../assets/categories/jobs-en.webp';
+import jobsEsCategoryUrl from '../../assets/categories/jobs-es.webp';
+import christmasFrCategoryUrl from '../../assets/loading/christmas-fr.webp';
+import christmasEnCategoryUrl from '../../assets/loading/christmas-en.webp';
+import christmasEsCategoryUrl from '../../assets/loading/christmas-es.webp';
+
+const OUTFIT_CATEGORY_IMAGES = {
+  fr: { adventure: adventureFrCategoryUrl, heroes: heroesFrCategoryUrl, royalty: royaltyFrCategoryUrl, jobs: jobsFrCategoryUrl, classics: allCategoryUrl, christmas: christmasFrCategoryUrl },
+  en: { adventure: adventureEnCategoryUrl, heroes: heroesEnCategoryUrl, royalty: royaltyEnCategoryUrl, jobs: jobsEnCategoryUrl, classics: allCategoryUrl, christmas: christmasEnCategoryUrl },
+  es: { adventure: adventureEsCategoryUrl, heroes: heroesEsCategoryUrl, royalty: royaltyEsCategoryUrl, jobs: jobsEsCategoryUrl, classics: allCategoryUrl, christmas: christmasEsCategoryUrl },
+} as const;
 import { translate, useLanguageStore } from '../game/language';
 import { saveWorld } from '../game/save';
 import { world } from '../game/world';
@@ -55,7 +77,7 @@ type OutfitCategory = 'all' | 'classics' | 'heroes' | 'royalty' | 'jobs' | 'adve
 const OUTFIT_CATEGORY_ITEMS: Record<Exclude<OutfitCategory, 'all'>, OutfitKind[]> = {
   classics: ['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery'],
   heroes: ['saiyan', 'vegeta', 'goku', 'rose'],
-  royalty: ['king', 'princess', 'louis14', 'louis15'],
+  royalty: ['king', 'princess', 'louis14', 'louis15', 'knight'],
   jobs: ['military', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'delivery'],
   adventure: ['knight', 'explorer', 'pirate', 'corsair', 'thief', 'diver'],
   christmas: ['snowman', 'elf', 'reindeer', 'santa'],
@@ -125,7 +147,7 @@ export function BoutiquePanel() {
           <section className="boutique-outfits-column" aria-label={translate('Costumes et perruques', 'Costumes and wigs')}>
             <h3 className="boutique-column-title">{translate('Costumes', 'Costumes')}</h3>
             {!warrior && <div className="outfit-categories" role="tablist" aria-label={translate('Catégories de costumes', 'Costume categories', 'Categorías de disfraces')}>
-              {(Object.keys(OUTFIT_CATEGORY_NAMES()) as OutfitCategory[]).map((category) => <button key={category} type="button" role="tab" data-outfit-category={category} className={`outfit-category ${outfitCategory === category ? 'active' : ''}`} aria-selected={outfitCategory === category} onClick={() => setOutfitCategory(category)}>{OUTFIT_CATEGORY_NAMES()[category]}</button>)}
+              {(Object.keys(OUTFIT_CATEGORY_NAMES()) as OutfitCategory[]).map((category) => <button key={category} type="button" role="tab" data-outfit-category={category} className={`outfit-category ${outfitCategory === category ? 'active' : ''}`} aria-selected={outfitCategory === category} onClick={() => setOutfitCategory(category)}>{category === 'all' ? <img src={allCategoryUrl} alt={OUTFIT_CATEGORY_NAMES()[category]} /> : <img src={OUTFIT_CATEGORY_IMAGES[language][category as Exclude<OutfitCategory, 'all'>]} alt={OUTFIT_CATEGORY_NAMES()[category]} />}</button>)}
             </div>}
             <div className="outfit-grid">
               {(warrior ? WARRIOR_OUTFITS : OUTFIT_ORDER.filter((kind) => isChristmasOutfitAvailable(kind) && (outfitCategory === 'all' || OUTFIT_CATEGORY_ITEMS[outfitCategory].includes(kind)))).map((kind) => {

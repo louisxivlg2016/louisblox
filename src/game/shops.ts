@@ -17,6 +17,7 @@ import { spawnAnimal } from './animals';
 import { reportAnimalSpawn } from './animalSync';
 import { DAY_DURATION } from './dayNight';
 import { allowsConstruction } from './worldMode';
+import { useChristmasStore } from './christmasRewards';
 
 export function selectedItemPrice(kind: SelectedKind) {
   if (kind === 'hand') return 0;
@@ -170,6 +171,7 @@ export function useShopBlock(world: World, block: Voxel) {
       return true;
     }
     changeInventory(shop.item, count);
+    useChristmasStore.getState().recordPurchase(count);
     store.setNotice(translate(`${itemName} ×${count} acheté pour ${price} pièces.`, `${itemName} ×${count} bought for ${price} coins.`));
     return true;
   }
@@ -179,6 +181,7 @@ export function useShopBlock(world: World, block: Voxel) {
       return true;
     }
     changeInventory(shop.item, -count);
+    useChristmasStore.getState().recordSale(count);
     store.addCoins(price);
     store.setNotice(translate(`${itemName} ×${count} vendu pour ${price} pièces.`, `${itemName} ×${count} sold for ${price} coins.`));
     return true;

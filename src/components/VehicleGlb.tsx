@@ -77,6 +77,7 @@ function Model({ kind, color, interior }: { kind: 'car' | 'plane' | 'train' | 'm
       object.material = Array.isArray(object.material) ? object.material.map((material) => material.clone()) : object.material.clone();
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of materials) {
+        if (kind === 'car') material.color.set(color);
         material.transparent = false;
         material.opacity = 1;
         material.depthWrite = true;
@@ -125,7 +126,7 @@ function Model({ kind, color, interior }: { kind: 'car' | 'plane' | 'train' | 'm
     if (uniformScale) clone.rotation.y = Math.PI;
     clone.position.set(-center.x, -box.min.y * clone.scale.y, -center.z);
     return clone;
-  }, [scene, modelKind, interior, kind]);
+  }, [scene, modelKind, interior, kind, color]);
   return <primitive object={model} />;
 }
 
