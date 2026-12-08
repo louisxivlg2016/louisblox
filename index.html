@@ -383,11 +383,11 @@
         .settings-panel .controls-hint strong { display: block; min-width: 0; }
       }
       .outfit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin: 20px 0; }
-      .outfit-card { display: grid; grid-template-columns: 38px 1fr; gap: 5px 10px; padding: 12px; color: #edf1e9; text-align: left; background: #24362a; border: 2px solid #526b58; cursor: pointer; }
+      .outfit-card { display: grid; grid-template-columns: 38px 1fr; gap: 5px 10px; min-width: 0; padding: 12px; color: #edf1e9; text-align: left; background: #24362a; border: 2px solid #526b58; cursor: pointer; }
       .outfit-card.active { border-color: #d8b34b; background: #3d4930; }
       .outfit-swatch { grid-row: 1 / span 3; width: 34px; height: 44px; border: 2px solid rgba(255,255,255,.3); }
-      .outfit-card:has(.outfit-character-image) { grid-template-columns: 104px 1fr; }
-      .outfit-character-image { width: 100px; height: 134px; object-fit: contain; object-position: center; image-rendering: pixelated; background: #35434c; }
+      .outfit-card:has(.outfit-character-image) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; align-content: start; padding: 10px; text-align: center; }
+      .outfit-character-image { grid-row: auto; justify-self: center; width: 132px; max-width: 100%; height: 176px; object-fit: contain; object-position: center; image-rendering: pixelated; background: #35434c; }
       .outfit-card small { color: #b6c7b2; line-height: 1.35; }
       .outfit-selected { color: #f2cc62; font-size: 10px; font-weight: 700; }
       .boutique-hint { margin-bottom: 16px; color: #a8b9a4; font-size: 11px; }
@@ -1324,7 +1324,9 @@
       .outfit-category { width: 132px; min-height: 38px; padding: 4px; color: #d9e5d3; background: #24362a; border: 1px solid #526b58; cursor: pointer; touch-action: manipulation; }
       .outfit-category img { display: block; width: 100%; max-height: 104px; object-fit: contain; }
       .outfit-category.active { color: #fff1b0; background: #415239; border-color: #d8b34b; }
-      .boutique-customization .outfit-grid { grid-template-columns: 1fr; margin: 0 0 16px; }
+      .boutique-customization .outfit-grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); margin: 0 0 16px; }
+      .boutique-customization .wig-grid { grid-template-columns: 1fr; }
+      .boutique-customization .wig-grid .outfit-card { text-align: left; }
       .boutique-customization .appearance-section { margin: 0; }
       .boutique-customization .appearance-section > .boutique-column-title { margin: 0; }
       @media (min-width: 901px) {
@@ -1339,7 +1341,7 @@
       @media (max-width: 900px) {
         .boutique-customization { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .boutique-dressing-room { position: relative; grid-column: 1 / -1; grid-row: 1; justify-self: center; }
-        .boutique-outfits-column { grid-column: 1; grid-row: 2; }
+        .boutique-outfits-column { grid-column: 1 / -1; grid-row: 2; }
         .boutique-customization > .appearance-section { grid-column: 1 / -1; grid-row: 3; }
       }
       @media (max-width: 700px) {

@@ -11,35 +11,35 @@ import shopFrUrl from '../../assets/menu/shop.webp';
 import shopEnUrl from '../../assets/menu/english/shop.webp';
 import shopEsUrl from '../../assets/menu/spanish/tienda.webp';
 import settingsButtonUrl from '../../assets/ui/settings-button.webp';
-import defaultBoyUrl from '../../assets/avatars/outfits/models/default-boy.png';
-import defaultGirlUrl from '../../assets/avatars/outfits/models/default-girl.png';
-import kingAvatarUrl from '../../assets/avatars/outfits/models/king.png';
-import militaryAvatarUrl from '../../assets/avatars/outfits/models/military.png';
-import knightAvatarUrl from '../../assets/avatars/outfits/models/knight.png';
-import explorerAvatarUrl from '../../assets/avatars/outfits/models/explorer.png';
-import princessAvatarUrl from '../../assets/avatars/outfits/models/princess.png';
-import louis14AvatarUrl from '../../assets/avatars/outfits/models/louis14.png';
-import louis15AvatarUrl from '../../assets/avatars/outfits/models/louis15.png';
-import pirateAvatarUrl from '../../assets/avatars/outfits/models/pirate.png';
-import corsairAvatarUrl from '../../assets/avatars/outfits/models/corsair.png';
-import footballerAvatarUrl from '../../assets/avatars/outfits/models/footballer.png';
-import firefighterAvatarUrl from '../../assets/avatars/outfits/models/firefighter.png';
-import workerAvatarUrl from '../../assets/avatars/outfits/models/worker.png';
-import policeAvatarUrl from '../../assets/avatars/outfits/models/police.png';
-import soldierAvatarUrl from '../../assets/avatars/outfits/models/soldier.png';
-import traderAvatarUrl from '../../assets/avatars/outfits/models/trader.png';
-import minerAvatarUrl from '../../assets/avatars/outfits/models/miner.png';
-import diverAvatarUrl from '../../assets/avatars/outfits/models/diver.png';
-import thiefAvatarUrl from '../../assets/avatars/outfits/models/thief.png';
-import deliveryAvatarUrl from '../../assets/avatars/outfits/models/delivery.png';
-import saiyanAvatarUrl from '../../assets/avatars/outfits/models/saiyan.png';
-import vegetaAvatarUrl from '../../assets/avatars/outfits/models/vegeta.png';
-import gokuAvatarUrl from '../../assets/avatars/outfits/models/goku.png';
-import roseAvatarUrl from '../../assets/avatars/outfits/models/rose.png';
-import snowmanAvatarUrl from '../../assets/avatars/outfits/models/snowman.png';
-import elfAvatarUrl from '../../assets/avatars/outfits/models/elf.png';
-import reindeerAvatarUrl from '../../assets/avatars/outfits/models/reindeer.png';
-import santaAvatarUrl from '../../assets/avatars/outfits/models/santa.png';
+import defaultBoyUrl from '../../assets/avatars/outfits/portraits/default-boy.webp';
+import defaultGirlUrl from '../../assets/avatars/outfits/portraits/default-girl.webp';
+import kingAvatarUrl from '../../assets/avatars/outfits/portraits/king.webp';
+import militaryAvatarUrl from '../../assets/avatars/outfits/portraits/military.webp';
+import knightAvatarUrl from '../../assets/avatars/outfits/portraits/knight.webp';
+import explorerAvatarUrl from '../../assets/avatars/outfits/portraits/explorer.webp';
+import princessAvatarUrl from '../../assets/avatars/outfits/portraits/princess.webp';
+import louis14AvatarUrl from '../../assets/avatars/outfits/portraits/louis14.webp';
+import louis15AvatarUrl from '../../assets/avatars/outfits/portraits/louis15.webp';
+import pirateAvatarUrl from '../../assets/avatars/outfits/portraits/pirate.webp';
+import corsairAvatarUrl from '../../assets/avatars/outfits/portraits/corsair.webp';
+import footballerAvatarUrl from '../../assets/avatars/outfits/portraits/footballer.webp';
+import firefighterAvatarUrl from '../../assets/avatars/outfits/portraits/firefighter.webp';
+import workerAvatarUrl from '../../assets/avatars/outfits/portraits/worker.webp';
+import policeAvatarUrl from '../../assets/avatars/outfits/portraits/police.webp';
+import soldierAvatarUrl from '../../assets/avatars/outfits/portraits/soldier.webp';
+import traderAvatarUrl from '../../assets/avatars/outfits/portraits/trader.webp';
+import minerAvatarUrl from '../../assets/avatars/outfits/portraits/miner.webp';
+import diverAvatarUrl from '../../assets/avatars/outfits/portraits/diver.webp';
+import thiefAvatarUrl from '../../assets/avatars/outfits/portraits/thief.webp';
+import deliveryAvatarUrl from '../../assets/avatars/outfits/portraits/delivery.webp';
+import saiyanAvatarUrl from '../../assets/avatars/outfits/portraits/saiyan.webp';
+import vegetaAvatarUrl from '../../assets/avatars/outfits/portraits/vegeta.webp';
+import gokuAvatarUrl from '../../assets/avatars/outfits/portraits/goku.webp';
+import roseAvatarUrl from '../../assets/avatars/outfits/portraits/rose.webp';
+import snowmanAvatarUrl from '../../assets/avatars/outfits/portraits/snowman.webp';
+import elfAvatarUrl from '../../assets/avatars/outfits/portraits/elf.webp';
+import reindeerAvatarUrl from '../../assets/avatars/outfits/portraits/reindeer.webp';
+import santaAvatarUrl from '../../assets/avatars/outfits/portraits/santa.webp';
 import allCategoryUrl from '../../assets/categories/all.webp';
 import adventureFrCategoryUrl from '../../assets/categories/adventure-fr.webp';
 import adventureEnCategoryUrl from '../../assets/categories/adventure-en.webp';
@@ -111,7 +111,7 @@ export function BoutiquePanel() {
   const saiyanActive = useSaiyanStore((state) => state.active);
   useChristmasStore((state) => state.unlocked);
   const [tab, setTab] = useState<'shop' | 'settings'>('shop');
-  const [outfitCategory, setOutfitCategory] = useState<OutfitCategory>('classics');
+  const [outfitCategory, setOutfitCategory] = useState<OutfitCategory>('all');
   if (!open || gameplayMode === 'planet') return null;
   const close = () => {
     setOpen(false);
@@ -155,8 +155,8 @@ export function BoutiquePanel() {
                 const christmasLocked = isChristmasOutfitKind(kind) && !isChristmasOutfitUnlocked(kind);
                 const locked = kind === 'saiyan' && !saiyanActive || christmasLocked;
                 return (
-                  <button key={kind} className={`outfit-card ${outfit === kind ? 'active' : ''}`} onClick={() => setOutfit(kind)} disabled={battle && (warrior ? kind !== outfit : kind !== 'military') || locked} aria-pressed={outfit === kind} title={christmasLocked ? translate('Débloque ce costume dans les cadeaux du Village de Noël.', 'Unlock this costume in the Christmas Village gifts.', 'Desbloquea este disfraz en los regalos del Pueblo de Navidad.') : locked ? translate('Mange la viande d’un monstre bleu ou doré pour le débloquer.', 'Eat blue or golden monster meat to unlock it.', 'Come carne de monstruo azul o dorada para desbloquearlo.') : undefined}>
-                    <img className="outfit-swatch outfit-character-image" src={kind === 'default' && character === 'girl' ? defaultGirlUrl : OUTFIT_IMAGES[kind]} alt={item.name} />
+                  <button key={kind} data-outfit={kind} className={`outfit-card ${outfit === kind ? 'active' : ''}`} onClick={() => setOutfit(kind)} disabled={battle && (warrior ? kind !== outfit : kind !== 'military') || locked} aria-pressed={outfit === kind} title={christmasLocked ? translate('Débloque ce costume dans les cadeaux du Village de Noël.', 'Unlock this costume in the Christmas Village gifts.', 'Desbloquea este disfraz en los regalos del Pueblo de Navidad.') : locked ? translate('Mange la viande d’un monstre bleu ou doré pour le débloquer.', 'Eat blue or golden monster meat to unlock it.', 'Come carne de monstruo azul o dorada para desbloquearlo.') : undefined}>
+                    <img className="outfit-swatch outfit-character-image" src={kind === 'default' && character === 'girl' ? defaultGirlUrl : OUTFIT_IMAGES[kind]} alt={item.name} decoding="async" />
                     <strong>{item.name}</strong>
                     <small>{christmasLocked ? translate('Costume à débloquer dans les cadeaux de Noël.', 'Unlock this costume in the Christmas gifts.', 'Desbloquea este disfraz en los regalos de Navidad.') : locked ? translate('Viande de monstre bleu ou doré requise.', 'Blue or golden monster meat required.', 'Requiere carne de monstruo azul o dorada.') : item.description}</small>
                     {outfit === kind && <span className="outfit-selected">{translate('Portée', 'Equipped')}</span>}
