@@ -23,23 +23,25 @@ function house(blocks: Voxel[], centerX: number, centerZ: number, color: BlockKi
     const edge = x === centerX - 5 || x === centerX + 5 || z === centerZ - 4 || z === centerZ + 4;
     if (!edge) continue;
     const beam = x === centerX - 5 || x === centerX + 5;
-    for (let y = 8; y <= 13; y += 1) {
+    for (let y = 8; y <= 21; y += 1) {
       const door = z === centerZ + 4 && x === centerX && y <= 9;
-      const window = y >= 9 && y <= 10 && (beam ? Math.abs(z - centerZ) === 2 : Math.abs(x - centerX) === 2);
-      if (!door) put(blocks, x, y, z, window ? BlockKind.Glass : y <= 11 ? color : BlockKind.RedBrick);
+      const windowHeight = y >= 13 && y <= 15 || y >= 18 && y <= 20;
+      const windowColumn = beam ? Math.abs(z - centerZ) === 2 : y < 17 ? Math.abs(x - centerX) <= 2 && (x - centerX) % 2 === 0 : Math.abs(x - centerX) === 2;
+      const window = windowHeight && windowColumn;
+      if (y === 12) put(blocks, x, y, z, GARLAND_COLORS[Math.abs(x + z) % GARLAND_COLORS.length]);
+      else if (!door) put(blocks, x, y, z, window ? BlockKind.GlassYellow : beam || y === 17 ? BlockKind.Wood : color);
     }
   }
   put(blocks, centerX, 8, centerZ + 4, BlockKind.DoorBlack);
   put(blocks, centerX, 9, centerZ + 4, BlockKind.DoorBlack);
-  for (const x of [centerX - 4, centerX - 2, centerX, centerX + 2, centerX + 4]) {
-    put(blocks, x, 9, centerZ + 4, BlockKind.Candle);
-    put(blocks, x, 12, centerZ + 4, BlockKind.Candle);
+  for (let x = centerX - 5; x <= centerX + 5; x += 2) put(blocks, x, 17, centerZ + 5, BlockKind.Candle);
+  for (let level = 0; level < 6; level += 1) {
+    const halfWidth = 6 - level;
+    for (let x = centerX - halfWidth; x <= centerX + halfWidth; x += 1) for (let z = centerZ - 5; z <= centerZ + 5; z += 1) {
+      const snowyEdge = Math.abs(x - centerX) === halfWidth || level === 5;
+      put(blocks, x, 22 + level, z, snowyEdge ? BlockKind.Snow : BlockKind.Wood);
+    }
   }
-  for (let x = centerX - 5; x <= centerX + 5; x += 2) put(blocks, x, 15, centerZ + 5, GARLAND_COLORS[Math.abs(x) % GARLAND_COLORS.length]);
-  for (let level = 0; level < 4; level += 1) {
-    for (let x = centerX - 6 + level; x <= centerX + 6 - level; x += 1) for (let z = centerZ - 5; z <= centerZ + 5; z += 1) put(blocks, x, 14 + level, z, BlockKind.Snow);
-  }
-  for (let x = centerX - 5; x <= centerX + 5; x += 1) for (let z = centerZ - 4; z <= centerZ + 4; z += 1) put(blocks, x, 18, z, BlockKind.Snow);
 }
 
 function marketStall(blocks: Voxel[], centerX: number, centerZ: number, shopIndex: number) {

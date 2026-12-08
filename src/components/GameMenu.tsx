@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../game/store';
 import { newProtection, useProtectionStore } from '../game/protection';
 import { canCreateWorld, isMultiplayerWorld, listWorlds, MAX_WORLDS, readWorldSave } from '../game/save';
@@ -79,6 +79,7 @@ import { MenuDialog } from './MenuDialog';
 import { world } from '../game/world';
 import { Player } from '../game/traits';
 import { preloadUndergroundStep } from '../game/chunks';
+import { ChristmasAssetsPreloader } from './ChristmasAssetsPreloader';
 
 type ModeCard = {
   id?: string;
@@ -130,12 +131,13 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const [pendingWorld, setPendingWorld] = useState<string | null>(null);
   const loadingSelection = useRef<{ mode: GameplayMode; template?: WorldTemplate } | null>(null);
   const loadingStartedAt = useRef(0);
+  const christmasAssetsReady = useRef(true);
   const launchTimer = useRef<number | null>(null);
   const launchWorld = () => {
     if (launchTimer.current !== null) return;
     const finish = () => {
       const ready = world.queryFirst(Player) && preloadUndergroundStep(world);
-      if (Date.now() - loadingStartedAt.current < 3000 || !ready) {
+      if (Date.now() - loadingStartedAt.current < 3000 || !ready || loadingSelection.current?.mode === 'christmas' && !christmasAssetsReady.current) {
         launchTimer.current = window.setTimeout(finish, 100);
         return;
       }
@@ -224,6 +226,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
     if (pendingWorld !== null) return;
     if (full) return;
     loadingSelection.current = { mode: gameplayMode, template: options?.template ?? 'nature' };
+    christmasAssetsReady.current = gameplayMode !== 'christmas';
     loadingStartedAt.current = Date.now();
     clearBattle();
     clearMinigames();
@@ -265,6 +268,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
     const existing = listWorlds().find((world) => !isMultiplayerWorld(world) && world.gameplayMode === mode && (!card?.template || readWorldSave(world.id)?.template === card.template));
     if (existing) {
       loadingSelection.current = { mode, template: card?.template ?? readWorldSave(existing.id)?.template ?? 'nature' };
+      christmasAssetsReady.current = mode !== 'christmas';
       loadingStartedAt.current = Date.now();
       setEnabled(false);
       setCreateOpen(false);
@@ -348,7 +352,10 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
           {enabled && <PlayerWorlds onPlay={onPlay} />}
           <MenuActionBar multiplayer={enabled} onMultiplayer={() => setEnabled(true)} onCreate={() => { setCreateInitialMultiplayer(undefined); setCreateOpen(true); }} onProfile={() => setProfileOpen(true)} createDisabled={full} />
           {enabled && error && <p className="multiplayer-error" role="alert">{error}</p>}
-          {pendingWorld && <WorldLoadingOverlay multiplayer={enabled} mode={loadingCard?.mode} images={loadingImages} name={loadingCard?.name} alt={loadingCard?.alt} />}
+          {pendingWorld && <>
+            <WorldLoadingOverlay multiplayer={enabled} mode={loadingCard?.mode} images={loadingImages} name={loadingCard?.name} alt={loadingCard?.alt} />
+            {loadingSelection.current?.mode === 'christmas' && <Suspense fallback={null}><ChristmasAssetsPreloader onReady={() => { christmasAssetsReady.current = true; }} /></Suspense>}
+          </>}
           {full && <div className="world-limit-notice" role="alert"><strong>{translate(`Limite de ${MAX_WORLDS} mondes atteinte`, `${MAX_WORLDS}-world limit reached`)}</strong><span>{translate('Ouvre « Mes mondes » et supprimes-en un avant de créer ou de rejouer une partie.', 'Open “My worlds” and delete one before creating or replaying a game.')}</span></div>}
           {createOpen && <CreateWorldDialog initialMultiplayer={createInitialMultiplayer} onClose={() => setCreateOpen(false)} onCreate={(options) => create(options.mode, options.multiplayer, options)} onPlay={onPlay} />}
           {profileOpen && <ProfileDialog onClose={() => setProfileOpen(false)} />}

@@ -509,6 +509,16 @@ export function preloadUndergroundStep(world: World) {
   const centerX = chunkCoordinate(player.x);
   const centerZ = chunkCoordinate(player.z);
   const mode = useGameStore.getState().gameplayMode;
+  if (mode === 'christmas') {
+    let loading = false;
+    for (let cx = -4; cx < 4; cx += 1) for (let cz = -4; cz < 4; cz += 1) {
+      if (!state.chunks.has(chunkKey(cx, cz))) {
+        loadChunk(world, cx, cz);
+        loading = true;
+      }
+    }
+    return !loading;
+  }
   for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) {
     const cx = centerX + dx;
     const cz = centerZ + dz;
