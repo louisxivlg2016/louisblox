@@ -53,9 +53,9 @@ import royaltyEsCategoryUrl from '../../assets/categories/royalty-es.webp';
 import jobsFrCategoryUrl from '../../assets/categories/jobs-fr.webp';
 import jobsEnCategoryUrl from '../../assets/categories/jobs-en.webp';
 import jobsEsCategoryUrl from '../../assets/categories/jobs-es.webp';
-import christmasFrCategoryUrl from '../../assets/loading/christmas-fr.webp';
-import christmasEnCategoryUrl from '../../assets/loading/christmas-en.webp';
-import christmasEsCategoryUrl from '../../assets/loading/christmas-es.webp';
+import christmasFrCategoryUrl from '../../assets/categories/christmas-fr.webp';
+import christmasEnCategoryUrl from '../../assets/categories/christmas-en.webp';
+import christmasEsCategoryUrl from '../../assets/categories/christmas-es.webp';
 
 const OUTFIT_CATEGORY_IMAGES = {
   fr: { adventure: adventureFrCategoryUrl, heroes: heroesFrCategoryUrl, royalty: royaltyFrCategoryUrl, jobs: jobsFrCategoryUrl, classics: allCategoryUrl, christmas: christmasFrCategoryUrl },
