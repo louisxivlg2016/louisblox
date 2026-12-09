@@ -1,6 +1,6 @@
 import { BlockKind } from './voxel';
 import { constructionTemplate } from './constructionTemplates';
-import { heightAt, SEA_LEVEL } from './levels';
+import { heightAt, isDryAreaAt, SEA_LEVEL } from './levels';
 import type { Voxel } from './voxel';
 
 export type RuinType = 'church' | 'palace' | 'fort';
@@ -35,16 +35,39 @@ function boundsFor(type: RuinType, x: number, z: number) {
   return { minX: x - hx, maxX: x + hx, minZ: centerZ - hz, maxZ: centerZ + hz };
 }
 
+const ruinSites = new Map<string, RuinSite>();
+
 function siteFor(_type: RuinType, cx: number, cz: number, seed: number): RuinSite {
+  const key = `${cx},${cz},${seed}`;
+  const cached = ruinSites.get(key);
+  if (cached) return cached;
   const type = ruinTypeAt(cx, cz);
   const layout = layouts[type];
-  const x = cx * RUIN_SPACING + layout.ox + Math.floor(hash(cx, cz, type.length, seed) * 5) - 2;
-  const z = cz * RUIN_SPACING + layout.oz + Math.floor(hash(cx, cz, type.length + 31, seed) * 5) - 2;
+  const originalX = cx * RUIN_SPACING + layout.ox + Math.floor(hash(cx, cz, type.length, seed) * 5) - 2;
+  const originalZ = cz * RUIN_SPACING + layout.oz + Math.floor(hash(cx, cz, type.length + 31, seed) * 5) - 2;
+  let x = originalX;
+  let z = originalZ;
+  search: for (let radius = 0; radius <= RUIN_SPACING; radius += 1) {
+    for (let dx = -radius; dx <= radius; dx += 4) for (let dz = -radius; dz <= radius; dz += 4) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue;
+      const candidateX = originalX + dx;
+      const candidateZ = originalZ + dz;
+      const bounds = boundsFor(type, candidateX, candidateZ);
+      if (bounds.minX < cx * RUIN_SPACING || bounds.maxX >= (cx + 1) * RUIN_SPACING || bounds.minZ < cz * RUIN_SPACING || bounds.maxZ >= (cz + 1) * RUIN_SPACING) continue;
+      if (!isDryAreaAt(bounds.minX, bounds.maxX, bounds.minZ, bounds.maxZ, seed)) continue;
+      x = candidateX;
+      z = candidateZ;
+      break search;
+    }
+  }
   const bounds = boundsFor(type, x, z);
   const baseY = Math.max(SEA_LEVEL + 1, Math.min(...[
     [bounds.minX, bounds.minZ], [bounds.maxX, bounds.minZ], [bounds.minX, bounds.maxZ], [bounds.maxX, bounds.maxZ], [x, z],
   ].map(([px, pz]) => heightAt(px, pz, seed))));
-  return { type, x, z, baseY, seed };
+  const site = { type, x, z, baseY, seed };
+  if (ruinSites.size > 128) ruinSites.delete(ruinSites.keys().next().value!);
+  ruinSites.set(key, site);
+  return site;
 }
 
 export function nearestRuinOfType(x: number, z: number, seed: number, type: RuinType) {

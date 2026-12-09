@@ -1,6 +1,6 @@
 import type { World } from 'koota';
 import { Vector3 } from 'three';
-import { biomeAt, heightAt, safeSpawnAt, SEA_LEVEL } from './levels';
+import { biomeAt, heightAt, isDryAreaAt, SEA_LEVEL } from './levels';
 import { isInAnyRuinFootprint } from './ruins';
 import { Trader, TraderMesh, TraderPosition } from './traits';
 import { BlockKind } from './voxel';
@@ -23,17 +23,30 @@ function hash(x: number, z: number, seed: number) {
 const villageSites = new Map<string, { x: number; z: number } | null>();
 const villageBlockCache = new Map<string, Voxel[]>();
 
+function findDryVillageSite(x: number, z: number, cellX: number, cellZ: number, seed: number, sameCell = true) {
+  for (let radius = 0; radius <= 192; radius += 1) {
+    for (let dx = -radius; dx <= radius; dx += 4) for (let dz = -radius; dz <= radius; dz += 4) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue;
+      const candidateX = x + dx;
+      const candidateZ = z + dz;
+      if (sameCell && (Math.floor(candidateX / 192) !== cellX || Math.floor(candidateZ / 192) !== cellZ)) continue;
+      if (biomeAt(candidateX, candidateZ, seed) !== 'prairie' || heightAt(candidateX, candidateZ, seed) <= SEA_LEVEL + 1 || isInAnyRuinFootprint(candidateX, candidateZ, seed, 32)) continue;
+      if (!isDryAreaAt(candidateX - 32, candidateX + 32, candidateZ - 32, candidateZ + 32, seed)) continue;
+      return { x: candidateX, z: candidateZ };
+    }
+  }
+  return null;
+}
+
 function findVillageSite(cx: number, cz: number, seed: number) {
-  const first = cx >= 0 && cx <= 2 && cz >= -2 && cz <= 0;
-  const cellX = first ? 0 : Math.floor(cx / 12);
-  const cellZ = first ? -1 : Math.floor(cz / 12);
+  const cellX = Math.floor(cx / 12);
+  const cellZ = Math.floor(cz / 12);
+  const first = cellX === 0 && cellZ === -1;
   if (!first && hash(cellX, cellZ, seed + 1700) < 0.5) return null;
   const x = first ? 28 : cellX * 192 + 96;
   const z = first ? -6 : cellZ * 192 + 96;
   if (biomeAt(x, z, seed) !== 'prairie') return null;
-  const site = safeSpawnAt(x, z, seed, 'prairie');
-  if (!site.onLand || Math.floor(site.x / 192) !== cellX || Math.floor(site.z / 192) !== cellZ || isInAnyRuinFootprint(site.x, site.z, seed)) return null;
-  return { x: site.x, z: site.z };
+  return findDryVillageSite(x, z, cellX, cellZ, seed);
 }
 
 export function villageAt(cx: number, cz: number, seed: number) {
@@ -100,10 +113,10 @@ export function tradeCityAt(seed: number) {
       return site;
     }
   }
-  const fallback = safeSpawnAt(650, 0, seed, 'prairie');
-  const site = { x: fallback.x, z: fallback.z };
-  tradeCitySites.set(seed, site);
-  return site;
+  const fallback = findDryVillageSite(650, 0, 3, 0, seed, false) ?? findDryVillageSite(28, -6, 0, -1, seed, false);
+  if (!fallback) throw new Error('Aucun emplacement sec pour la ville marchande');
+  tradeCitySites.set(seed, fallback);
+  return fallback;
 }
 
 function isTradeCity(site: { x: number; z: number }, seed: number) {
@@ -114,7 +127,20 @@ function isTradeCity(site: { x: number; z: number }, seed: number) {
 function villageSiteForChunk(cx: number, cz: number, seed: number) {
   const city = tradeCityAt(seed);
   if (city.x >= cx * 16 - 32 && city.x < (cx + 1) * 16 + 32 && city.z >= cz * 16 - 32 && city.z < (cz + 1) * 16 + 32) return city;
-  return villageAt(cx, cz, seed);
+  const cellX = Math.floor(cx / 12);
+  const cellZ = Math.floor(cz / 12);
+  let nearest: { x: number; z: number } | null = null;
+  let bestDistance = Infinity;
+  for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) {
+    const site = villageAt((cellX + dx) * 12 + 6, (cellZ + dz) * 12 + 6, seed);
+    if (!site || site.x < cx * 16 - 32 || site.x >= (cx + 1) * 16 + 32 || site.z < cz * 16 - 32 || site.z >= (cz + 1) * 16 + 32) continue;
+    const distance = Math.hypot(site.x - (cx * 16 + 8), site.z - (cz * 16 + 8));
+    if (distance < bestDistance) {
+      nearest = site;
+      bestDistance = distance;
+    }
+  }
+  return nearest;
 }
 
 export function generateVillageBlocks(cx: number, cz: number, seed: number): Voxel[] {
@@ -173,7 +199,7 @@ export function generateVillageBlocks(cx: number, cz: number, seed: number): Vox
   for (let dx = -1; dx <= 1; dx++) {
     for (let dz = -1; dz <= 1; dz++) {
       const y = heightAt(site.x + dx, site.z + dz, seed) + 1;
-      put(site.x + dx, y, site.z + dz, dx === 0 && dz === 0 ? BlockKind.Water : BlockKind.Stone);
+      put(site.x + dx, y, site.z + dz, dx === 0 && dz === 0 ? BlockKind.CalmWater : BlockKind.Stone);
     }
   }
   for (const block of smallChurchBlocks(site, seed)) put(block.x, block.y, block.z, block.kind, block);
@@ -227,7 +253,7 @@ export function spawnVillageResidents(world: World, cx: number, cz: number, seed
 const naturalTreeKinds = new Set<BlockKind>([BlockKind.Wood, BlockKind.Leaves, BlockKind.PineLeaves, BlockKind.AutumnLeaves, BlockKind.JungleLeaves, BlockKind.JungleVine, BlockKind.Apple]);
 
 export function removeVillageTrees(blocks: Voxel[], cx: number, cz: number, seed: number) {
-  const site = villageAt(cx, cz, seed);
+  const site = villageSiteForChunk(cx, cz, seed);
   if (!site) return blocks;
   const tradeCity = tradeCityAt(seed);
   const radius = site.x === tradeCity.x && site.z === tradeCity.z ? 40 : 32;

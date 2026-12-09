@@ -162,6 +162,13 @@ export function heightAt(x: number, z: number, seed: number) {
   return result;
 }
 
+export function isDryAreaAt(minX: number, maxX: number, minZ: number, maxZ: number, seed: number, step = 1) {
+  for (let x = minX; x <= maxX; x += step) for (let z = minZ; z <= maxZ; z += step) {
+    if (heightAt(x, z, seed) <= SEA_LEVEL + 1 || riverSurfaceAt(x, z, seed) !== null || riverBankAt(x, z, seed)) return false;
+  }
+  return true;
+}
+
 export function safeSpawnAt(x: number, z: number, seed: number, biome?: Biome) {
   const centerX = Math.round(x);
   const centerZ = Math.round(z);

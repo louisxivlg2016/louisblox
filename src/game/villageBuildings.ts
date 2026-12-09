@@ -115,7 +115,7 @@ export function fieldBlocks(site: Site, seed: number): Voxel[] {
         const z = centerZ + dz;
         const y = heightAt(x, z, seed);
         if (y < SEA_LEVEL) continue;
-        if (dx === 0) put(x, y, z, BlockKind.Water);
+        if (dx === 0) put(x, y, z, BlockKind.CalmWater);
         else {
           put(x, y, z, BlockKind.Dirt);
           if (dz % 2 !== 0) put(x, y + 1, z, crops[plot], { growth: 3 });
