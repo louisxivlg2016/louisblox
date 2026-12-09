@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAvatarStore } from '../game/avatar';
 import type { ProfileAvatarKind } from '../game/avatar';
 import type { CharacterAppearance } from '../game/appearance';
 import type { CharacterKind } from '../game/characterStore';
 import type { OutfitKind, WigSelection } from '../game/outfits';
-import { isOutfitAvailable, isChristmasOutfitKind } from '../game/outfits';
-import { isChristmasOutfitUnlocked } from '../game/christmasRewards';
+import { isProfileAvatarAvailable } from '../game/profileAvailability';
+import { useArenaStore } from '../game/arenaProgress';
+import { useChristmasStore } from '../game/christmasRewards';
+import { useHalloweenStore } from '../game/halloweenRewards';
 import girlUrl from '../../assets/avatars/fille.webp';
 import girlDarkUrl from '../../assets/avatars/fille-noir.webp';
 import girlBrownUrl from '../../assets/avatars/fille-brune.webp';
@@ -35,10 +37,10 @@ import minerUrl from '../../assets/avatars/outfits/miner.png';
 import thiefUrl from '../../assets/avatars/outfits/thief-model.png';
 import diverUrl from '../../assets/avatars/outfits/diver-model.png';
 import deliveryUrl from '../../assets/avatars/outfits/delivery.webp';
-import saiyanUrl from '../../assets/avatars/outfits/saiyan.png';
-import vegetaUrl from '../../assets/avatars/outfits/vegeta.png';
-import gokuUrl from '../../assets/avatars/outfits/goku.png';
-import roseUrl from '../../assets/avatars/outfits/rose.png';
+import saiyanUrl from '../../assets/avatars/profile-heroes/saiyan.webp';
+import vegetaUrl from '../../assets/avatars/profile-heroes/vegeta.webp';
+import gokuUrl from '../../assets/avatars/profile-heroes/goku.webp';
+import roseUrl from '../../assets/avatars/profile-heroes/rose.webp';
 import snowmanUrl from '../../assets/avatars/outfits/models/snowman.png';
 import elfUrl from '../../assets/avatars/outfits/models/elf.png';
 import reindeerUrl from '../../assets/avatars/outfits/models/reindeer.png';
@@ -92,7 +94,7 @@ export const PHOTO_AVATARS = () => ({
   vampire: { name: 'Vampire', url: vampireUrl },
   mummy: { name: translate('Momie', 'Mummy', 'Momia'), url: mummyUrl },
 });
-const photoKinds = (Object.keys(PHOTO_AVATARS()) as Array<keyof ReturnType<typeof PHOTO_AVATARS>>).filter((kind) => isOutfitAvailable(kind as OutfitKind) && isChristmasOutfitUnlocked(kind as OutfitKind));
+const availablePhotoKinds = () => (Object.keys(PHOTO_AVATARS()) as Array<keyof ReturnType<typeof PHOTO_AVATARS>>).filter((kind) => isProfileAvatarAvailable(kind as OutfitKind));
 
 export function ProfileAvatar({ kind, size = 58 }: {
   kind?: ProfileAvatarKind | OutfitKind;
@@ -103,9 +105,11 @@ export function ProfileAvatar({ kind, size = 58 }: {
   size?: number;
 }) {
   const selected = useAvatarStore((state) => state.kind);
+  useArenaStore((state) => state.wins);
+  useChristmasStore((state) => state.unlocked);
+  useHalloweenStore((state) => state.unlocked);
   const current = kind ?? selected;
-  const outfitUnavailable = !isOutfitAvailable(current as OutfitKind) || isChristmasOutfitKind(current as OutfitKind) && !isChristmasOutfitUnlocked(current as OutfitKind);
-  const photoKind = outfitUnavailable || current === 'pixel' || current === 'default' ? 'boy' : current;
+  const photoKind = !isProfileAvatarAvailable(current as OutfitKind) || current === 'pixel' || current === 'default' ? 'boy' : current;
   const photo = PHOTO_AVATARS()[photoKind];
   const newPortrait = ['girl', 'boy', 'trader', 'soldier'].includes(photoKind) || photoKind.startsWith('girl-') || photoKind.startsWith('boy-');
   return <img className={`profile-photo${current === 'footballer' ? ' profile-photo-footballer' : ''}${newPortrait ? ' profile-photo-new' : ''}`} src={photo.url} width={size} height={size} alt={`Portrait ${photo.name}`} />;
@@ -114,6 +118,10 @@ export function ProfileAvatar({ kind, size = 58 }: {
 export function ProfilePhotoPicker({ onClose }: { onClose: () => void }) {
   const selected = useAvatarStore((state) => state.kind);
   const setKind = useAvatarStore((state) => state.setKind);
+  const arenaWins = useArenaStore((state) => state.wins);
+  const christmasUnlocked = useChristmasStore((state) => state.unlocked);
+  const halloweenUnlocked = useHalloweenStore((state) => state.unlocked);
+  const photoKinds = useMemo(availablePhotoKinds, [arenaWins, christmasUnlocked, halloweenUnlocked]);
   const picker = useRef<HTMLDivElement>(null);
   const [scrollable, setScrollable] = useState(false);
   const [atBottom, setAtBottom] = useState(false);
