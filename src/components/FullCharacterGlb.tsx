@@ -102,15 +102,6 @@ function FullCharacter({ outfit, moving, airborne, remote = false, seated = fals
   const scale = (outfit === 'elf' ? 1.45 : 2.05) / fullCharacterHeights[outfit];
   const character = useMemo(() => {
     const source = scene.clone(true);
-    if (outfit === 'soldier') {
-      const sideHair: Object3D[] = [];
-      source.traverse((object) => {
-        if (!(object instanceof Mesh)) return;
-        const materials = Array.isArray(object.material) ? object.material : [object.material];
-        if (materials.some((material) => material.name === 'soldier-back-hair')) sideHair.push(object);
-      });
-      for (const part of sideHair) part.removeFromParent();
-    }
     const cacheKey = JSON.stringify([outfit, scale, Boolean(headAccessory), hideHair]);
     const character = cachedCharacter(cacheKey, () => createCharacterRig(source, outfit, scale, undefined, hideHair));
     recolorCharacterRig(character, appearance);

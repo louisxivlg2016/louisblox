@@ -41,14 +41,14 @@ import saiyanUrl from '../../assets/avatars/profile-heroes/saiyan.webp';
 import vegetaUrl from '../../assets/avatars/profile-heroes/vegeta.webp';
 import gokuUrl from '../../assets/avatars/profile-heroes/goku.webp';
 import roseUrl from '../../assets/avatars/profile-heroes/rose.webp';
-import snowmanUrl from '../../assets/avatars/outfits/models/snowman.png';
-import elfUrl from '../../assets/avatars/outfits/models/elf.png';
-import reindeerUrl from '../../assets/avatars/outfits/models/reindeer.png';
-import santaUrl from '../../assets/avatars/outfits/models/santa.png';
-import pumpkinUrl from '../../assets/avatars/outfits/portraits/pumpkin.webp';
-import witchUrl from '../../assets/avatars/outfits/portraits/witch.webp';
-import vampireUrl from '../../assets/avatars/outfits/portraits/vampire.webp';
-import mummyUrl from '../../assets/avatars/outfits/portraits/mummy.webp';
+import snowmanUrl from '../../assets/avatars/profile-christmas/snowman.webp';
+import elfUrl from '../../assets/avatars/profile-christmas/elf.webp';
+import reindeerUrl from '../../assets/avatars/profile-christmas/reindeer.webp';
+import santaUrl from '../../assets/avatars/profile-christmas/santa.webp';
+import pumpkinUrl from '../../assets/avatars/profile-halloween/pumpkin.webp';
+import witchUrl from '../../assets/avatars/profile-halloween/witch.webp';
+import vampireUrl from '../../assets/avatars/profile-halloween/vampire.webp';
+import mummyUrl from '../../assets/avatars/profile-halloween/mummy.webp';
 import { translate } from '../game/language';
 
 export const PHOTO_AVATARS = () => ({
