@@ -247,11 +247,11 @@ function addMergedFace(group: GeometryGroup, record: FaceRecord, u: number, v: n
     group.positions.push(...position);
     group.normals.push(...normal);
     const uRatio = face.corners[1][coordinates.uAxis] !== face.corners[0][coordinates.uAxis]
-      ? (corner[coordinates.uAxis] - face.corners[0][coordinates.uAxis]) / width
-      : (corner[coordinates.vAxis] - face.corners[0][coordinates.vAxis]) / height;
+      ? corner[coordinates.uAxis] - face.corners[0][coordinates.uAxis]
+      : corner[coordinates.vAxis] - face.corners[0][coordinates.vAxis];
     const vRatio = face.corners[3][coordinates.uAxis] !== face.corners[0][coordinates.uAxis]
-      ? (corner[coordinates.uAxis] - face.corners[0][coordinates.uAxis]) / width
-      : (corner[coordinates.vAxis] - face.corners[0][coordinates.vAxis]) / height;
+      ? corner[coordinates.uAxis] - face.corners[0][coordinates.uAxis]
+      : corner[coordinates.vAxis] - face.corners[0][coordinates.vAxis];
     group.uvs.push(tile.left + (tile.right - tile.left) * uRatio, tile.top + (tile.bottom - tile.top) * vRatio);
     group.tileOrigins.push(...tileOrigin);
     if (color) group.colors.push(color.r, color.g, color.b);
