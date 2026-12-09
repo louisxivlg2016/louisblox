@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { DroppedItem } from './traits';
 import { useEffectStore } from './effects';
 import { CHUNK_SIZE, MAX_BUILD_Y, MIN_WORLD_Y, VIEW_DISTANCE, biomeAt, generateChunk, generateChunkDepth, safeSpawnAt } from './levels';
-import type { GeneratedChunk, LevelData } from './levels';
+import type { GeneratedChunk, LevelData, WaterTile } from './levels';
 import { battleSpawn, generateBattleChunk } from './battleArena';
 import { generateWarriorArenaChunk, warriorSpawn } from './warriorArena';
 import { CHRISTMAS_SPAWN, generateChristmasChunk } from './christmas';
@@ -120,6 +120,7 @@ type WorldChunks = {
   unloadOrder: Entity[];
   batchDepth: number;
   pendingRevisions: Set<Entity>;
+  pendingAnimals: Array<{ cx: number; cz: number; water: WaterTile[]; seed: number }>;
 };
 
 const worlds = new WeakMap<World, WorldChunks>();
@@ -405,6 +406,22 @@ function collapseVerticalDoors(blocks: Voxel[]) {
   return [...doors.values(), ...result];
 }
 
+function restoreTraderSnapshots(state: WorldChunks, data: { animals: Entity[] }) {
+  for (const animal of data.animals) {
+    const trader = animal.get(Trader);
+    if (!trader?.villager) continue;
+    const snapshot = state.traderSnapshots.get(columnKey(trader.homeX, trader.homeZ));
+    if (!snapshot) continue;
+    animal.set(Trader, { ...snapshot.data });
+    animal.get(TraderPosition)!.copy(snapshot.position);
+    const mesh = animal.get(TraderMesh)?.value;
+    if (mesh) {
+      mesh.position.copy(snapshot.position);
+      mesh.rotation.y = snapshot.yaw;
+    }
+  }
+}
+
 export function loadChunk(world: World, cx: number, cz: number) {
   const state = stateFor(world);
   const key = chunkKey(cx, cz);
@@ -457,21 +474,11 @@ export function loadChunk(world: World, cx: number, cz: number) {
     indexBlock(state, block);
   }
   const countryside = template === 'city-ancient' && Math.max(Math.abs(cx * 16 + 8), Math.abs(cz * 16 + 8)) > CITY_CENTER_LIMIT;
-  data.animals = countryside ? spawnCountrysideAnimals(world, cx, cz, state.seed) : isMinigameMode(mode) || isCityMode(mode) || template === 'custom' && customWorld?.terrain === 'flat' ? [] : spawnChunkAnimals(world, cx, cz, generated.water, state.seed);
-  data.animals.push(...spawnRuinMonsters(world, cx, cz, state.seed));
-  for (const animal of data.animals) {
-    const trader = animal.get(Trader);
-    if (!trader?.villager) continue;
-    const snapshot = state.traderSnapshots.get(columnKey(trader.homeX, trader.homeZ));
-    if (!snapshot) continue;
-    animal.set(Trader, { ...snapshot.data });
-    animal.get(TraderPosition)!.copy(snapshot.position);
-    const mesh = animal.get(TraderMesh)?.value;
-    if (mesh) {
-      mesh.position.copy(snapshot.position);
-      mesh.rotation.y = snapshot.yaw;
-    }
-  }
+  const deferAnimals = useGameStore.getState().mode === 'menu';
+  data.animals = deferAnimals ? [] : countryside ? spawnCountrysideAnimals(world, cx, cz, state.seed) : isMinigameMode(mode) || isCityMode(mode) || template === 'custom' && customWorld?.terrain === 'flat' ? [] : spawnChunkAnimals(world, cx, cz, generated.water, state.seed);
+  if (deferAnimals) state.pendingAnimals.push({ cx, cz, water: generated.water, seed: state.seed });
+  else data.animals.push(...spawnRuinMonsters(world, cx, cz, state.seed));
+  restoreTraderSnapshots(state, data);
   data.fish = isMinigameMode(mode) || isCityMode(mode) || template === 'custom' && customWorld?.terrain === 'flat' ? [] : spawnChunkFish(world, cx, cz, generated.water, state.seed);
   for (const savedHorse of state.saddledHorses) {
     if (chunkCoordinate(savedHorse.x) !== cx || chunkCoordinate(savedHorse.z) !== cz) continue;
@@ -525,11 +532,6 @@ export function preloadUndergroundStep(world: World) {
     const cz = centerZ + dz;
     if (!state.chunks.has(chunkKey(cx, cz))) {
       loadChunk(world, cx, cz);
-      return false;
-    }
-    const depth = state.depths.get(chunkKey(cx, cz)) ?? MAX_BUILD_Y;
-    if (mode !== 'skyfall' && mode !== 'planet' && depth !== MAX_BUILD_Y && depth > MIN_WORLD_Y + 2) {
-      ensureChunkDepth(world, cx, cz, MIN_WORLD_Y);
       return false;
     }
   }
@@ -592,6 +594,20 @@ export function streamChunks(world: World, x: number, z: number, radius = VIEW_D
   const center = `${centerX},${centerZ}:${radius}`;
   const chunkCount = (radius * 2 + 1) ** 2;
   const playerY = world.queryFirst(Player)?.get(PlayerPosition)?.y;
+  if (useGameStore.getState().mode === 'play' && state.pendingAnimals.length > 0) {
+    const pending = state.pendingAnimals.pop()!;
+    const data = state.chunks.get(chunkKey(pending.cx, pending.cz))?.get(ChunkData);
+    if (data) {
+      const mode = useGameStore.getState().gameplayMode;
+      const template = useGameStore.getState().worldTemplate;
+      const customWorld = template === 'custom' ? useGameStore.getState().customWorld : null;
+      const countryside = template === 'city-ancient' && Math.max(Math.abs(pending.cx * 16 + 8), Math.abs(pending.cz * 16 + 8)) > CITY_CENTER_LIMIT;
+      data.animals.push(...(countryside ? spawnCountrysideAnimals(world, pending.cx, pending.cz, pending.seed) : isMinigameMode(mode) || isCityMode(mode) || template === 'custom' && customWorld?.terrain === 'flat' ? [] : spawnChunkAnimals(world, pending.cx, pending.cz, pending.water, pending.seed)));
+      data.animals.push(...spawnRuinMonsters(world, pending.cx, pending.cz, pending.seed));
+      restoreTraderSnapshots(state, data);
+    }
+    return;
+  }
   if (playerY !== undefined) {
     const nearby = [...world.query(Chunk)].filter((entity) => {
       const chunk = entity.get(Chunk)!;
@@ -994,6 +1010,7 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
     unloadOrder: [],
     batchDepth: 0,
     pendingRevisions: new Set(),
+    pendingAnimals: [],
   });
   restorePaintStrokes(world, restore?.paint);
   initTaming(world);

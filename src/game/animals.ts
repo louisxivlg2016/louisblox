@@ -4,14 +4,15 @@ import { biomeAt, heightAt, MAX_BUILD_Y, MIN_WORLD_Y, safeSpawnAt, SEA_LEVEL } f
 import type { Biome, WaterTile } from './levels';
 import { Animal, AnimalHealth, AnimalHit, AnimalHome, AnimalId, AnimalMesh, AnimalMotion, AnimalPosition, CamelLeash, Trader, TraderMesh, TraderPosition } from './traits';
 import { useGameStore } from './store';
-import { isInAnyRuinFootprint } from './ruins';
-import { nearestVillageAt, spawnVillageResidents, tradeCityAt } from './villages';
+import { isInRuinFootprint, nearestRuin } from './ruins';
+import { spawnVillageResidents, tradeCityAt } from './villages';
 import { isAnimalDead, isTraderDead } from './deathSync';
 import { applyTameState, isAnimalStored } from './taming';
 import { groundAt } from './vehicles';
 import { isNight, nightIndex } from './dayNight';
 
 function safeRoamSpawn(x: number, z: number, seed: number) {
+  const ruin = nearestRuin(x, z, seed);
   for (let radius = 0; radius <= 16; radius += 1) {
     let best: { x: number; y: number; z: number } | null = null;
     let bestDistance = Infinity;
@@ -21,7 +22,7 @@ function safeRoamSpawn(x: number, z: number, seed: number) {
         const px = Math.round(x) + dx;
         const pz = Math.round(z) + dz;
         const height = heightAt(px, pz, seed);
-        if (height <= SEA_LEVEL || isInAnyRuinFootprint(px, pz, seed)) continue;
+        if (height <= SEA_LEVEL || isInRuinFootprint(ruin, px, pz)) continue;
         const distance = dx * dx + dz * dz;
         if (distance >= bestDistance) continue;
         best = { x: px, y: height + 1.01, z: pz };
@@ -141,7 +142,7 @@ export function spawnTrader(world: World, x: number, z: number, seed: number, de
     const camels = world.query(CamelLeash).filter((entity) => entity.get(CamelLeash)?.trader === existing).sort((a, b) => a.get(CamelLeash)!.order - b.get(CamelLeash)!.order);
     return [existing, ...camels];
   }
-  const destination = nearestVillageAt(site.x, site.z, destinationSeed) ?? tradeCityAt(destinationSeed);
+  const destination = tradeCityAt(destinationSeed);
   const trader = world.spawn(
     Trader({ homeX: site.x, homeZ: site.z, targetX: site.x, targetZ: site.z, destinationX: destination.x, destinationZ: destination.z }),
     TraderPosition(new Vector3(site.x, site.y, site.z)),
@@ -196,7 +197,8 @@ export function spawnChunkAnimals(world: World, cx: number, cz: number, water: W
   };
   const chunkBiome = biomeAt(cx * 16 + 8, cz * 16 + 8, seed);
 
-  const openWater = water.filter((tile) => biomeAt(tile.x, tile.z, seed) !== 'jungle' && !isInAnyRuinFootprint(tile.x, tile.z, seed));
+  const ruin = nearestRuin(cx * 16 + 8, cz * 16 + 8, seed);
+  const openWater = water.filter((tile) => biomeAt(tile.x, tile.z, seed) !== 'jungle' && !isInRuinFootprint(ruin, tile.x, tile.z));
   if (openWater.length > 0 && hash(cx, cz, seed + 800) > 0.95) {
     const tile = openWater[Math.floor(hash(cx, cz, seed + 801) * openWater.length)];
     spawn(world, 'duck', tile.x, SEA_LEVEL + 0.35, tile.z, seed);

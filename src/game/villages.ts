@@ -24,14 +24,15 @@ const villageSites = new Map<string, { x: number; z: number } | null>();
 const villageBlockCache = new Map<string, Voxel[]>();
 
 function findDryVillageSite(x: number, z: number, cellX: number, cellZ: number, seed: number, sameCell = true) {
-  for (let radius = 0; radius <= 192; radius += 1) {
-    for (let dx = -radius; dx <= radius; dx += 4) for (let dz = -radius; dz <= radius; dz += 4) {
+  for (let radius = 0; radius <= (sameCell ? 24 : 64); radius += 1) {
+    for (let dx = -radius; dx <= radius; dx += 8) for (let dz = -radius; dz <= radius; dz += 8) {
       if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue;
       const candidateX = x + dx;
       const candidateZ = z + dz;
       if (sameCell && (Math.floor(candidateX / 192) !== cellX || Math.floor(candidateZ / 192) !== cellZ)) continue;
-      if (biomeAt(candidateX, candidateZ, seed) !== 'prairie' || heightAt(candidateX, candidateZ, seed) <= SEA_LEVEL + 1 || isInAnyRuinFootprint(candidateX, candidateZ, seed, 32)) continue;
+      if (biomeAt(candidateX, candidateZ, seed) !== 'prairie' || heightAt(candidateX, candidateZ, seed) <= SEA_LEVEL + 1) continue;
       if (!isDryAreaAt(candidateX - 32, candidateX + 32, candidateZ - 32, candidateZ + 32, seed)) continue;
+      if (isInAnyRuinFootprint(candidateX, candidateZ, seed, 32)) continue;
       return { x: candidateX, z: candidateZ };
     }
   }
@@ -61,27 +62,18 @@ export function villageAt(cx: number, cz: number, seed: number) {
 export function nearestVillageAt(x: number, z: number, seed: number, maxRadius = 12): { x: number; z: number } | null {
   const centerX = Math.floor(x / 192);
   const centerZ = Math.floor(z / 192);
-  const visited = new Set<string>();
   for (let radius = 0; radius <= maxRadius; radius += 1) {
-    let nearest: { x: number; z: number } | null = null;
-    let bestDistance = Infinity;
-    const consider = (site: { x: number; z: number } | null) => {
-      if (!site || visited.has(`${site.x},${site.z}`)) return;
-      visited.add(`${site.x},${site.z}`);
-      const distance = Math.hypot(site.x - x, site.z - z);
-      if (distance < bestDistance) {
-        nearest = site;
-        bestDistance = distance;
-      }
-    };
-    if (radius === 0) consider(villageAt(0, 0, seed));
+    const candidates: Array<{ x: number; z: number }> = [];
     for (let dx = -radius; dx <= radius; dx += 1) for (let dz = -radius; dz <= radius; dz += 1) {
       if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue;
-      const candidateX = (centerX + dx) * 192 + 96;
-      const candidateZ = (centerZ + dz) * 192 + 96;
-      consider(villageAt(Math.floor(candidateX / 16), Math.floor(candidateZ / 16), seed));
+      candidates.push({ x: (centerX + dx) * 192 + 96, z: (centerZ + dz) * 192 + 96 });
     }
-    if (nearest) return nearest;
+    candidates.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+    for (const candidate of candidates) {
+      const site = villageAt(Math.floor(candidate.x / 16), Math.floor(candidate.z / 16), seed);
+      if (!site) continue;
+      return site;
+    }
   }
   return null;
 }
@@ -91,24 +83,25 @@ const tradeCitySites = new Map<number, { x: number; z: number }>();
 export function tradeCityAt(seed: number) {
   const cached = tradeCitySites.get(seed);
   if (cached) return cached;
+  const direct = findDryVillageSite(650, 0, 3, 0, seed, false);
+  if (direct && [...HOUSE_OFFSETS, ...CITY_HOUSE_OFFSETS].every(([offsetX, offsetZ]) => heightAt(direct.x + offsetX, direct.z + offsetZ, seed) >= SEA_LEVEL)) {
+    tradeCitySites.set(seed, direct);
+    return direct;
+  }
   for (let radius = 3; radius <= 32; radius += 1) {
-    let best: { x: number; z: number; score: number } | null = null;
-    for (let cellX = -radius; cellX <= radius; cellX += 1) {
-      for (let cellZ = -radius; cellZ <= radius; cellZ += 1) {
-        if (Math.max(Math.abs(cellX), Math.abs(cellZ)) !== radius) continue;
-        const x = cellX * 192 + 96;
-        const z = cellZ * 192 + 96;
-        const site = villageAt(Math.floor(x / 16), Math.floor(z / 16), seed);
-        if (!site) continue;
-        if (![...HOUSE_OFFSETS, ...CITY_HOUSE_OFFSETS].every(([offsetX, offsetZ]) => heightAt(site.x + offsetX, site.z + offsetZ, seed) >= SEA_LEVEL)) continue;
-        const distance = Math.hypot(site.x, site.z);
-        if (distance < 500) continue;
-        const score = Math.abs(distance - 650);
-        if (!best || score < best.score) best = { ...site, score };
-      }
+    const candidates: Array<{ x: number; z: number; score: number }> = [];
+    for (let cellX = -radius; cellX <= radius; cellX += 1) for (let cellZ = -radius; cellZ <= radius; cellZ += 1) {
+      if (Math.max(Math.abs(cellX), Math.abs(cellZ)) !== radius) continue;
+      const x = cellX * 192 + 96;
+      const z = cellZ * 192 + 96;
+      candidates.push({ x, z, score: Math.abs(Math.hypot(x, z) - 650) });
     }
-    if (best) {
-      const site = { x: best.x, z: best.z };
+    candidates.sort((a, b) => a.score - b.score);
+    for (const candidate of candidates) {
+      const site = villageAt(Math.floor(candidate.x / 16), Math.floor(candidate.z / 16), seed);
+      if (!site) continue;
+      if (![...HOUSE_OFFSETS, ...CITY_HOUSE_OFFSETS].every(([offsetX, offsetZ]) => heightAt(site.x + offsetX, site.z + offsetZ, seed) >= SEA_LEVEL)) continue;
+      if (Math.hypot(site.x, site.z) < 500) continue;
       tradeCitySites.set(seed, site);
       return site;
     }

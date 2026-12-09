@@ -158,14 +158,26 @@ export function heightAt(x: number, z: number, seed: number) {
 
   const result = Math.max(1, height);
   terrainHeights.set(key, result);
-  if (terrainHeights.size > 4096) terrainHeights.delete(terrainHeights.keys().next().value!);
+  if (terrainHeights.size > 65536) terrainHeights.delete(terrainHeights.keys().next().value!);
   return result;
 }
 
+const dryTerrainCache = new Map<string, boolean>();
+
+function dryTerrainAt(x: number, z: number, seed: number) {
+  const key = `${seed}:${x}:${z}`;
+  const cached = dryTerrainCache.get(key);
+  if (cached !== undefined) return cached;
+  const dry = heightAt(x, z, seed) > SEA_LEVEL + 1 && riverSurfaceAt(x, z, seed) === null && !riverBankAt(x, z, seed);
+  dryTerrainCache.set(key, dry);
+  if (dryTerrainCache.size > 262144) dryTerrainCache.delete(dryTerrainCache.keys().next().value!);
+  return dry;
+}
+
 export function isDryAreaAt(minX: number, maxX: number, minZ: number, maxZ: number, seed: number, step = 1) {
-  for (let x = minX; x <= maxX; x += step) for (let z = minZ; z <= maxZ; z += step) {
-    if (heightAt(x, z, seed) <= SEA_LEVEL + 1 || riverSurfaceAt(x, z, seed) !== null || riverBankAt(x, z, seed)) return false;
-  }
+  const dryAt = (x: number, z: number) => dryTerrainAt(x, z, seed);
+  if (step === 1) for (let x = minX; x <= maxX; x += 16) for (let z = minZ; z <= maxZ; z += 16) if (!dryAt(x, z)) return false;
+  for (let x = minX; x <= maxX; x += step) for (let z = minZ; z <= maxZ; z += step) if (!dryAt(x, z)) return false;
   return true;
 }
 
