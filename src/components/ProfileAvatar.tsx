@@ -4,7 +4,7 @@ import type { ProfileAvatarKind } from '../game/avatar';
 import type { CharacterAppearance } from '../game/appearance';
 import type { CharacterKind } from '../game/characterStore';
 import type { OutfitKind, WigSelection } from '../game/outfits';
-import { isChristmasOutfitAvailable, isChristmasOutfitKind } from '../game/outfits';
+import { isOutfitAvailable, isChristmasOutfitKind } from '../game/outfits';
 import { isChristmasOutfitUnlocked } from '../game/christmasRewards';
 import girlUrl from '../../assets/avatars/fille.webp';
 import girlDarkUrl from '../../assets/avatars/fille-noir.webp';
@@ -43,6 +43,10 @@ import snowmanUrl from '../../assets/avatars/outfits/models/snowman.png';
 import elfUrl from '../../assets/avatars/outfits/models/elf.png';
 import reindeerUrl from '../../assets/avatars/outfits/models/reindeer.png';
 import santaUrl from '../../assets/avatars/outfits/models/santa.png';
+import pumpkinUrl from '../../assets/avatars/outfits/portraits/pumpkin.webp';
+import witchUrl from '../../assets/avatars/outfits/portraits/witch.webp';
+import vampireUrl from '../../assets/avatars/outfits/portraits/vampire.webp';
+import mummyUrl from '../../assets/avatars/outfits/portraits/mummy.webp';
 import { translate } from '../game/language';
 
 export const PHOTO_AVATARS = () => ({
@@ -83,8 +87,12 @@ export const PHOTO_AVATARS = () => ({
   elf: { name: translate('Lutin de Noël', 'Christmas Elf', 'Elfo de Navidad'), url: elfUrl },
   reindeer: { name: translate('Renne de Noël', 'Christmas Reindeer', 'Reno de Navidad'), url: reindeerUrl },
   santa: { name: translate('Père Noël', 'Santa Claus', 'Papá Noel'), url: santaUrl },
+  pumpkin: { name: translate('Épouvantail citrouille', 'Pumpkin Scarecrow', 'Espantapájaros calabaza'), url: pumpkinUrl },
+  witch: { name: translate('Sorcière', 'Witch', 'Bruja'), url: witchUrl },
+  vampire: { name: 'Vampire', url: vampireUrl },
+  mummy: { name: translate('Momie', 'Mummy', 'Momia'), url: mummyUrl },
 });
-const photoKinds = (Object.keys(PHOTO_AVATARS()) as Array<keyof ReturnType<typeof PHOTO_AVATARS>>).filter((kind) => !isChristmasOutfitKind(kind as OutfitKind) || isChristmasOutfitAvailable(kind as OutfitKind) && isChristmasOutfitUnlocked(kind as OutfitKind));
+const photoKinds = (Object.keys(PHOTO_AVATARS()) as Array<keyof ReturnType<typeof PHOTO_AVATARS>>).filter((kind) => isOutfitAvailable(kind as OutfitKind) && isChristmasOutfitUnlocked(kind as OutfitKind));
 
 export function ProfileAvatar({ kind, size = 58 }: {
   kind?: ProfileAvatarKind | OutfitKind;
@@ -96,8 +104,8 @@ export function ProfileAvatar({ kind, size = 58 }: {
 }) {
   const selected = useAvatarStore((state) => state.kind);
   const current = kind ?? selected;
-  const christmasUnavailable = isChristmasOutfitKind(current as OutfitKind) && (!isChristmasOutfitAvailable(current as OutfitKind) || !isChristmasOutfitUnlocked(current as OutfitKind));
-  const photoKind = christmasUnavailable || current === 'pixel' || current === 'default' ? 'boy' : current;
+  const outfitUnavailable = !isOutfitAvailable(current as OutfitKind) || isChristmasOutfitKind(current as OutfitKind) && !isChristmasOutfitUnlocked(current as OutfitKind);
+  const photoKind = outfitUnavailable || current === 'pixel' || current === 'default' ? 'boy' : current;
   const photo = PHOTO_AVATARS()[photoKind];
   const newPortrait = ['girl', 'boy', 'trader', 'soldier'].includes(photoKind) || photoKind.startsWith('girl-') || photoKind.startsWith('boy-');
   return <img className={`profile-photo${current === 'footballer' ? ' profile-photo-footballer' : ''}${newPortrait ? ' profile-photo-new' : ''}`} src={photo.url} width={size} height={size} alt={`Portrait ${photo.name}`} />;

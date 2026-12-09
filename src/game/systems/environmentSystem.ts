@@ -38,7 +38,7 @@ export function environmentSystem(world: World, delta: number, camera: Camera) {
   if (customWeather) next.weather = customWeather;
   const changed = environment.biome !== biome || environment.weather !== next.weather;
   environment.biome = biome;
-  environment.dayProgress = useGameStore.getState().gameplayMode === 'battle' ? 0.38 : useGameStore.getState().gameplayMode === 'christmas' ? 0.88 : next.dayProgress;
+  environment.dayProgress = useGameStore.getState().gameplayMode === 'battle' ? 0.38 : useGameStore.getState().gameplayMode === 'christmas' || useGameStore.getState().gameplayMode === 'halloween' ? 0.88 : next.dayProgress;
   environment.weather = next.weather;
 
   const blocks = getBlockIndex(world);

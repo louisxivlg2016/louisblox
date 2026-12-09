@@ -50,6 +50,7 @@ import { PlanetPeople } from './PlanetPeople';
 import { pendingPlanetTravelSave } from '../game/planetClient';
 import { ensurePlanetUniverse } from '../game/planetUniverse';
 import { RoleplayPeople, RoleplayPoliceLight } from './RoleplayPeople';
+import { HalloweenDecorations } from './HalloweenDecorations';
 
 const clouds = [
   [-15, 20, -18, 1.2],
@@ -99,7 +100,8 @@ function Atmosphere() {
   const daylight = Math.max(0.08, Math.min(1, Math.sin(angle) * 0.9 + 0.3));
   const rainy = environment.weather !== 'clear';
   const season = useSeasonStore((state) => state.season);
-  const seasonalSky = season === 'autumn' ? '#e99a52' : season === 'winter' ? '#f4f7fa' : null;
+  const halloween = useGameStore((state) => state.gameplayMode === 'halloween');
+  const seasonalSky = halloween ? '#17102f' : season === 'autumn' ? '#e99a52' : season === 'winter' ? '#f4f7fa' : null;
   const skyDaylight = Math.max(0, (daylight - 0.2) / 0.8);
   const center = camera.position;
   const cameraBlock = getBlockIndex(world).get(voxelKey(Math.floor(center.x + 0.5), Math.floor(center.y + 0.5), Math.floor(center.z + 0.5)));
@@ -211,6 +213,7 @@ export function Game() {
         {gameplayMode === 'skyfall' && <SkyfallBlocks />}
         {gameplayMode === 'planet' && <PlanetPeople />}
         {gameplayMode === 'roleplay' && <><RoleplayPeople /><RoleplayPoliceLight /></>}
+        {gameplayMode === 'halloween' && <HalloweenDecorations />}
         <PirateWorld key={`pirate-world-${generation}`} />
         <PlayerView key={`player-${generation}`} />
         <TargetHighlight key={`target-${generation}`} />

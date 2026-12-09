@@ -28,5 +28,9 @@ export const fullCharacterHeights: Record<string, number> = {
   "snowman": 1.1504061222076416,
   "elf": 1.15581613779068,
   "reindeer": 1.0964860916137695,
-  "santa": 1.1456241011619568
+  "santa": 1.1456241011619568,
+  "pumpkin": 1.1494791507720947,
+  "witch": 1.160918116569519,
+  "vampire": 0.9985331892967224,
+  "mummy": 1.1026711463928223
 };

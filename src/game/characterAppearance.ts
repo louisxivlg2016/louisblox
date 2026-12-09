@@ -201,6 +201,7 @@ export function hideCharacterHair(source: Material & { map?: import('three').Tex
 
 export function colorCharacterMaterial(source: Material & { map?: import('three').Texture | null }, geometry: BufferGeometry, bounds: Box3, appearance: Pick<CharacterAppearance, 'skinColor' | 'hairColor' | 'eyeColor' | 'eyebrowColor' | 'clothingColor' | 'originalHairColor' | 'originalSkinColor'>, allowGrayHair = false, princessHair = false, outfit?: import('./outfits').OutfitKind | 'classic-girl' | 'classic-boy') {
   const material = source.clone();
+  if (outfit === 'pumpkin' || outfit === 'witch' || outfit === 'vampire' || outfit === 'mummy') return material;
   const image = material.map?.image as { width?: number; height?: number } | undefined;
   if (!material.map || !image?.width || !image.height || !geometry.getAttribute('uv')) return material;
   const customSkin = !appearance.originalSkinColor && outfit !== 'knight';

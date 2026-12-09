@@ -42,13 +42,17 @@ import snowmanUrl from '../../assets/models/full-snowman.glb';
 import elfUrl from '../../assets/models/full-elf.glb';
 import reindeerUrl from '../../assets/models/full-reindeer.glb';
 import santaUrl from '../../assets/models/full-santa.glb';
+import pumpkinUrl from '../../assets/models/full-pumpkin.glb';
+import witchUrl from '../../assets/models/full-witch.glb';
+import vampireUrl from '../../assets/models/full-vampire.glb';
+import mummyUrl from '../../assets/models/full-mummy.glb';
 import { PoliceSunglasses } from './PoliceSunglasses';
 import { PixelPart } from './ItemModel';
 import { createHeadIdle } from '../game/headIdle';
 import { appearanceHairColor, appearanceSkinColor } from '../game/appearance';
 
 export type FullCharacterModel = Exclude<OutfitKind, 'default'> | 'classic-girl' | 'classic-boy';
-const models: Partial<Record<FullCharacterModel, string>> = { king: kingUrl, military: militaryUrl, knight: knightUrl, explorer: explorerUrl, princess: princessUrl, louis14: louis14Url, louis15: louis15Url, pirate: pirateUrl, corsair: corsairUrl, footballer: footballerUrl, worker: workerUrl, miner: minerUrl, thief: thiefUrl, diver: diverUrl, delivery: deliveryUrl, firefighter: firefighterUrl, police: policeUrl, soldier: soldierUrl, 'classic-girl': classicGirlUrl, 'classic-boy': classicBoyUrl, trader: traderUrl, saiyan: saiyanUrl, vegeta: vegetaUrl, goku: gokuUrl, rose: roseUrl, snowman: snowmanUrl, elf: elfUrl, reindeer: reindeerUrl, santa: santaUrl };
+const models: Partial<Record<FullCharacterModel, string>> = { king: kingUrl, military: militaryUrl, knight: knightUrl, explorer: explorerUrl, princess: princessUrl, louis14: louis14Url, louis15: louis15Url, pirate: pirateUrl, corsair: corsairUrl, footballer: footballerUrl, worker: workerUrl, miner: minerUrl, thief: thiefUrl, diver: diverUrl, delivery: deliveryUrl, firefighter: firefighterUrl, police: policeUrl, soldier: soldierUrl, 'classic-girl': classicGirlUrl, 'classic-boy': classicBoyUrl, trader: traderUrl, saiyan: saiyanUrl, vegeta: vegetaUrl, goku: gokuUrl, rose: roseUrl, snowman: snowmanUrl, elf: elfUrl, reindeer: reindeerUrl, santa: santaUrl, pumpkin: pumpkinUrl, witch: witchUrl, vampire: vampireUrl, mummy: mummyUrl };
 const characterCache = new Map<string, Object3D>();
 
 function cloneCharacter(source: Object3D) {

@@ -12,6 +12,7 @@ type AppearancePiece = { geometry: BufferGeometry; material: Material; bounds: B
 type Rig = Partial<Record<Exclude<Part, 'body'>, Group>> & { hair?: Group };
 const CENTER_PIECE_OUTFITS = new Set(['police', 'worker', 'thief', 'diver', 'miner', 'trader', 'king']);
 const CAPPED_LEG_OUTFITS = new Set(['police', 'worker', 'miner']);
+const HALLOWEEN_OUTFITS = new Set(['pumpkin', 'witch', 'vampire', 'mummy']);
 
 type CutVertex = { position: Vector3; values: Record<string, number[]> };
 
@@ -149,14 +150,14 @@ function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, 
     const upperHeadStart = outfit === 'classic-girl' || outfit === 'classic-boy' ? 0.9 : 0.82;
     const hipHeight = legHipHeight(outfit);
     const kneeHeight = 0.24;
-    const cape = (outfit === 'king' || outfit === 'louis14') && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.45 && y < floor + height * 0.82;
+    const cape = (outfit === 'king' || outfit === 'louis14' || outfit === 'vampire') && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.45 && y < floor + height * 0.82;
     const deliveryBackpack = outfit === 'delivery' && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.65 && y > floor + height * 0.2 && y < floor + height * 0.86;
     const inwardHand = (outfit === 'diver' || outfit === 'delivery') && Math.abs(x) > width * 0.06 && y > floor + height * 0.28 && y < floor + height * 0.48 && z > bounds.min.z + (bounds.max.z - bounds.min.z) * (outfit === 'delivery' ? 0.64 : 0.54);
     const hair = warrior && y > floor + height * 0.52 && uv && sampleHair?.((uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3, (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3);
     const reindeerEars = outfit === 'reindeer' && y > floor + height * 0.72;
     if (cape || deliveryBackpack) part = 'body';
     else if (hair || reindeerEars) part = 'head';
-    else if ((warrior || Math.abs(x) < width * 0.38) && y > floor + height * upperHeadStart || Math.abs(x) < width * headWidth && y > floor + height * headBottom) part = 'head';
+    else if ((warrior || HALLOWEEN_OUTFITS.has(outfit ?? '') || Math.abs(x) < width * 0.38) && y > floor + height * upperHeadStart || Math.abs(x) < width * headWidth && y > floor + height * headBottom) part = 'head';
     else if ((outsideTorso || inwardHand) && y > floor + height * 0.12 && y < floor + height * 0.82) part = `${side}Arm`;
     else if (legs && outfit !== 'princess' && Math.abs(x) < width * (outfit === 'king' ? 0.28 : 0.36) && y < floor + height * hipHeight) part = y < floor + height * kneeHeight ? `${side}LowerLeg` : `${side}Leg`;
     const wig = removeWig && Math.abs(x) < width * 0.4 && (y > floor + height * 0.82 || Math.abs(x) > width * 0.2 && y > floor + height * 0.68);
@@ -317,7 +318,7 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
   if (rig.head) {
     const cover = new Mesh(new BoxGeometry(width * 0.24, height * 0.06, Math.max(0.12, (bounds.max.z - bounds.min.z) * 0.26)), animalMaterial(appearance ? appearanceSkinColor(appearance, 'boy') : '#c9926e'));
     cover.name = 'head-neck-cover';
-    cover.visible = outfit !== 'knight';
+    cover.visible = outfit !== 'knight' && outfit !== 'pumpkin' && outfit !== 'mummy';
     cover.position.y = -height * 0.03;
     rig.head.add(cover);
   }

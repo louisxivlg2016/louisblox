@@ -7,6 +7,7 @@ import type { GeneratedChunk, LevelData } from './levels';
 import { battleSpawn, generateBattleChunk } from './battleArena';
 import { generateWarriorArenaChunk, warriorSpawn } from './warriorArena';
 import { CHRISTMAS_SPAWN, generateChristmasChunk } from './christmas';
+import { HALLOWEEN_SPAWN, generateHalloweenChunk } from './halloween';
 import { groundAt, spawnVehicle } from './vehicles';
 import { isCollidable } from './systems/collisionSystem';
 import { generatePirateChunk, pirateLobbySpawn, pirateSpawn } from './pirates';
@@ -415,7 +416,7 @@ export function loadChunk(world: World, cx: number, cz: number) {
   const customWorld = template === 'custom' ? useGameStore.getState().customWorld : null;
   const cached = state.chunkCache.get(key);
   if (mode === 'planet') ensurePlanetUniverse(useGameStore.getState().worldId);
-  const generated = cached ?? (mode === 'christmas' ? generateChristmasChunk(cx, cz) : mode === 'pirates' && template === 'fortress' ? generatePirateFortressChunk(cx, cz) : mode === 'pirates' ? generatePirateChunk(cx, cz) : mode === 'football' ? generateFootballChunk(cx, cz) : mode === 'maze' ? generateMazeChunk(cx, cz) : mode === 'heist' ? generateHeistChunk(cx, cz, state.seed) : mode === 'delivery' ? generateDeliveryChunk(cx, cz) : mode === 'skyfall' ? generateSkyfallChunk(cx, cz) : mode === 'planet' && getPlanetUniverse() === 'zombie' ? generateZombiePlanetChunk(cx, cz) : mode === 'planet' ? generatePlanetChunk(cx, cz) : mode === 'deep-dive' ? generateDeepChunk(cx, cz) : mode === 'roleplay' ? generateRoleplayChunk(cx, cz) : battle && template === 'warrior-arena' ? generateWarriorArenaChunk(cx, cz) : battle ? generateBattleChunk(cx, cz) : template === 'custom' ? generateCustomChunk(cx, cz, state.seed, customWorld ?? createCustomWorld(DEFAULT_WORLD_SOURCE, state.seed)) : template === 'city-ancient' || template === 'city-modern' ? generateCityChunk(cx, cz, state.seed, template === 'city-modern') : generateChunk(cx, cz, state.seed));
+  const generated = cached ?? (mode === 'halloween' ? generateHalloweenChunk(cx, cz) : mode === 'christmas' ? generateChristmasChunk(cx, cz) : mode === 'pirates' && template === 'fortress' ? generatePirateFortressChunk(cx, cz) : mode === 'pirates' ? generatePirateChunk(cx, cz) : mode === 'football' ? generateFootballChunk(cx, cz) : mode === 'maze' ? generateMazeChunk(cx, cz) : mode === 'heist' ? generateHeistChunk(cx, cz, state.seed) : mode === 'delivery' ? generateDeliveryChunk(cx, cz) : mode === 'skyfall' ? generateSkyfallChunk(cx, cz) : mode === 'planet' && getPlanetUniverse() === 'zombie' ? generateZombiePlanetChunk(cx, cz) : mode === 'planet' ? generatePlanetChunk(cx, cz) : mode === 'deep-dive' ? generateDeepChunk(cx, cz) : mode === 'roleplay' ? generateRoleplayChunk(cx, cz) : battle && template === 'warrior-arena' ? generateWarriorArenaChunk(cx, cz) : battle ? generateBattleChunk(cx, cz) : template === 'custom' ? generateCustomChunk(cx, cz, state.seed, customWorld ?? createCustomWorld(DEFAULT_WORLD_SOURCE, state.seed)) : template === 'city-ancient' || template === 'city-modern' ? generateCityChunk(cx, cz, state.seed, template === 'city-modern') : generateChunk(cx, cz, state.seed));
   if (!cached && !isMinigameMode(mode) && !isCityMode(mode) && template !== 'custom') {
     generated.blocks = removeVillageTrees(generated.blocks, cx, cz, state.seed);
     generated.blocks.push(...generateVillageBlocks(cx, cz, state.seed));
@@ -509,7 +510,7 @@ export function preloadUndergroundStep(world: World) {
   const centerX = chunkCoordinate(player.x);
   const centerZ = chunkCoordinate(player.z);
   const mode = useGameStore.getState().gameplayMode;
-  if (mode === 'christmas') {
+  if (mode === 'christmas' || mode === 'halloween') {
     let loading = false;
     for (let cx = -4; cx < 4; cx += 1) for (let cz = -4; cz < 4; cz += 1) {
       if (!state.chunks.has(chunkKey(cx, cz))) {
@@ -1005,7 +1006,7 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
   const pirateStart = selectedPirateTeam === 'red' || selectedPirateTeam === 'blue' || selectedPirateTeam === 'green' || selectedPirateTeam === 'yellow' ? pirateSpawn(selectedPirateTeam) : useMultiplayerStore.getState().enabled ? pirateLobbySpawn() : pirateSpawn('red');
   const spawn = gameplayMode === 'maze' ? mazePlaygroundSpawn(0) : restore && restorePosition && !legacyCitySignSpawn && gameplayMode !== 'battle'
     ? { x: restore.player.x, y: restore.player.y, z: restore.player.z }
-    : gameplayMode === 'christmas' ? { ...CHRISTMAS_SPAWN } : gameplayMode === 'heist' ? { ...HEIST_HIDEOUT } : gameplayMode === 'delivery' ? { ...DELIVERY_START } : gameplayMode === 'skyfall' ? { ...SKYFALL_SPAWN } : gameplayMode === 'planet' ? getPlanetUniverse() === 'zombie' ? { ...ZOMBIE_PLANET_SPAWN } : { ...PLANET_SPAWN } : gameplayMode === 'deep-dive' ? { ...DEEP_SPAWN } : gameplayMode === 'roleplay' ? { ...ROLEPLAY_SPAWN } : gameplayMode === 'pirates' ? worldTemplate === 'fortress' ? pirateFortressSpawn('red') : pirateStart : gameplayMode === 'football' ? footballSpawn(null) : gameplayMode === 'battle' ? worldTemplate === 'warrior-arena' ? warriorSpawn(null) : battleSpawn(null) : city ? { ...CITY_SPAWN } : worldTemplate === 'custom' ? customWorldSpawn(customWorld ?? createCustomWorld(DEFAULT_WORLD_SOURCE, seed), seed) : safeSpawnAt(0, 0, seed);
+    : gameplayMode === 'halloween' ? { ...HALLOWEEN_SPAWN } : gameplayMode === 'christmas' ? { ...CHRISTMAS_SPAWN } : gameplayMode === 'heist' ? { ...HEIST_HIDEOUT } : gameplayMode === 'delivery' ? { ...DELIVERY_START } : gameplayMode === 'skyfall' ? { ...SKYFALL_SPAWN } : gameplayMode === 'planet' ? getPlanetUniverse() === 'zombie' ? { ...ZOMBIE_PLANET_SPAWN } : { ...PLANET_SPAWN } : gameplayMode === 'deep-dive' ? { ...DEEP_SPAWN } : gameplayMode === 'roleplay' ? { ...ROLEPLAY_SPAWN } : gameplayMode === 'pirates' ? worldTemplate === 'fortress' ? pirateFortressSpawn('red') : pirateStart : gameplayMode === 'football' ? footballSpawn(null) : gameplayMode === 'battle' ? worldTemplate === 'warrior-arena' ? warriorSpawn(null) : battleSpawn(null) : city ? { ...CITY_SPAWN } : worldTemplate === 'custom' ? customWorldSpawn(customWorld ?? createCustomWorld(DEFAULT_WORLD_SOURCE, seed), seed) : safeSpawnAt(0, 0, seed);
   world.spawn(
     Player,
     PlayerBody(),
@@ -1024,9 +1025,9 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
   world.spawn(BlockTarget(), TargetMesh(), PlacementMesh());
   const environmentEntity = world.spawn(Environment(), RainMaterial(), SnowMaterial());
   if (restore) environmentEntity.get(Environment)!.elapsed = restore.elapsed;
-  if (gameplayMode === 'christmas') {
+  if (gameplayMode === 'christmas' || gameplayMode === 'halloween') {
     environmentEntity.get(Environment)!.elapsed = (0.88 - 0.38) * DAY_DURATION;
-    useSeasonStore.getState().setSeason('winter');
+    useSeasonStore.getState().setSeason(gameplayMode === 'halloween' ? 'autumn' : 'winter');
   }
   if (customWorld?.environment?.time) environmentEntity.get(Environment)!.elapsed = customWorld.environment.time === 'night' ? (0.88 - 0.38) * DAY_DURATION : 0;
   const hotbar = restore?.hotbar?.length === 10 && restore.hotbar.every((kind) => kind === null || isSelectedKind(kind))

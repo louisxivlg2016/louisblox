@@ -1,11 +1,15 @@
 import { translate } from './language';
-import { isChristmasAvailable } from './worldMode';
+import { isChristmasAvailable, isHalloweenAvailable } from './worldMode';
 
-export const OUTFIT_ORDER = ['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery', 'saiyan', 'vegeta', 'goku', 'rose', 'snowman', 'elf', 'reindeer', 'santa'] as const;
+export const OUTFIT_ORDER = ['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery', 'saiyan', 'vegeta', 'goku', 'rose', 'snowman', 'elf', 'reindeer', 'santa', 'pumpkin', 'witch', 'vampire', 'mummy'] as const;
 export type OutfitKind = (typeof OUTFIT_ORDER)[number];
 const CHRISTMAS_OUTFITS = new Set<OutfitKind>(['snowman', 'elf', 'reindeer', 'santa']);
+const HALLOWEEN_OUTFITS = new Set<OutfitKind>(['pumpkin', 'witch', 'vampire', 'mummy']);
 export const isChristmasOutfitKind = (kind: OutfitKind) => CHRISTMAS_OUTFITS.has(kind);
+export const isHalloweenOutfitKind = (kind: OutfitKind) => HALLOWEEN_OUTFITS.has(kind);
 export const isChristmasOutfitAvailable = (kind: OutfitKind, date = new Date()) => !isChristmasOutfitKind(kind) || isChristmasAvailable(date);
+export const isHalloweenOutfitAvailable = (kind: OutfitKind, date = new Date()) => !isHalloweenOutfitKind(kind) || isHalloweenAvailable(date);
+export const isOutfitAvailable = (kind: OutfitKind, date = new Date()) => isChristmasOutfitAvailable(kind, date) && isHalloweenOutfitAvailable(kind, date);
 
 export const OUTFITS = (): Record<OutfitKind, { name: string; description: string; body: string; legs: string; color: string }> => ({
   default: { name: translate('Tenue normale', 'Default Outfit'), description: translate('Le style LouisBlox classique.', 'The classic LouisBlox style.'), body: '#526b45', legs: '#38363b', color: '#526b45' },
@@ -36,6 +40,10 @@ export const OUTFITS = (): Record<OutfitKind, { name: string; description: strin
   elf: { name: translate('Lutin de Noël', 'Christmas Elf', 'Elfo de Navidad'), description: translate('Petit lutin vert et rouge avec son bonnet à grelot.', 'Small green and red elf with a bell hat.', 'Pequeño elfo verde y rojo con gorro de cascabel.'), body: '#329b3a', legs: '#c93b36', color: '#50b84d' },
   reindeer: { name: translate('Renne de Noël', 'Christmas Reindeer', 'Reno de Navidad'), description: translate('Bois, bois de cerf, nez rouge et clochette dorée.', 'Brown fur, antlers, red nose and golden bell.', 'Pelaje marrón, cuernos, nariz roja y campana dorada.'), body: '#9a673b', legs: '#78502f', color: '#b07b49' },
   santa: { name: translate('Père Noël', 'Santa Claus', 'Papá Noel'), description: translate('Costume rouge, longue barbe blanche et hotte du Père Noël.', 'Red suit, long white beard and Santa hat.', 'Traje rojo, larga barba blanca y gorro de Papá Noel.'), body: '#c93b36', legs: '#b52f31', color: '#e24c45' },
+  pumpkin: { name: translate('Épouvantail citrouille', 'Pumpkin Scarecrow', 'Espantapájaros calabaza'), description: translate('Tête de citrouille lumineuse et vêtements sombres déchirés.', 'Glowing pumpkin head and torn dark clothes.', 'Cabeza de calabaza brillante y ropa oscura rasgada.'), body: '#3b293e', legs: '#26212c', color: '#ed8a20' },
+  witch: { name: translate('Sorcière', 'Witch', 'Bruja'), description: translate('Chapeau pointu, robe violette et bas rayés.', 'Pointed hat, purple dress and striped leggings.', 'Sombrero puntiagudo, vestido morado y medias a rayas.'), body: '#382442', legs: '#59356f', color: '#7b439c' },
+  vampire: { name: 'Vampire', description: translate('Cape rouge et noire, costume élégant et crocs.', 'Red and black cape, elegant suit and fangs.', 'Capa roja y negra, traje elegante y colmillos.'), body: '#242329', legs: '#242329', color: '#9d2536' },
+  mummy: { name: translate('Momie', 'Mummy', 'Momia'), description: translate('Bandelettes anciennes et yeux verts lumineux.', 'Ancient bandages and glowing green eyes.', 'Vendas antiguas y ojos verdes brillantes.'), body: '#c9c0a2', legs: '#b7ad90', color: '#d8d0b5' },
 });
 
 export function isOutfitKind(value: unknown): value is OutfitKind {

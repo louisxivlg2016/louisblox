@@ -6,7 +6,7 @@ import { heightAt } from '../game/levels';
 import { normalizeRoomId, useMultiplayerStore } from '../game/multiplayerStore';
 import { readEditorDraft, writeEditorDraft } from '../game/editorDraft';
 import { BlockKind } from '../game/voxel';
-import { GAMEPLAY_MODE_LABELS } from '../game/worldMode';
+import { GAMEPLAY_MODE_LABELS, isGameplayModeAvailable } from '../game/worldMode';
 import type { GameplayMode, WorldTemplate } from '../game/worldMode';
 import { createCustomWorld, CUSTOM_WORLD_MAX_BLOCKS, CUSTOM_WORLD_MAX_SOURCE, DEFAULT_WORLD_SOURCE, EDITOR_BLOCK_CATEGORIES, worldCodeFromBlocks, worldBlockId } from '../game/worldCode';
 import type { CustomTerrain, CustomWorldDefinition } from '../game/worldCode';
@@ -268,7 +268,7 @@ export function CreateWorldDialog({ onClose, onCreate, onPlay, initialMultiplaye
           </fieldset>
           <label htmlFor="create-world-mode">{translate('Mode de jeu', 'Game mode', 'Modo de juego')}
             <select id="create-world-mode" value={options.mode} onChange={(event) => { const mode = event.target.value as GameplayMode; change('mode', mode); if (mode !== 'battle' && options.template === 'warrior-arena') change('template', 'nature'); }}>
-              {Object.entries(GAMEPLAY_MODE_LABELS()).map(([mode, label]) => <option key={mode} value={mode}>{label}</option>)}
+              {Object.entries(GAMEPLAY_MODE_LABELS()).filter(([mode]) => isGameplayModeAvailable(mode as GameplayMode)).map(([mode, label]) => <option key={mode} value={mode}>{label}</option>)}
             </select>
           </label>
           <label htmlFor="create-world-template">{translate('Terrain', 'Terrain', 'Terreno')}

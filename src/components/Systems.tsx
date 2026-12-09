@@ -62,7 +62,7 @@ export function Systems({ spawn }: { spawn: { x: number; y: number; z: number } 
 
   useFrame(({ camera, invalidate }, delta) => {
     const dt = Math.min(delta, 0.05);
-    const christmas = useGameStore.getState().gameplayMode === 'christmas';
+    const seasonalVillage = useGameStore.getState().gameplayMode === 'christmas' || useGameStore.getState().gameplayMode === 'halloween';
     recordPlaytime(dt);
     if (useGameStore.getState().mode === 'play') {
       const sleeping = world.queryFirst(Sleep) !== undefined;
@@ -93,9 +93,9 @@ export function Systems({ spawn }: { spawn: { x: number; y: number; z: number } 
       const cannonHandled = !sleeping && !modeHandled && vehicleWeaponSystem(world, camera, delta, actions.tap);
       const vehicleTarget = !sleeping && !modeHandled && (cannonHandled || vehicleCombatSystem(world, camera, dt, actions.tap));
       const animalTarget = !sleeping && !modeHandled && !vehicleTarget && animalCombatSystem(world, camera, dt, actions.tap);
-      if (!christmas || tickPassed(animalTicks, world, 50)) animalSystem(world, Math.min(delta, 2));
-      if (!christmas || tickPassed(soundTicks, world, 100)) animalSoundSystem(world, Math.min(delta, 0.25));
-      if (!christmas || tickPassed(traderTicks, world, 100)) traderSystem(world, Math.min(delta, 0.25));
+      if (!seasonalVillage || tickPassed(animalTicks, world, 50)) animalSystem(world, Math.min(delta, 2));
+      if (!seasonalVillage || tickPassed(soundTicks, world, 100)) animalSoundSystem(world, Math.min(delta, 0.25));
+      if (!seasonalVillage || tickPassed(traderTicks, world, 100)) traderSystem(world, Math.min(delta, 0.25));
       churchHauntSystem(world, dt);
       fishSystem(world, dt);
       meatDropSystem(world, dt);
@@ -130,7 +130,7 @@ export function Systems({ spawn }: { spawn: { x: number; y: number; z: number } 
     const playerEntity = world.queryFirst(Player);
     const player = playerEntity?.get(PlayerPosition);
     const vehiclePosition = playerEntity?.get(PlayerMount)?.vehicle?.get(VehiclePosition);
-    if (player && (!christmas || tickPassed(chunkTicks, world, 100))) streamChunks(world, vehiclePosition?.x ?? player.x, vehiclePosition?.z ?? player.z);
+    if (player && (!seasonalVillage || tickPassed(chunkTicks, world, 100))) streamChunks(world, vehiclePosition?.x ?? player.x, vehiclePosition?.z ?? player.z);
     environmentSystem(world, delta, camera);
     saveSystem(world, delta);
   });
