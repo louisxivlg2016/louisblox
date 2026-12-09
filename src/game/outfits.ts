@@ -5,7 +5,9 @@ export const OUTFIT_ORDER = ['default', 'king', 'military', 'knight', 'explorer'
 export type OutfitKind = (typeof OUTFIT_ORDER)[number];
 const CHRISTMAS_OUTFITS = new Set<OutfitKind>(['snowman', 'elf', 'reindeer', 'santa']);
 const HALLOWEEN_OUTFITS = new Set<OutfitKind>(['pumpkin', 'witch', 'vampire', 'mummy']);
+const HERO_OUTFITS = new Set<OutfitKind>(['saiyan', 'vegeta', 'goku', 'rose']);
 export const isChristmasOutfitKind = (kind: OutfitKind) => CHRISTMAS_OUTFITS.has(kind);
+export const isHeroOutfitKind = (kind: OutfitKind) => HERO_OUTFITS.has(kind);
 export const isHalloweenOutfitKind = (kind: OutfitKind) => HALLOWEEN_OUTFITS.has(kind);
 export const isChristmasOutfitAvailable = (kind: OutfitKind, date = new Date()) => !isChristmasOutfitKind(kind) || isChristmasAvailable(date);
 export const isHalloweenOutfitAvailable = (kind: OutfitKind, date = new Date()) => !isHalloweenOutfitKind(kind) || isHalloweenAvailable(date);

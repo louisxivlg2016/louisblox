@@ -11,6 +11,7 @@ import { pirateSpawn } from './pirates';
 import { pirateFortressSpawn } from './pirateFortress';
 import { footballSpawn } from './footballArena';
 import { isWarriorArena, warriorSpawn } from './warriorArena';
+import { useArenaStore } from './arenaProgress';
 
 export type BattleHitKind = 'bullet' | 'rifle' | 'arrow' | 'bomb' | 'melee' | 'fireball';
 export type BattleEvent = { id: string; killerName: string; victimName: string };
@@ -136,7 +137,10 @@ export function receiveBattleState(value: unknown) {
     blue: typeof sourceScores.blue === 'number' && sourceScores.blue >= 0 ? Math.floor(sourceScores.blue) : 0,
   };
   const localPlayerId = useBattleStore.getState().localPlayerId;
-  useBattleStore.setState({ teams, health, scores, playerScores, names, winner: isBattleTeam(data.winner) ? data.winner : null, team: localPlayerId ? teams[localPlayerId] ?? null : null });
+  const winner = isBattleTeam(data.winner) ? data.winner : null;
+  const team = localPlayerId ? teams[localPlayerId] ?? null : null;
+  useBattleStore.setState({ teams, health, scores, playerScores, names, winner, team });
+  if (winner && team && winner === team && useGameStore.getState().gameplayMode === 'battle') useArenaStore.getState().recordVictory(`${useGameStore.getState().worldId}:${winner}`);
   const lives = localPlayerId ? health[localPlayerId] : undefined;
   if (lives !== undefined) {
     world.queryFirst(Player)?.set(PlayerHealth, { value: lives });

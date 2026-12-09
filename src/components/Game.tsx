@@ -33,6 +33,8 @@ import { RemoteAvatars } from './Multiplayer';
 import { RenderQuality } from './RenderQuality';
 import { setMusicMode } from '../game/audio';
 import { useCharacterStore } from '../game/characterStore';
+import { isHeroOutfitKind } from '../game/outfits';
+import { isHeroOutfitUnlocked } from '../game/arenaProgress';
 import { FootballBall } from './FootballBall';
 import { FootballReferee } from './FootballReferee';
 import { PirateWorld } from './PirateWorld';
@@ -180,6 +182,7 @@ export function Game() {
   }, [gameplayMode]);
   useEffect(() => {
     if (mode === 'menu') return;
+    if (!isWarriorArena() && isHeroOutfitKind(outfit) && !isHeroOutfitUnlocked(outfit)) setOutfit('default');
     if (isWarriorArena() && !WARRIOR_OUTFITS.includes(outfit as WarriorOutfit)) setOutfit('saiyan');
     if (gameplayMode === 'battle' && !isWarriorArena() && outfit !== 'military') setOutfit('military');
     if (gameplayMode === 'pirates' && outfit !== 'pirate' && outfit !== 'corsair') setOutfit('pirate');
