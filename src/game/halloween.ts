@@ -30,6 +30,10 @@ function hauntedHouse(blocks: Voxel[], centerX: number, centerZ: number, color: 
   }
   put(blocks, centerX, 8, centerZ + 4, BlockKind.DoorBlack);
   put(blocks, centerX, 9, centerZ + 4, BlockKind.DoorBlack);
+  for (const side of [-1, 1]) {
+    put(blocks, centerX + side * 2, 8, centerZ + 5, BlockKind.Wood);
+    put(blocks, centerX + side * 2, 9, centerZ + 5, BlockKind.Lantern);
+  }
   for (let level = 0; level < 6; level += 1) {
     const halfWidth = 6 - level;
     for (let x = centerX - halfWidth; x <= centerX + halfWidth; x += 1) for (let z = centerZ - 5; z <= centerZ + 5; z += 1) {
@@ -65,6 +69,10 @@ function mansion(blocks: Voxel[]) {
     if (Math.abs(x) === 2 || Math.abs(z - centerZ) === 2) put(blocks, x, y, z, y >= 29 && y <= 31 ? BlockKind.GlassYellow : BlockKind.ConcreteBlack);
   }
   put(blocks, 0, 36, centerZ, BlockKind.Lantern);
+  for (const side of [-1, 1]) {
+    put(blocks, side * 4, 8, centerZ + 7, BlockKind.Wood);
+    put(blocks, side * 4, 9, centerZ + 7, BlockKind.Lantern);
+  }
   for (let step = 0; step < 4; step += 1) for (let x = -4; x <= 4; x += 1) put(blocks, x, 7, centerZ + 7 + step, BlockKind.Stone);
 }
 

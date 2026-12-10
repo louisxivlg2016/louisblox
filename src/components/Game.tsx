@@ -103,7 +103,7 @@ function Atmosphere() {
   const rainy = environment.weather !== 'clear';
   const season = useSeasonStore((state) => state.season);
   const halloween = useGameStore((state) => state.gameplayMode === 'halloween');
-  const seasonalSky = halloween ? '#17102f' : season === 'autumn' ? '#e99a52' : season === 'winter' ? '#f4f7fa' : null;
+  const seasonalSky = halloween ? '#405a8c' : season === 'autumn' ? '#e99a52' : season === 'winter' ? '#f4f7fa' : null;
   const skyDaylight = Math.max(0, (daylight - 0.2) / 0.8);
   const center = camera.position;
   const cameraBlock = getBlockIndex(world).get(voxelKey(Math.floor(center.x + 0.5), Math.floor(center.y + 0.5), Math.floor(center.z + 0.5)));
@@ -141,9 +141,9 @@ function Atmosphere() {
   return (
     <>
       <color attach="background" args={[skyColor]} />
-      <fog attach="fog" args={[fogColor, enclosed ? 0.2 : underwater ? 0.1 : exteriorPlane ? 1200 : rainy ? 26 : 45, enclosed ? 35 : underwater ? 18 : exteriorPlane ? 3200 : rainy ? 90 : 130]} />
-      <hemisphereLight args={['#d9f0ff', '#617043', 0.25 + daylight * 1.55]} />
-      <directionalLight position={daylight > 0.25 ? sunPosition : moonPosition} intensity={0.08 + daylight * 2} color={daylight > 0.3 ? '#fff5d9' : '#91a9d4'} />
+      <fog attach="fog" args={[fogColor, enclosed ? 0.2 : underwater ? 0.1 : exteriorPlane ? 1200 : rainy ? 26 : halloween ? 60 : 45, enclosed ? 35 : underwater ? 18 : exteriorPlane ? 3200 : rainy ? 90 : halloween ? 180 : 130]} />
+      <hemisphereLight args={['#d9f0ff', '#617043', halloween ? 1.85 : 0.25 + daylight * 1.55]} />
+      <directionalLight position={daylight > 0.25 ? sunPosition : moonPosition} intensity={halloween ? 1.25 : 0.08 + daylight * 2} color={halloween ? '#c4d6ff' : daylight > 0.3 ? '#fff5d9' : '#91a9d4'} />
       <mesh position={sunPosition} visible={sunVisible}>
         <sphereGeometry args={[5, 24, 16]} />
         <meshBasicMaterial color="#ffe58a" fog={false} />
