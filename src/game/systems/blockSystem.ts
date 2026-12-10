@@ -34,6 +34,7 @@ import { collapseHeistGravel, consumeHeistGadget, hasHeistGadget, heistMiningDur
 import { onPlanetMined } from '../planetClient';
 import { canRoleplayBuildAt, canRoleplayMineAt, onRoleplayMined, onRoleplayPlaced } from '../roleplayClient';
 import { placeProtectionBlock } from '../protection';
+import { allowsBlockBreaking } from '../worldMode';
 
 const direction = new Vector3();
 const origin = new Vector3();
@@ -134,7 +135,7 @@ export function blockSystem(world: World, camera: Camera, dt: number, disabled =
   const kind = hit?.block.kind;
   const ranged = typeof store.selected === 'string' && ['gun', 'bow'].includes(getItemMeta(store.selected).category);
   const roleplayMining = store.gameplayMode !== 'roleplay' || hit !== null && canRoleplayMineAt(hit.x, hit.z);
-  const canMine = roleplayMining && hit?.block.protected !== true && !ranged && !isWaterBlock(kind) && !['bucket', 'water_bucket', 'empty_bucket'].includes(store.selected as string) && (!hit || canEditAt(hit.x, hit.z, 'break', undefined, getWorldSeed(world))) && (store.gameplayMode === 'creative' || store.gameplayMode !== 'football' && store.gameplayMode !== 'maze' && ((store.selected === 'hand' && store.gameplayMode !== 'battle') || store.gameplayMode === 'survival' || typeof store.selected === 'number' || isSword(store.selected)
+  const canMine = allowsBlockBreaking(store.gameplayMode) && roleplayMining && hit?.block.protected !== true && !ranged && !isWaterBlock(kind) && !['bucket', 'water_bucket', 'empty_bucket'].includes(store.selected as string) && (!hit || canEditAt(hit.x, hit.z, 'break', undefined, getWorldSeed(world))) && (store.gameplayMode === 'creative' || store.gameplayMode !== 'football' && store.gameplayMode !== 'maze' && ((store.selected === 'hand' && store.gameplayMode !== 'battle') || store.gameplayMode === 'survival' || typeof store.selected === 'number' || isSword(store.selected)
     || (typeof store.selected === 'string' && (['pickaxe', 'shovel'].includes(getItemMeta(store.selected).category) || getItemMeta(store.selected).shape === 'shears'))));
   const mining = canMine && isMouseDown(0) && hit !== null && useGameStore.getState().mode === 'play';
   if (mining && hit && kind !== undefined) {
@@ -255,6 +256,7 @@ export function blockSystem(world: World, camera: Camera, dt: number, disabled =
     return;
   }
 
+  if ((actions.place > 0 || actions.harvest > 0) && (isCrop(hit.block.kind) || hit.block.kind === BlockKind.Apple) && !allowsBlockBreaking(store.gameplayMode)) return;
   if ((actions.place > 0 || actions.harvest > 0) && (isCrop(hit.block.kind) || hit.block.kind === BlockKind.Apple) && !canEditAt(hit.x, hit.z, 'interact', undefined, getWorldSeed(world))) return;
 
   if ((actions.place > 0 || actions.harvest > 0) && isCrop(hit.block.kind)) {

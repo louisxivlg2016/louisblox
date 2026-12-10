@@ -23,6 +23,7 @@ import { useEatingStore } from './eating';
 import { paintballColor } from './paintball';
 import { reportAnimalSpawn } from './animalSync';
 import { translate } from './language';
+import { allowsBlockBreaking } from './worldMode';
 
 const caughtAnimals = new WeakMap<World, Map<string, AnimalKind>>();
 
@@ -78,6 +79,7 @@ function attachGrowth(world: World, kind: BlockKind, x: number, y: number, z: nu
 
 export function useShears(world: World, origin: Vector3, direction: Vector3) {
   const store = useGameStore.getState();
+  if (!allowsBlockBreaking(store.gameplayMode)) return true;
   const blocks = getBlockIndex(world);
   const hit = raycastVoxel(blocks, origin, direction, 6);
   if (hit && ([BlockKind.Leaves, BlockKind.PineLeaves, BlockKind.AutumnLeaves, BlockKind.JungleLeaves, BlockKind.JungleVine] as BlockKind[]).includes(hit.block.kind)) {

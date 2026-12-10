@@ -26,7 +26,7 @@ import { generateDeepChunk, DEEP_SPAWN } from './deepArena';
 import { generateRoleplayChunk, ROLEPLAY_SPAWN } from './roleplayCity';
 import { mazePlaygroundSpawn } from './mazePlayground';
 import type { GameplayMode } from './worldMode';
-import { CITY_CENTER_LIMIT, isCityMode, isMinigameMode } from './worldMode';
+import { allowsBlockBreaking, CITY_CENTER_LIMIT, isCityMode, isMinigameMode } from './worldMode';
 import { CITY_SPAWN, generateCityChunk } from './cities';
 import { spawnCountrysideAnimals } from './countryside';
 import { generateVillageBlocks, removeVillageTrees } from './villages';
@@ -705,6 +705,7 @@ export function removeVoxel(world: World, hit: VoxelHit, authoritative = false) 
 }
 
 export function explodeVoxels(world: World, x: number, y: number, z: number, radius: number) {
+  if (!allowsBlockBreaking(useGameStore.getState().gameplayMode)) return 0;
   let destroyed = 0;
   batchVoxelEdits(world, () => {
     const state = stateFor(world);
