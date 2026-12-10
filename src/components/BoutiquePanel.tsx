@@ -7,9 +7,6 @@ import { useGameStore } from '../game/store';
 import { defaultAppearance } from '../game/appearance';
 import { BoutiqueAvatarPreview } from './BoutiqueAvatarPreview';
 import { SettingsPanel } from './SettingsPanel';
-import shopFrUrl from '../../assets/menu/shop.webp';
-import shopEnUrl from '../../assets/menu/english/shop.webp';
-import shopEsUrl from '../../assets/menu/spanish/tienda.webp';
 import settingsButtonUrl from '../../assets/ui/settings-button.webp';
 import defaultBoyUrl from '../../assets/avatars/outfits/portraits/default-boy.webp';
 import defaultGirlUrl from '../../assets/avatars/outfits/portraits/default-girl.webp';
@@ -133,7 +130,7 @@ export function BoutiquePanel() {
   };
   return (
     <div className="menu-backdrop boutique-backdrop">
-      <section className="menu-panel boutique-panel" role="dialog" aria-modal="true" aria-label={translate('Boutique et réglages', 'Shop and settings')} style={{ backgroundImage: `linear-gradient(rgba(38,78,128,.94), rgba(83,53,122,.97)), url(${translate(shopFrUrl, shopEnUrl, shopEsUrl)})`, backgroundSize: 'cover' }}>
+      <section className="menu-panel boutique-panel" role="dialog" aria-modal="true" aria-label={translate('Boutique et réglages', 'Shop and settings')} style={{ backgroundImage: 'linear-gradient(135deg, #397ab5 0%, #6554a6 52%, #a96197 100%)', backgroundSize: '100% 100%', backgroundRepeat: 'no-repeat' }}>
         <button type="button" className="secondary-button boutique-quit" onClick={quit}>{translate('Sauvegarder et quitter', 'Save and quit', 'Guardar y salir')}</button>
         <div className="boutique-layout">
           <nav className="boutique-tabs" role="tablist" aria-label={translate('Boutique et réglages', 'Shop and settings')}>
