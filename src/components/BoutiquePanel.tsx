@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useCharacterStore } from '../game/characterStore';
 import { requestPlay } from '../game/input';
-import { OUTFIT_ORDER, OUTFITS, WIG_ORDER, WIGS, isOutfitAvailable, isChristmasOutfitKind, isHeroOutfitKind, type OutfitKind } from '../game/outfits';
+import { OUTFIT_ORDER, OUTFITS, WIG_ORDER, WIGS, isOutfitAvailable, isChristmasOutfitKind, type OutfitKind } from '../game/outfits';
 import { isChristmasOutfitUnlocked, useChristmasStore } from '../game/christmasRewards';
 import { useGameStore } from '../game/store';
 import { defaultAppearance } from '../game/appearance';
@@ -73,7 +73,7 @@ import { translate, useLanguageStore } from '../game/language';
 import { saveWorld } from '../game/save';
 import { world } from '../game/world';
 import { useMultiplayerStore } from '../game/multiplayerStore';
-import { ARENA_WINS_REQUIRED, useArenaStore } from '../game/arenaProgress';
+import { isHeroOutfitUnlocked, useArenaStore } from '../game/arenaProgress';
 import { isWarriorArena, WARRIOR_OUTFITS } from '../game/warriorArena';
 import { isHalloweenAvailable } from '../game/worldMode';
 
@@ -161,7 +161,7 @@ export function BoutiquePanel() {
               {(warrior ? WARRIOR_OUTFITS : OUTFIT_ORDER.filter((kind) => isOutfitAvailable(kind) && (outfitCategory === 'all' || OUTFIT_CATEGORY_ITEMS[outfitCategory].includes(kind)))).map((kind) => {
                 const item = OUTFITS()[kind];
                 const christmasLocked = isChristmasOutfitKind(kind) && !isChristmasOutfitUnlocked(kind);
-                const heroLocked = !warrior && isHeroOutfitKind(kind) && arenaWins < ARENA_WINS_REQUIRED;
+                const heroLocked = !warrior && !isHeroOutfitUnlocked(kind);
                 const locked = heroLocked || christmasLocked;
                 const heroRequirement = translate(`Gagne 100 fois en arène pour débloquer ce costume · ${arenaWins}/100`, `Win 100 arena matches to unlock this costume · ${arenaWins}/100`, `Gana 100 partidas en la arena para desbloquear este disfraz · ${arenaWins}/100`);
                 return (
