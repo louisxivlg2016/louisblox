@@ -16,7 +16,7 @@ export function HalloweenDecorations() {
       });
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
-    }}><boxGeometry /><meshLambertMaterial color="#e87916" emissive="#6b2504" emissiveIntensity={0.35} /></instancedMesh>
+    }}><boxGeometry /><meshLambertMaterial color="#e87916" emissive="#6b2504" emissiveIntensity={0.35} transparent={false} opacity={1} depthWrite /></instancedMesh>
     <instancedMesh args={[undefined, undefined, count]} ref={(mesh) => {
       if (!mesh) return;
       HALLOWEEN_PUMPKINS.forEach(([x, y, z], index) => {
@@ -27,7 +27,7 @@ export function HalloweenDecorations() {
       });
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
-    }}><boxGeometry /><meshLambertMaterial color="#3f722c" /></instancedMesh>
+    }}><boxGeometry /><meshLambertMaterial color="#3f722c" transparent={false} opacity={1} depthWrite /></instancedMesh>
     <instancedMesh args={[undefined, undefined, count * 8]} ref={(mesh) => {
       if (!mesh) return;
       let index = 0;
@@ -49,6 +49,6 @@ export function HalloweenDecorations() {
       }
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
-    }}><boxGeometry /><meshBasicMaterial color="#ffe56b" /></instancedMesh>
+    }}><boxGeometry /><meshBasicMaterial color="#ffe56b" transparent={false} opacity={1} depthWrite /></instancedMesh>
   </group>;
 }
