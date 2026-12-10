@@ -94,6 +94,7 @@ export const PHOTO_AVATARS = () => ({
   vampire: { name: 'Vampire', url: vampireUrl },
   mummy: { name: translate('Momie', 'Mummy', 'Momia'), url: mummyUrl },
 });
+const framedPhotoKinds = new Set(['miner', 'thief', 'diver', 'delivery', 'saiyan', 'vegeta', 'goku', 'rose', 'snowman', 'elf', 'reindeer', 'santa', 'pumpkin', 'witch', 'vampire', 'mummy']);
 const availablePhotoKinds = () => (Object.keys(PHOTO_AVATARS()) as Array<keyof ReturnType<typeof PHOTO_AVATARS>>).filter((kind) => isProfileAvatarAvailable(kind as OutfitKind));
 
 export function ProfileAvatar({ kind, size = 58 }: {
@@ -112,7 +113,7 @@ export function ProfileAvatar({ kind, size = 58 }: {
   const photoKind = !isProfileAvatarAvailable(current as OutfitKind) || current === 'pixel' || current === 'default' ? 'boy' : current;
   const photo = PHOTO_AVATARS()[photoKind];
   const newPortrait = ['girl', 'boy', 'trader', 'soldier'].includes(photoKind) || photoKind.startsWith('girl-') || photoKind.startsWith('boy-');
-  return <img className={`profile-photo${current === 'footballer' ? ' profile-photo-footballer' : ''}${newPortrait ? ' profile-photo-new' : ''}`} src={photo.url} width={size} height={size} alt={`Portrait ${photo.name}`} />;
+  return <img className={`profile-photo${current === 'footballer' ? ' profile-photo-footballer' : ''}${newPortrait ? ' profile-photo-new' : ''}${framedPhotoKinds.has(photoKind) ? ' profile-photo-framed' : ''}`} src={photo.url} width={size} height={size} alt={`Portrait ${photo.name}`} />;
 }
 
 export function ProfilePhotoPicker({ onClose }: { onClose: () => void }) {
