@@ -68,8 +68,8 @@ export function texture(kind: BlockKind, face: 'side' | 'top' | 'bottom') {
   const grassy = kind === BlockKind.Grass || kind === BlockKind.AutumnGrass || kind === BlockKind.ForestGrass || kind === BlockKind.JungleGrass;
   const foliage = kind === BlockKind.Leaves || kind === BlockKind.PineLeaves || kind === BlockKind.AutumnLeaves || kind === BlockKind.JungleLeaves || kind === BlockKind.JungleVine;
   const sapling = isSapling(kind);
-  let palette = grassy && face === 'top' ? seasonalGroundPalette(palettes[kind]) : foliage || sapling ? seasonalPalette(palettes[kind]) : palettes[kind];
-  if (grassy && face !== 'top' && useSeasonStore.getState().season !== 'winter' && useSeasonStore.getState().season !== 'autumn') palette = palettes[BlockKind.Dirt];
+  let palette = grassy && face === 'top' ? kind === BlockKind.Grass ? palettes[kind] : seasonalGroundPalette(palettes[kind]) : foliage || sapling ? seasonalPalette(palettes[kind]) : palettes[kind];
+  if (grassy && face !== 'top') palette = palettes[BlockKind.Dirt];
 
   for (let x = 0; x < 16; x += 1) {
     for (let y = 0; y < 16; y += 1) {
