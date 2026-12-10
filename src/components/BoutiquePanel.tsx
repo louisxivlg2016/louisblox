@@ -133,7 +133,7 @@ export function BoutiquePanel() {
   };
   return (
     <div className="menu-backdrop boutique-backdrop">
-      <section className="menu-panel boutique-panel" role="dialog" aria-modal="true" aria-label={translate('Boutique et réglages', 'Shop and settings')} style={{ backgroundImage: `linear-gradient(rgba(20,34,24,.93), rgba(20,34,24,.97)), url(${translate(shopFrUrl, shopEnUrl, shopEsUrl)})`, backgroundSize: 'cover' }}>
+      <section className="menu-panel boutique-panel" role="dialog" aria-modal="true" aria-label={translate('Boutique et réglages', 'Shop and settings')} style={{ backgroundImage: `linear-gradient(rgba(38,78,128,.94), rgba(83,53,122,.97)), url(${translate(shopFrUrl, shopEnUrl, shopEsUrl)})`, backgroundSize: 'cover' }}>
         <button type="button" className="secondary-button boutique-quit" onClick={quit}>{translate('Sauvegarder et quitter', 'Save and quit', 'Guardar y salir')}</button>
         <div className="boutique-layout">
           <nav className="boutique-tabs" role="tablist" aria-label={translate('Boutique et réglages', 'Shop and settings')}>
