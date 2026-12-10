@@ -100,6 +100,36 @@ for (let offset = -54; offset <= 54; offset += 9) {
 }
 for (const [x, z] of [[-10, -24], [10, -24], [-12, 18], [12, 18], [-22, -22], [22, -22], [-22, 22], [22, 22]] as const) HALLOWEEN_PUMPKINS.push([x, 8, z]);
 
+function halloweenWall(blocks: Voxel[]) {
+  const sides = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const;
+  for (const [sideX, sideZ] of sides) for (let offset = -62; offset <= 62; offset += 1) {
+    if (Math.abs(offset) <= 3) continue;
+    const x = sideX === 0 ? offset : sideX * 62;
+    const z = sideZ === 0 ? offset : sideZ * 62;
+    for (let y = 8; y <= 11; y += 1) put(blocks, x, y, z, BlockKind.Stone);
+    put(blocks, x, 12, z, BlockKind.ConcretePurple);
+    if ((offset + 62) % 2 === 0) put(blocks, x, 13, z, BlockKind.ConcreteBlack);
+    if ((offset + 62) % 8 === 0) {
+      for (let y = 8; y <= 15; y += 1) put(blocks, x, y, z, y === 13 ? BlockKind.ConcretePurple : BlockKind.ConcreteBlack);
+      put(blocks, x, 16, z, BlockKind.Lantern);
+    }
+  }
+  for (const [sideX, sideZ] of sides) {
+    for (let offset = -3; offset <= 3; offset += 1) {
+      const x = sideX === 0 ? offset : sideX * 62;
+      const z = sideZ === 0 ? offset : sideZ * 62;
+      put(blocks, x, 15, z, BlockKind.ConcretePurple);
+      put(blocks, x, 16, z, BlockKind.ConcreteBlack);
+    }
+    for (const offset of [-4, 4]) {
+      const x = sideX === 0 ? offset : sideX * 62;
+      const z = sideZ === 0 ? offset : sideZ * 62;
+      for (let y = 8; y <= 17; y += 1) put(blocks, x, y, z, y === 13 || y === 14 ? BlockKind.ConcretePurple : BlockKind.ConcreteBlack);
+      put(blocks, x, 18, z, BlockKind.Lantern);
+    }
+  }
+}
+
 let villageCache: Voxel[] | null = null;
 
 export function generateHalloweenChunk(cx: number, cz: number): GeneratedChunk {
@@ -119,9 +149,11 @@ export function generateHalloweenChunk(cx: number, cz: number): GeneratedChunk {
     for (const [index, position] of [[-14, -14], [14, -14], [14, 14], [-14, 14], [-25, -14], [25, -14], [-25, 14], [25, 14]].entries()) marketStall(blocks, position[0], position[1], index);
     for (const [x, z, height] of [[-59, -20, 6], [59, -20, 7], [-59, 20, 7], [59, 20, 6], [-25, -56, 6], [25, -56, 7], [-25, 59, 7], [25, 59, 6], [-30, 29, 6], [30, 29, 6]] as const) autumnTree(blocks, x, z, height);
     for (let offset = -56; offset <= 56; offset += 8) for (const [x, z] of [[offset, -61], [offset, 61], [-61, offset], [61, offset]] as const) {
+      if (Math.abs(offset) <= 3) continue;
       for (let y = 8; y <= 10; y += 1) put(blocks, x, y, z, BlockKind.ConcreteBlack);
       put(blocks, x, 11, z, BlockKind.Lantern);
     }
+    halloweenWall(blocks);
     villageCache = [...new Map(blocks.map((block) => [voxelKey(block.x, block.y, block.z), block])).values()];
   }
   return { blocks: villageCache.filter((block) => Math.floor(block.x / CHUNK_SIZE) === cx && Math.floor(block.z / CHUNK_SIZE) === cz).map((block) => ({ ...block })), water: [] };

@@ -68,6 +68,36 @@ function christmasTree(blocks: Voxel[]) {
   for (const [x, y, z] of [[0, 25, 0], [0, 26, 0], [-1, 25, 0], [1, 25, 0], [0, 25, -1], [0, 25, 1]] as const) put(blocks, x, y, z, BlockKind.GoldOre);
 }
 
+function christmasWall(blocks: Voxel[]) {
+  const sides = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const;
+  for (const [sideX, sideZ] of sides) for (let offset = -62; offset <= 62; offset += 1) {
+    if (Math.abs(offset) <= 3) continue;
+    const x = sideX === 0 ? offset : sideX * 62;
+    const z = sideZ === 0 ? offset : sideZ * 62;
+    for (let y = 8; y <= 10; y += 1) put(blocks, x, y, z, BlockKind.WhiteBrick);
+    put(blocks, x, 11, z, Math.floor((offset + 62) / 6) % 2 === 0 ? BlockKind.ConcreteRed : BlockKind.ConcreteGreen);
+    put(blocks, x, 12, z, BlockKind.Snow);
+    if ((offset + 62) % 8 === 0) {
+      for (let y = 8; y <= 14; y += 1) put(blocks, x, y, z, y % 2 === 0 ? BlockKind.ConcreteRed : BlockKind.WhiteBrick);
+      put(blocks, x, 15, z, BlockKind.Candle);
+    }
+  }
+  for (const [sideX, sideZ] of sides) {
+    for (let offset = -3; offset <= 3; offset += 1) {
+      const x = sideX === 0 ? offset : sideX * 62;
+      const z = sideZ === 0 ? offset : sideZ * 62;
+      put(blocks, x, 15, z, offset % 2 === 0 ? BlockKind.ConcreteGreen : BlockKind.ConcreteRed);
+      put(blocks, x, 16, z, BlockKind.Snow);
+    }
+    for (const offset of [-4, 4]) {
+      const x = sideX === 0 ? offset : sideX * 62;
+      const z = sideZ === 0 ? offset : sideZ * 62;
+      for (let y = 8; y <= 15; y += 1) put(blocks, x, y, z, y % 2 === 0 ? BlockKind.ConcreteRed : BlockKind.WhiteBrick);
+      put(blocks, x, 16, z, BlockKind.Candle);
+    }
+  }
+}
+
 let villageCache: Voxel[] | null = null;
 
 export function generateChristmasChunk(cx: number, cz: number): GeneratedChunk {
@@ -103,6 +133,7 @@ export function generateChristmasChunk(cx: number, cz: number): GeneratedChunk {
       put(blocks, x, 12, z, BlockKind.Candle);
       put(blocks, x, 13, z, BlockKind.ConcreteYellow);
     }
+    christmasWall(blocks);
     villageCache = [...new Map(blocks.map((block) => [voxelKey(block.x, block.y, block.z), block])).values()];
   }
   return { blocks: villageCache.filter((block) => Math.floor(block.x / CHUNK_SIZE) === cx && Math.floor(block.z / CHUNK_SIZE) === cz).map((block) => ({ ...block })), water: [] };
