@@ -31,7 +31,7 @@ export function HomePanel() {
     setMessage('');
   }, [open, worldId]);
 
-  if (!open || gameplayMode === 'pirates') return null;
+  if (!open || !allowsHomeTeleport(gameplayMode)) return null;
 
   const close = () => {
     setOpen(false);

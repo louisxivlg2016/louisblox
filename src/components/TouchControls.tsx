@@ -81,7 +81,7 @@ export function TouchControls() {
   const fireWarrior = hasFireWarrior();
   const selected = useGameStore((state) => state.selected);
   const balloonSelected = typeof selected === 'string' && getItemMeta(selected).shape === 'balloon';
-  const flightAllowed = hasFlyingWarrior() || balloonSelected || !['pirates', 'football', 'maze', 'survival', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay'].includes(gameplayMode);
+  const flightAllowed = !['christmas', 'halloween'].includes(gameplayMode) && (hasFlyingWarrior() || balloonSelected || !['pirates', 'football', 'maze', 'survival', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay'].includes(gameplayMode));
   const riding = useGameStore((state) => state.riding);
   const plane = riding === 'plane';
   const pilot = useGameStore((state) => state.ridingRole === 'driver');

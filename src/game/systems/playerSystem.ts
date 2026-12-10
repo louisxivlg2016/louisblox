@@ -83,8 +83,9 @@ export function playerSystem(world: World, dt: number, spawn: { x: number; y: nu
   const canDoubleJump = hasEffect('doubleJump') && !state.grounded && !state.flying && (airJumps.get(world) ?? 0) < 1;
   const selected = useGameStore.getState().selected;
   const balloonSelected = typeof selected === 'string' && getItemMeta(selected).shape === 'balloon';
-  const flightForbidden = !balloonSelected && ['pirates', 'football', 'maze', 'survival', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay'].includes(useGameStore.getState().gameplayMode);
-  const flyingWarrior = hasFlyingWarrior();
+  const seasonalFlightForbidden = ['christmas', 'halloween'].includes(useGameStore.getState().gameplayMode);
+  const flightForbidden = seasonalFlightForbidden || !balloonSelected && ['pirates', 'football', 'maze', 'survival', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay'].includes(useGameStore.getState().gameplayMode);
+  const flyingWarrior = !seasonalFlightForbidden && hasFlyingWarrior();
   const flying = flightForbidden && !flyingWarrior ? false : selected !== 'parachute' && (!canDoubleJump || flyingWarrior) && flightToggles % 2 === 1 ? !state.flying : state.flying;
   if (health && health.value <= 0 && entity.get(PlayerMount)?.vehicle) dismount(world);
 

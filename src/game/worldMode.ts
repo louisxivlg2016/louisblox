@@ -6,10 +6,10 @@ export type WorldTemplate = 'nature' | 'city-ancient' | 'city-modern' | 'custom'
 export const isCityMode = (mode: GameplayMode) => mode === 'city-ancient' || mode === 'city-modern';
 export const isMinigameMode = (mode: GameplayMode) => mode === 'battle' || mode === 'pirates' || mode === 'football' || mode === 'maze' || mode === 'heist' || mode === 'delivery' || mode === 'skyfall' || mode === 'planet' || mode === 'deep-dive' || mode === 'roleplay' || mode === 'christmas' || mode === 'halloween';
 export const isMultiplayerOnlyMode = (mode: GameplayMode) => mode === 'pirates' || mode === 'football';
-const NO_BACKPACK_MODES: ReadonlySet<GameplayMode> = new Set(['battle', 'pirates', 'football', 'maze', 'heist', 'delivery', 'skyfall', 'deep-dive']);
+const NO_BACKPACK_MODES: ReadonlySet<GameplayMode> = new Set(['battle', 'pirates', 'football', 'maze', 'heist', 'delivery', 'skyfall', 'deep-dive', 'christmas', 'halloween']);
 export const allowsBackpack = (mode: GameplayMode) => !NO_BACKPACK_MODES.has(mode);
-export const allowsConstruction = (mode: GameplayMode) => mode === 'creative' || mode === 'planet' || mode === 'christmas' || mode === 'halloween';
-const NO_TELEPORT_MODES: ReadonlySet<GameplayMode> = new Set(['survival', 'pirates', 'football', 'battle', 'maze', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay']);
+export const allowsConstruction = (mode: GameplayMode) => mode === 'creative' || mode === 'planet';
+const NO_TELEPORT_MODES: ReadonlySet<GameplayMode> = new Set(['survival', 'pirates', 'football', 'battle', 'maze', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay', 'christmas', 'halloween']);
 export const allowsTeleport = (mode: GameplayMode) => !NO_TELEPORT_MODES.has(mode);
 export const allowsHomeTeleport = (mode: GameplayMode) => allowsTeleport(mode) || mode === 'survival';
 export const hasTeamCombat = (mode: GameplayMode) => mode === 'battle' || mode === 'pirates';

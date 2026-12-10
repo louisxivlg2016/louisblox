@@ -179,7 +179,8 @@ export function TeleportPanel() {
 
 export function TeleportRequestDialog() {
   const incoming = useTeleportRequestStore((state) => state.incoming);
-  if (!incoming) return null;
+  const gameplayMode = useGameStore((state) => state.gameplayMode);
+  if (!incoming || !allowsTeleport(gameplayMode)) return null;
   return (
     <div className="menu-backdrop teleport-request-backdrop">
       <section className="menu-panel teleport-request-panel" role="dialog" aria-modal="true" aria-labelledby="teleport-request-title">
