@@ -34,7 +34,7 @@ import { collapseHeistGravel, consumeHeistGadget, hasHeistGadget, heistMiningDur
 import { onPlanetMined } from '../planetClient';
 import { canRoleplayBuildAt, canRoleplayMineAt, onRoleplayMined, onRoleplayPlaced } from '../roleplayClient';
 import { placeProtectionBlock } from '../protection';
-import { allowsBlockBreaking } from '../worldMode';
+import { allowsBlockBreaking, allowsBlockPlacement } from '../worldMode';
 
 const direction = new Vector3();
 const origin = new Vector3();
@@ -71,6 +71,7 @@ export function miningTarget(blocks: ReadonlyMap<string, import('../voxel').Voxe
 }
 
 function floatingPlacement(blocks: ReadonlyMap<string, import('../voxel').Voxel>, player: Vector3, store: ReturnType<typeof useGameStore.getState>) {
+  if (!allowsBlockPlacement(store.gameplayMode)) return null;
   const kind = store.selected;
   if (typeof kind !== 'number' || isCrop(kind) || isPainting(kind) || isLadder(kind) || isTrapdoor(kind) || isRail(kind) || isBed(kind) || isSlab(kind) || isSign(kind) || kind === BlockKind.Lantern || kind === BlockKind.ModernCeilingLight) return null;
   const x = Math.round(origin.x + direction.x * 4);
@@ -294,7 +295,7 @@ export function blockSystem(world: World, camera: Camera, dt: number, disabled =
     const z = hit.z + (replacingWater ? 0 : hit.normal.z);
     const inBounds = y >= MIN_WORLD_Y && y <= MAX_BUILD_Y;
 
-    if (inBounds && (replacingWater || !blocks.has(voxelKey(x, y, z))) && !intersectsPlayer(x, y, z, player)) {
+    if (allowsBlockPlacement(store.gameplayMode) && inBounds && (replacingWater || !blocks.has(voxelKey(x, y, z))) && !intersectsPlayer(x, y, z, player)) {
       if (typeof kind !== 'number') return;
       if (store.gameplayMode === 'heist' && (kind === BlockKind.Ladder || kind === BlockKind.Tnt) && !hasHeistGadget(kind)) {
         store.setNotice(translate('Achète ce gadget dans la boutique de braquage.', 'Buy this gadget from the heist shop.'));

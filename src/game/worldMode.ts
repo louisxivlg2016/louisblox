@@ -10,6 +10,7 @@ const NO_BACKPACK_MODES: ReadonlySet<GameplayMode> = new Set(['battle', 'pirates
 export const allowsBackpack = (mode: GameplayMode) => !NO_BACKPACK_MODES.has(mode);
 export const allowsConstruction = (mode: GameplayMode) => mode === 'creative' || mode === 'planet';
 export const allowsBlockBreaking = (mode: GameplayMode) => mode !== 'christmas' && mode !== 'halloween';
+export const allowsBlockPlacement = (mode: GameplayMode) => mode !== 'halloween';
 const NO_TELEPORT_MODES: ReadonlySet<GameplayMode> = new Set(['survival', 'pirates', 'football', 'battle', 'maze', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay', 'christmas', 'halloween']);
 export const allowsTeleport = (mode: GameplayMode) => !NO_TELEPORT_MODES.has(mode);
 export const allowsHomeTeleport = (mode: GameplayMode) => allowsTeleport(mode) || mode === 'survival';

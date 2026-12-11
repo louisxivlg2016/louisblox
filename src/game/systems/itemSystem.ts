@@ -23,6 +23,7 @@ import { drainConnectedWater, placeConnectedWater } from './waterSystem';
 import { tryFireBombLauncher, updateBombLauncher } from '../weaponAmmo';
 import { useFireExtinguisher } from '../extinguisher';
 import { translate } from '../language';
+import { allowsBlockPlacement } from '../worldMode';
 
 export { eatItem, eatMeat } from '../foods';
 
@@ -170,6 +171,7 @@ export function itemSystem(world: World, camera: Camera, dt: number, pendingActi
     return true;
   }
   if (selected === 'wool' && interact > 0) {
+    if (!allowsBlockPlacement(store.gameplayMode)) return true;
     const blocks = getBlockIndex(world);
     const hit = raycastVoxel(blocks, origin, direction, 6);
     if (!hit) return true;
