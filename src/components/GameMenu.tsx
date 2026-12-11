@@ -148,8 +148,11 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
     if (launchTimer.current !== null) return;
     const finish = () => {
       const ready = world.queryFirst(Player) && preloadUndergroundStep(world);
-      const minimumLoading = loadingSelection.current?.mode === 'creative' || loadingSelection.current?.mode === 'survival' ? 3000 : 1500;
-      if (Date.now() - loadingStartedAt.current < minimumLoading || !ready || !assetsReady.current) {
+      const elapsed = Date.now() - loadingStartedAt.current;
+      const exempt = loadingSelection.current?.mode === 'creative' || loadingSelection.current?.mode === 'survival';
+      const minimumLoading = exempt ? 3000 : 750;
+      const loadingExpired = elapsed >= (exempt ? 10000 : 6000);
+      if (!loadingExpired && (elapsed < minimumLoading || !ready || !assetsReady.current)) {
         launchTimer.current = window.setTimeout(finish, 100);
         return;
       }
