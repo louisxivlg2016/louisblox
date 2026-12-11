@@ -35,6 +35,7 @@ const dimensions = {
   airplane: [7.2 * PLANE_SCALE, 2.5 * PLANE_SCALE, 8.2 * PLANE_SCALE],
   train: [1.9, 2.4, TRAIN_LENGTH],
   metro: [2.2, 2.4, METRO_LENGTH],
+  sleigh: [3.2, 2.6, 5.2],
 } as const;
 
 type AssetKind = Exclude<VehicleKind, 'boat'>;
