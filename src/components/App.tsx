@@ -69,6 +69,11 @@ export function App() {
   const mazeResultOpen = mazeFinished && mode !== 'play';
   const matchFinished = Boolean(pirateWinner || mazeResultOpen || footballWinner);
   useEffect(() => {
+    if (useGameStore.getState().gameplayMode !== 'battle') return;
+    useMultiplayerStore.getState().setEnabled(false);
+    useGameStore.getState().setMode('menu');
+  }, []);
+  useEffect(() => {
     if (mode === 'play' && !matchFinished) return;
     if (document.pointerLockElement) document.exitPointerLock();
   }, [mode, matchFinished]);
