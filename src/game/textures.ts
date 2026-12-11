@@ -352,8 +352,8 @@ const forestGrassSide = material(BlockKind.ForestGrass, 'side');
 const forestGrassTop = material(BlockKind.ForestGrass, 'top');
 const jungleGrassSide = material(BlockKind.JungleGrass, 'side');
 const jungleGrassTop = material(BlockKind.JungleGrass, 'top');
-const woodSide = material(BlockKind.Wood, 'side');
-const woodTop = material(BlockKind.Wood, 'top');
+const woodSide = dirt;
+const woodTop = dirt;
 
 const baseBlockMaterials = {
   [BlockKind.Grass]: [grassSide, grassSide, grassTop, dirt, grassSide, grassSide],

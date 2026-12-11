@@ -72,9 +72,6 @@ import christmasEsUrl from '../../assets/menu/spanish/navidad.webp';
 import halloweenUrl from '../../assets/menu/halloween.webp';
 import halloweenEnUrl from '../../assets/menu/english/halloween.webp';
 import halloweenEsUrl from '../../assets/menu/spanish/halloween.webp';
-import halloweenLoadingFrUrl from '../../assets/loading/halloween-fr.webp';
-import halloweenLoadingEnUrl from '../../assets/loading/halloween-en.webp';
-import halloweenLoadingEsUrl from '../../assets/loading/halloween-es.webp';
 import { useLanguageStore, translate } from '../game/language';
 import { LanguagePanel } from './LanguagePanel';
 import { PlayerWorlds } from './PlayerWorlds';
@@ -85,8 +82,7 @@ import { MenuDialog } from './MenuDialog';
 import { world } from '../game/world';
 import { Player } from '../game/traits';
 import { preloadUndergroundStep } from '../game/chunks';
-import { ChristmasAssetsPreloader } from './ChristmasAssetsPreloader';
-import { HalloweenAssetsPreloader } from './HalloweenAssetsPreloader';
+import { GameAssetsPreloader } from './GameAssetsPreloader';
 
 type ModeCard = {
   id?: string;
@@ -146,13 +142,14 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const [pendingWorld, setPendingWorld] = useState<string | null>(null);
   const loadingSelection = useRef<{ mode: GameplayMode; template?: WorldTemplate } | null>(null);
   const loadingStartedAt = useRef(0);
-  const seasonAssetsReady = useRef(true);
+  const assetsReady = useRef(true);
   const launchTimer = useRef<number | null>(null);
   const launchWorld = () => {
     if (launchTimer.current !== null) return;
     const finish = () => {
       const ready = world.queryFirst(Player) && preloadUndergroundStep(world);
-      if (Date.now() - loadingStartedAt.current < 3000 || !ready || (loadingSelection.current?.mode === 'christmas' || loadingSelection.current?.mode === 'halloween') && !seasonAssetsReady.current) {
+      const minimumLoading = loadingSelection.current?.mode === 'creative' || loadingSelection.current?.mode === 'survival' ? 3000 : 1500;
+      if (Date.now() - loadingStartedAt.current < minimumLoading || !ready || !assetsReady.current) {
         launchTimer.current = window.setTimeout(finish, 100);
         return;
       }
@@ -171,7 +168,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const currentMode = useGameStore((state) => state.gameplayMode);
   const currentTemplate = useGameStore((state) => state.worldTemplate);
   const loadingCard = MODE_CARDS().find((card) => card.mode === (loadingSelection.current?.mode ?? currentMode) && (!card.template || card.template === (loadingSelection.current?.template ?? currentTemplate)));
-  const loadingImage = loadingCard?.mode === 'halloween' ? translate(halloweenLoadingFrUrl, halloweenLoadingEnUrl, halloweenLoadingEsUrl) : loadingCard?.mode === 'survival' || loadingCard?.mode === 'creative' ? charactersLoadingUrl : loadingCard?.image ?? charactersLoadingUrl;
+  const loadingImage = charactersLoadingUrl;
   const loadingImages = [loadingImage].filter((image): image is string => Boolean(image));
   const [browseMode, setBrowseMode] = useState<GameplayMode>(currentMode);
   useEffect(() => {
@@ -242,7 +239,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
     if (pendingWorld !== null) return;
     if (full) return;
     loadingSelection.current = { mode: gameplayMode, template: options?.template ?? 'nature' };
-    seasonAssetsReady.current = gameplayMode !== 'christmas' && gameplayMode !== 'halloween';
+    assetsReady.current = gameplayMode === 'creative' || gameplayMode === 'survival';
     loadingStartedAt.current = Date.now();
     clearBattle();
     clearMinigames();
@@ -285,7 +282,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
     const existing = listWorlds().find((world) => !isMultiplayerWorld(world) && world.gameplayMode === mode && (!card?.template || readWorldSave(world.id)?.template === card.template));
     if (existing) {
       loadingSelection.current = { mode, template: card?.template ?? readWorldSave(existing.id)?.template ?? 'nature' };
-      seasonAssetsReady.current = mode !== 'christmas' && mode !== 'halloween';
+      assetsReady.current = mode === 'creative' || mode === 'survival';
       loadingStartedAt.current = Date.now();
       setEnabled(false);
       setCreateOpen(false);
@@ -372,8 +369,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
           {enabled && error && <p className="multiplayer-error" role="alert">{error}</p>}
           {pendingWorld && <>
             <WorldLoadingOverlay multiplayer={enabled} mode={loadingCard?.mode} images={loadingImages} name={loadingCard?.name} alt={loadingCard?.alt} />
-            {loadingSelection.current?.mode === 'christmas' && <Suspense fallback={null}><ChristmasAssetsPreloader onReady={() => { seasonAssetsReady.current = true; }} /></Suspense>}
-            {loadingSelection.current?.mode === 'halloween' && <Suspense fallback={null}><HalloweenAssetsPreloader onReady={() => { seasonAssetsReady.current = true; }} /></Suspense>}
+            {loadingSelection.current?.mode !== 'creative' && loadingSelection.current?.mode !== 'survival' && <Suspense fallback={null}><GameAssetsPreloader mode={loadingSelection.current?.mode ?? currentMode} onReady={() => { assetsReady.current = true; }} /></Suspense>}
           </>}
           {full && <div className="world-limit-notice" role="alert"><strong>{translate(`Limite de ${MAX_WORLDS} mondes atteinte`, `${MAX_WORLDS}-world limit reached`)}</strong><span>{translate('Ouvre « Mes mondes » et supprimes-en un avant de créer ou de rejouer une partie.', 'Open “My worlds” and delete one before creating or replaying a game.')}</span></div>}
           {createOpen && <CreateWorldDialog initialMultiplayer={createInitialMultiplayer} onClose={() => setCreateOpen(false)} onCreate={(options) => create(options.mode, options.multiplayer, options)} onPlay={onPlay} />}

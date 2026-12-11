@@ -119,14 +119,13 @@ function winterHeightAt(x: number, z: number, seed: number) {
 }
 
 function riverDistanceAt(x: number, z: number, seed: number) {
-  const valley = Math.abs(noise(x / 110, z / 110, seed + 501) - 0.5);
-  const mountain = Math.abs(noise(x / 90, z / 90, seed + 901) - 0.5);
-  return Math.min(valley, mountain * 1.25);
+  const centerX = (noise(z / 110, 0, seed + 501) - 0.5) * 220;
+  return Math.abs(x - centerX) / 110;
 }
 
 export function riverSurfaceAt(x: number, z: number, seed: number) {
   if (biomeAt(x, z, seed) === 'winter' || riverDistanceAt(x, z, seed) >= 0.045) return null;
-  return heightAt(x, z, seed) + 1;
+  return heightAt(x, z, seed) + 4;
 }
 
 export function riverBankAt(x: number, z: number, seed: number) {
@@ -152,7 +151,7 @@ export function heightAt(x: number, z: number, seed: number) {
     const riverDistance = riverDistanceAt(x, z, seed);
     if (riverDistance < 0.045) {
       const carve = 1 - riverDistance / 0.025;
-      height = Math.max(1, Math.floor(height - (height > 10 ? 1 + carve : 2 + carve * 4)));
+      height = Math.max(1, Math.floor(height - (height > 10 ? 2 + carve * 2 : 3 + carve * 7)));
     }
   }
 

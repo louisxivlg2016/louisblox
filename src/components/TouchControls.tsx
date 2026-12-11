@@ -12,6 +12,7 @@ import { allowsBackpack } from '../game/worldMode';
 import { hasFireWarrior, hasFlyingWarrior, useSaiyanStore } from '../game/saiyan';
 import { useCharacterStore } from '../game/characterStore';
 import { fireSaiyanAttack } from '../game/ruinMonsterAttacks';
+import { toggleCameraZoom } from '../game/systems/cameraSystem';
 
 function capturePointer(event: ReactPointerEvent<HTMLElement>) {
   try {
@@ -177,6 +178,17 @@ export function TouchControls() {
         </>}
         {plane && <HoldButton code="KeyE" label={pilot ? translate('Sortir', 'Exit') : translate('Quitter l’avion', 'Leave airplane')} />}
         {!plane && riding && <HoldButton code="KeyE" label={riding === 'horse' || riding === 'camel' ? translate('Descendre de l’animal', 'Dismount animal') : translate('Sortir du véhicule', 'Exit vehicle')} />}
+        <button
+          className="touch-button"
+          aria-label={translate('Zoomer la caméra', 'Zoom camera', 'Zoom de cámara')}
+          onPointerDown={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            toggleCameraZoom();
+          }}
+        >
+          Zoom
+        </button>
         <button
           className="touch-button"
           onPointerDown={(event) => {

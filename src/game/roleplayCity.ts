@@ -140,10 +140,5 @@ export function generateRoleplayChunk(cx: number, cz: number): GeneratedChunk {
     if (door) door.open = true;
   }
   mine(blocks, cx, cz);
-  sign(blocks, cx, cz, 0, 9, -15, 'TRAVAIL · MARCHAND');
-  sign(blocks, cx, cz, -20, 9, -13, 'TRAVAIL · POLICIER');
-  sign(blocks, cx, cz, 20, 9, -13, 'TRAVAIL · POMPIER');
-  sign(blocks, cx, cz, 32, 8, -23, 'TRAVAIL · MINEUR');
-  sign(blocks, cx, cz, 8, 9, -15, 'TRAVAIL · CONSTRUCTEUR\nVILLE ENTIÈRE');
   return { blocks, water: [] };
 }

@@ -151,9 +151,11 @@ function faceTexture(block: Voxel, direction: readonly number[]) {
       ? [`${BlockKind.Leaves}:side`, `${BlockKind.Leaves}:side`, `${BlockKind.Leaves}:side`]
       : kind === BlockKind.Grass || kind === BlockKind.AutumnGrass || kind === BlockKind.ForestGrass || kind === BlockKind.JungleGrass
         ? [`${kind}:side`, `${kind}:top`, `${BlockKind.Dirt}:side`]
-      : kind === BlockKind.Wood || kind === BlockKind.Tnt
-        ? [`${kind}:side`, `${kind}:top`, `${kind}:bottom`]
-        : [`${kind}:side`, `${kind}:side`, `${kind}:side`];
+      : kind === BlockKind.Wood
+        ? [`${BlockKind.Dirt}:side`, `${BlockKind.Dirt}:side`, `${BlockKind.Dirt}:side`]
+        : kind === BlockKind.Tnt
+          ? [`${kind}:side`, `${kind}:top`, `${kind}:bottom`]
+          : [`${kind}:side`, `${kind}:side`, `${kind}:side`];
     faceTextureKeys.set(kind, keys);
   }
   return direction[1] === 0 ? keys[0] : direction[1] > 0 ? keys[1] : keys[2];
