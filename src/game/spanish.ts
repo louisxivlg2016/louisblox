@@ -668,6 +668,7 @@ export const SPANISH_STRINGS: Record<string, string> = {
   "Replay": "Repetición",
   "Red versus Blue": "Rojo versus azul",
   "Red Race Car": "Coche de carreras rojo",
+  "Race Car": "Coche de carreras",
   "Remove a block from the code.": "Elimina un bloque del código.",
   "Remove every block from this construction?": "¿Quitar todos los bloques de esta construcción?",
   "Red/Blue teams · 1 player = 1 team, as many teams as players": "Equipos Rojo/Azul · 1 jugador = 1 equipo, tantos equipos como jugadores",

@@ -1,4 +1,5 @@
 import { Suspense, useMemo } from 'react';
+import { fitBlueCityCar } from '../game/vehicleModelTransforms';
 import { useGLTF } from '@react-three/drei';
 import { Box3, Mesh, NearestFilter, Vector3 } from 'three';
 import raceCarUrl from '../../assets/models/raceCar.glb';
@@ -57,7 +58,9 @@ function Asset({ kind, color, preview }: { kind: AssetKind; color: string; previ
         material.map.needsUpdate = true;
       }
     });
-    if (modelKind === 'sleigh') {
+    if (modelKind === 'blueCar') {
+      fitBlueCityCar(clone);
+    } else if (modelKind === 'sleigh') {
       // Santa, the reindeer and the sleigh share one asset. Keep its native
       // dimensions and proportions; only center it and place it on the ground.
       const bounds = new Box3().setFromObject(clone);
@@ -66,7 +69,7 @@ function Asset({ kind, color, preview }: { kind: AssetKind; color: string; previ
     } else if (modelKind in dimensions) {
       const uniformScale = modelKind === 'metro' || modelKind === 'train';
       const targetLength = modelKind === 'train' ? TRAIN_LENGTH : METRO_LENGTH;
-      if (modelKind === 'raceCar' || modelKind === 'blueCar') clone.rotation.y = Math.PI / 2;
+      if (modelKind === 'raceCar') clone.rotation.y = Math.PI / 2;
       if (modelKind === 'airplane') clone.rotation.y = -Math.PI / 2;
       const box = new Box3().setFromObject(clone);
       const size = box.getSize(new Vector3());

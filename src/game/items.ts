@@ -108,7 +108,7 @@ export const ITEM_META: Record<ItemKind, ItemMeta> = {
   pistol_bomb: item('Pistolet lance-bombes', '#686d79', 'gun', { cooldown: 0.35 }),
   rifle_auto: item('Fusil automatique', '#2f3b2c', 'gun', { cooldown: 0.09, damage: 2 }),
   rifle_flintlock: item('Fusil à baïonnette', '#885a32', 'gun', { cooldown: 0.85, damage: 2, shape: 'flintlock' }),
-  car_red: item('Voiture de course rouge', '#d63935', 'vehicle'),
+  car_red: item('Voiture de course', '#d63935', 'vehicle'),
   car_blue: item('Voiture bleue avec cabine', '#347cd0', 'vehicle'),
   plane: item('Avion de passagers', '#d9e4eb', 'vehicle', { shape: 'plane' }),
   train: item('Train de passagers', '#a73b38', 'vehicle', { shape: 'train' }),

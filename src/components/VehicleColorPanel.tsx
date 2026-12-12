@@ -39,6 +39,7 @@ export function VehicleColorPanel({ onClose }: { onClose: () => void }) {
     <section className="menu-panel vehicle-color-panel" role="dialog" aria-modal="true" aria-label={translate('Couleur de la voiture', 'Car color', 'Color del coche')}>
       <button type="button" className="secondary-button vehicle-color-close" onClick={close}>{translate('Fermer', 'Close', 'Cerrar')}</button>
       <h2>{translate('Couleur de la voiture', 'Car color', 'Color del coche')}</h2>
+      <button type="button" className="secondary-button" onClick={() => choose(current?.toLowerCase() === '#347cd0' ? '#347cd0' : '#d63935')}>{translate('Couleurs d’origine', 'Original colors', 'Colores originales')}</button>
       <div className="vehicle-color-grid">
         {colors.map(([name, color, english, spanish]) => <button key={color} type="button" className={`vehicle-color-swatch ${current?.toLowerCase() === color ? 'active' : ''}`} style={{ backgroundColor: color }} aria-label={translate(name, english, spanish)} aria-pressed={current?.toLowerCase() === color} onClick={() => choose(color)} />)}
       </div>

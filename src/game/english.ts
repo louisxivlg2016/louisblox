@@ -10,7 +10,7 @@ const names: Record<string, string> = {
   'Saumon cru': 'Raw Salmon', 'Saumon cuit': 'Cooked Salmon', 'Tranche de fromage': 'Cheese Slice', 'Fromage entier': 'Cheese Wheel', Lait: 'Milk', Laine: 'Wool', Baies: 'Berries',
   Maïs: 'Corn', 'Maïs cuit': 'Cooked Corn', Blé: 'Wheat', Tomate: 'Tomato', Carotte: 'Carrot', Pastèque: 'Watermelon', 'Arc à flèches': 'Bow', Arbalète: 'Crossbow',
   'Pistolet en fer': 'Iron Pistol', 'Pistolet en or': 'Gold Pistol', 'Pistolet lance-bombes': 'Bomb Launcher', 'Fusil automatique': 'Automatic Rifle', 'Fusil à baïonnette': 'Bayonet Rifle',
-  'Voiture de course rouge': 'Red Race Car', 'Voiture bleue avec cabine': 'Blue Car with Cabin', 'Avion de passagers': 'Passenger Airplane', 'Train de passagers': 'Passenger Train',
+  'Voiture de course': 'Race Car', 'Voiture de course rouge': 'Red Race Car', 'Voiture bleue avec cabine': 'Blue Car with Cabin', 'Avion de passagers': 'Passenger Airplane', 'Train de passagers': 'Passenger Train',
   'Train de métro': 'Metro Train', 'Bateau à deux places': 'Two-Seat Boat', 'Jeep militaire': 'Military Jeep', 'Voiture de police': 'Police Car',
   'Camion de pompier avec sirène': 'Fire Truck with Siren', 'Calèche avec chevaux': 'Horse Carriage', 'Canon à roues': 'Wheeled Cannon', 'Selle pour cheval': 'Horse Saddle',
   Extincteur: 'Fire Extinguisher', Parachute: 'Parachute', 'Poison à lancer pour animaux': 'Throwable Animal Poison', 'Poison pour animaux': 'Animal Poison',

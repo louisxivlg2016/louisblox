@@ -241,7 +241,7 @@ export function BoutiquePanel() {
         </div>
         {battle && <p className="backpack-label">{translate('Le costume militaire est obligatoire en Bataille.', 'The military costume is required in Combat mode.')}</p>}
         <p className="boutique-hint">{translate('B ouvre la boutique · M crée une maison en pleine partie · P change de caméra.', 'B opens the shop · M creates a home during gameplay · P changes camera.')}</p>
-        
+
             </>}
           </div>
         </div>
