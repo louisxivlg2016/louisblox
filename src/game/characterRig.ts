@@ -22,7 +22,12 @@ function centerLegHalfWidth(width: number, outfit?: OutfitKind | 'classic-girl' 
 }
 
 function legHipHeight(outfit?: OutfitKind | 'classic-girl' | 'classic-boy') {
+  if (outfit === 'egg-costume') return 0.255;
   return outfit === 'trader' || outfit === 'king' ? 0.42 : 0.32;
+}
+
+function legKneeHeight(outfit?: OutfitKind | 'classic-girl' | 'classic-boy') {
+  return outfit === 'egg-costume' ? 0.13 : 0.24;
 }
 
 function cutCenterPiece(geometry: BufferGeometry, width: number, height: number, floor: number, outfit?: OutfitKind | 'classic-girl' | 'classic-boy', capeZ?: number) {
@@ -143,14 +148,16 @@ function splitGeometry(source: BufferGeometry, matrix: import('three').Matrix4, 
     const z = (position.getZ(a) + position.getZ(b) + position.getZ(c)) / 3;
     const minX = Math.min(position.getX(a), position.getX(b), position.getX(c));
     const maxX = Math.max(position.getX(a), position.getX(b), position.getX(c));
-    const outsideTorso = outfit === 'saiyan' ? minX > width * 0.24 || maxX < -width * 0.24 : outfit === 'king' ? minX > width * 0.32 || maxX < -width * 0.32 : Math.abs(x) > width * 0.26;
+    // The egg shell is wider than a human torso and reaches below the hips.
+    // Its sides and hem stay on the body; only the protruding sleeves swing.
+    const outsideTorso = outfit === 'egg-costume' ? Math.abs(x) > width * 0.375 && y < floor + height * 0.60 : outfit === 'saiyan' ? minX > width * 0.24 || maxX < -width * 0.24 : outfit === 'king' ? minX > width * 0.32 || maxX < -width * 0.32 : Math.abs(x) > width * 0.26;
     const side = x < 0 ? 'left' : 'right';
     let part: Part = 'body';
     const headWidth = 0.28;
     const headBottom = outfit === 'saiyan' ? 0.56 : 0.68;
     const upperHeadStart = outfit === 'classic-girl' || outfit === 'classic-boy' ? 0.9 : 0.82;
     const hipHeight = legHipHeight(outfit);
-    const kneeHeight = 0.24;
+    const kneeHeight = legKneeHeight(outfit);
     const cape = (outfit === 'king' || outfit === 'louis14' || outfit === 'vampire') && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.45 && y < floor + height * 0.82;
     const deliveryBackpack = outfit === 'delivery' && z < bounds.min.z + (bounds.max.z - bounds.min.z) * 0.65 && y > floor + height * 0.2 && y < floor + height * 0.86;
     const inwardHand = (outfit === 'diver' || outfit === 'delivery') && Math.abs(x) > width * 0.06 && y > floor + height * 0.28 && y < floor + height * 0.48 && z > bounds.min.z + (bounds.max.z - bounds.min.z) * (outfit === 'delivery' ? 0.64 : 0.54);
@@ -302,9 +309,9 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
         const side = part.startsWith('left') ? -1 : 1;
         const lowerLeg = part.endsWith('LowerLeg');
         const hipHeight = legHipHeight(outfit);
-        const kneeHeight = 0.24;
-        const pivotY = floor + height * (part === 'head' ? 0.68 : part.endsWith('Arm') ? 0.7 : lowerLeg ? kneeHeight : hipHeight);
-        const pivotX = part === 'head' ? 0 : side * width * (part.endsWith('Arm') ? outfit === 'saiyan' ? 0.24 : 0.28 : (outfit === 'trader' || outfit === 'king') ? 0.16 : 0.12);
+        const kneeHeight = legKneeHeight(outfit);
+        const pivotY = floor + height * (part === 'head' ? 0.68 : part.endsWith('Arm') ? outfit === 'egg-costume' ? 0.54 : 0.7 : lowerLeg ? kneeHeight : hipHeight);
+        const pivotX = part === 'head' ? 0 : side * width * (part.endsWith('Arm') ? outfit === 'egg-costume' ? 0.375 : outfit === 'saiyan' ? 0.24 : 0.28 : (outfit === 'trader' || outfit === 'king') ? 0.16 : 0.12);
         let pivot = rig[part];
         if (!pivot) {
           pivot = new Group();

@@ -111,7 +111,7 @@ function FullCharacter({ outfit, moving, airborne, remote = false, seated = fals
     recolorCharacterRig(character, appearance);
     return character;
   }, [scene, outfit, scale, appearance?.skinColor, appearance?.hairColor, appearance?.eyeColor, appearance?.eyebrowColor, appearance?.clothingColor, appearance?.originalHairColor, appearance?.originalSkinColor, headAccessory, hideHair]);
-  const metadata = useMemo(() => ({ outfit: outfit.startsWith('classic-') ? 'default' : outfit, avatar: profileAvatar, source: outfit === 'bunny' || outfit === 'egg-costume' ? 'hand-built' : 'Hunyuan', whole: true }), [outfit, profileAvatar]);
+  const metadata = useMemo(() => ({ outfit: outfit.startsWith('classic-') ? 'default' : outfit, avatar: profileAvatar, source: character.userData.authoredVoxelRig === 1 ? 'hand-built' : 'Hunyuan', whole: true }), [outfit, profileAvatar, character]);
   const headIdle = useMemo(() => createHeadIdle(character), [character]);
   useEffect(() => () => { headIdle.dispose(); }, [headIdle]);
   const eating = useEatingStore((state) => remote ? null : state.eating);
