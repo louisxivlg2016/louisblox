@@ -376,7 +376,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
           </>}
           {full && <div className="world-limit-notice" role="alert"><strong>{translate(`Limite de ${MAX_WORLDS} mondes atteinte`, `${MAX_WORLDS}-world limit reached`)}</strong><span>{translate('Ouvre « Mes mondes » et supprimes-en un avant de créer ou de rejouer une partie.', 'Open “My worlds” and delete one before creating or replaying a game.')}</span></div>}
           {createOpen && <CreateWorldDialog initialMultiplayer={createInitialMultiplayer} onClose={() => setCreateOpen(false)} onCreate={(options) => create(options.mode, options.multiplayer, options)} onPlay={onPlay} />}
-          {profileOpen && <ProfileDialog onClose={() => setProfileOpen(false)} />}
+          {profileOpen && <ProfileDialog onClose={() => setProfileOpen(false)} onShop={() => { setProfileOpen(false); onShop(); }} />}
           {modeBriefing && <MenuDialog title={translate(`Avant de jouer · ${modeBriefing.card.name}`, `Before playing · ${modeBriefing.card.name}`)} className="mode-briefing-modal" onClose={() => setModeBriefing(null)}>
             <span className="mode-briefing-eyebrow">{translate('Avant de jouer', 'Before playing')}</span>
             <h2>{modeBriefing.card.name}</h2>

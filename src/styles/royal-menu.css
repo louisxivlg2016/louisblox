@@ -172,3 +172,68 @@
 .royal-menu .menu-shop-button img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
 .royal-menu .menu-shop-button:hover { filter: brightness(1.08); }
 @media (max-width: 600px) { .royal-menu .menu-shop-button { width: 132px; } }
+
+/* Player profile: a personal card beside the live wardrobe preview. */
+.royal-profile.profile-dialog { width: min(1060px, 100%); min-height: 0; padding: 28px; color: #edf7ff; font-family: "Trebuchet MS", Arial, sans-serif; border: 2px solid #e6c777; border-radius: 24px; background: radial-gradient(ellipse at 15% 0, #319aca80, transparent 65%), linear-gradient(130deg, #174e7b, #103757 85%); box-shadow: inset 0 0 0 5px #f5dd9b0d, 0 22px 70px #051324a6; }
+.royal-profile .world-library-close { position: sticky; align-self: flex-end; flex-shrink: 0; top: 0; right: 0; margin-bottom: -36px; margin-left: auto; z-index: 3; border: 1px solid #a8cee16b; border-radius: 50%; background: #123f63; }
+.royal-profile .profile-heading { padding: 0 48px 21px 0; border-bottom: 1px solid #f0d18d50; }
+.royal-profile .profile-eyebrow { color: #d9c38f; font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+.royal-profile .profile-heading h2 { margin: 6px 0 7px; color: #ffe6a8; font: 700 34px Georgia, serif; }
+.royal-profile .profile-heading p { margin: 0; color: #bedbea; font-size: 13px; }
+.royal-profile .profile-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: 24px; margin-top: 24px; }
+.royal-profile .profile-information { display: grid; align-content: start; gap: 22px; min-width: 0; }
+.royal-profile .profile-hero { display: flex; align-items: center; gap: 20px; padding: 14px 0; }
+.royal-profile .profile-portrait-edit { position: relative; flex: 0 0 auto; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 8px 15px #071d4980); }
+.royal-profile .profile-portrait-edit > span { position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; width: 29px; height: 29px; color: #173c5c; font-size: 20px; background: #ffe29a; border: 2px solid #ad8741; border-radius: 50%; }
+.royal-profile .profile-player-name { min-width: 0; }
+.royal-profile .profile-player-name .profile-eyebrow { letter-spacing: .8px; font-size: 9px; }
+.royal-profile .profile-player-name h3 { margin: 7px 0; overflow-wrap: anywhere; color: #fff6da; font-size: clamp(20px, 2.6vw, 30px); }
+.royal-profile .profile-player-name p { margin: 0 0 13px; color: #c4ddeb; font-size: 12px; line-height: 1.5; }
+.royal-profile .profile-secondary-button { min-height: 36px; padding: 8px 13px; color: #f5e6bd; font: 700 11px "Trebuchet MS", sans-serif; background: #ffffff09; border: 1px solid #d9bf7b8c; border-radius: 9px; cursor: pointer; }
+.royal-profile .profile-secondary-button:hover { background: #ffffff16; }
+.royal-profile .profile-stat-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.royal-profile .profile-stat-cards > div { padding: 15px 12px; border: 1px solid #9ac9df38; border-radius: 12px; background: #092b4966; }
+.royal-profile .profile-stat-cards > div > span { display: block; margin-bottom: 8px; color: #f5d28a; font-size: 23px; line-height: 1; }
+.royal-profile .profile-stat-cards dt { color: #bcd6e7; font-size: 11px; }
+.royal-profile .profile-stat-cards dd { margin: 7px 0 0; color: #fff4d3; font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.royal-profile .profile-stat-cards .profile-member-date { font-size: 14px; line-height: 1.6; }
+.royal-profile .profile-appearance { padding: 20px; border: 1px solid #9ac9df38; border-radius: 14px; background: #ffffff05; }
+.royal-profile .profile-appearance h3, .royal-profile .profile-gallery h3 { margin: 0 0 16px; color: #ffe8b1; font: 700 19px Georgia, serif; }
+.royal-profile .profile-style-details { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0; }
+.royal-profile .profile-style-details dt { color: #afcbdc; font-size: 11px; }
+.royal-profile .profile-style-details dd { margin: 7px 0 0; font-size: 13px; }
+.royal-profile .profile-style-colors { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #9ac9df28; }
+.royal-profile .profile-style-colors span { display: flex; align-items: center; gap: 7px; color: #c4ddeb; font-size: 10px; }
+.royal-profile .profile-style-colors i { width: 22px; height: 22px; border: 2px solid #e9d7aa; border-radius: 50%; box-shadow: 0 2px 4px #05132480; }
+.royal-profile .profile-showcase { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; text-align: center; border: 1px solid #e1bd6b; border-radius: 18px; background: radial-gradient(ellipse at 50% 55%, #5cb6d447, transparent 65%), linear-gradient(#286ea03d, #0c2d52); box-shadow: inset 0 0 0 5px #e9c9800b; }
+.royal-profile .profile-showcase-heading { padding: 14px 16px 0; }
+.royal-profile .profile-crown { width: 32px; height: 24px; color: #f4ce74; }
+.royal-profile .profile-showcase-heading p { margin: 4px 0 8px; }
+.royal-profile .profile-showcase-heading h3 { margin: 0; color: #ffedbc; font: 700 23px Georgia, serif; }
+.royal-profile .boutique-avatar-3d { flex: 1 0 290px; width: 100%; height: 290px; border: 0; background: radial-gradient(ellipse at 50% 78%, #f9de8c1c, transparent 60%); }
+.royal-profile .boutique-preview-hint { bottom: 3px; color: #bfd9e9; font-size: 10px; text-shadow: none; }
+.royal-profile .profile-showcase-footer { padding: 14px 22px 22px; }
+.royal-profile .profile-showcase-footer p { min-height: 32px; margin: 0 0 14px; color: #bed5e5; font-size: 12px; line-height: 1.6; }
+.royal-profile .profile-wardrobe-button { width: 100%; min-height: 44px; padding: 10px; color: #503815; font: 700 13px "Trebuchet MS", sans-serif; border: 1px solid #ffe7a4; border-radius: 9px; background: linear-gradient(#ffedb7, #dfb45e); box-shadow: inset 0 0 0 3px #bc8e3638, 0 4px 12px #061e3955; cursor: pointer; }
+.royal-profile .profile-wardrobe-button:hover { filter: brightness(1.08); }
+.royal-profile .profile-wardrobe-button > span { margin-left: 8px; }
+.royal-profile .profile-gallery { padding: 16px; background: #0e3459; border: 1px solid #d9bd7a8c; border-radius: 14px; }
+.royal-profile .profile-photo-picker { z-index: auto; max-height: 260px; border: 0; border-radius: 8px; background: #123d60; }
+.royal-profile .profile-photo-choice { border-radius: 6px; background: #1d5072; border-color: #76a8c35c; }
+.royal-profile .profile-photo-choice.active { outline-width: 2px; }
+.royal-profile .profile-photo-scroll-hint { background: #123d60; }
+@media (max-width: 760px) {
+  .royal-profile.profile-dialog { padding: 20px; border-radius: 18px; }
+  .royal-profile .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .royal-profile .profile-heading h2 { font-size: 28px; }
+  .royal-profile .profile-hero { gap: 16px; padding: 0; }
+  .royal-profile .profile-portrait-edit .profile-photo { width: 96px; height: 96px; }
+  .royal-profile .profile-information { gap: 16px; }
+  .royal-profile .profile-stat-cards { gap: 7px; }
+  .royal-profile .profile-stat-cards > div { padding: 12px 9px; }
+  .royal-profile .profile-stat-cards dd { font-size: 19px; }
+  .royal-profile .profile-stat-cards .profile-member-date { font-size: 12px; }
+  .royal-profile .profile-appearance { padding: 16px; }
+  .royal-profile .profile-player-name h3 { font-size: 22px; }
+  .royal-profile .boutique-avatar-3d { flex-basis: 300px; height: 300px; }
+}
