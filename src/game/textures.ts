@@ -11,6 +11,26 @@ function random(x: number, y: number, seed: number) {
   return value - Math.floor(value);
 }
 
+// Periodic, coherent patches replace independent high-contrast speckles on
+// natural blocks. The edges tile cleanly and keep the reference's broad pixels.
+function groundNoise(x: number, y: number, period: number, seed: number) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  const tx = smooth(x - ix), ty = smooth(y - iy);
+  const at = (dx: number, dy: number) => random((ix + dx) % period, (iy + dy) % period, seed);
+  return (at(0, 0) * (1 - tx) + at(1, 0) * tx) * (1 - ty) + (at(0, 1) * (1 - tx) + at(1, 1) * tx) * ty;
+}
+
+function paintGround(context: CanvasRenderingContext2D, palette: string[], seed: number) {
+  const brightness = (hex: string) => parseInt(hex.slice(1, 3), 16) + parseInt(hex.slice(3, 5), 16) + parseInt(hex.slice(5, 7), 16);
+  const shades = [...palette].sort((a, b) => brightness(a) - brightness(b));
+  for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) {
+    const value = groundNoise(x / 4, y / 4, 4, seed) * .82 + groundNoise(x / 2, y / 2, 8, seed + 11) * .18;
+    context.fillStyle = shades[Math.min(shades.length - 1, Math.floor(value * shades.length))];
+    context.fillRect(x, y, 1, 1);
+  }
+}
+
 function seasonalPalette(original: string[]) {
   const season = useSeasonStore.getState().season;
   if (season === 'auto') return original;
@@ -35,14 +55,14 @@ export function texture(kind: BlockKind, face: 'side' | 'top' | 'bottom') {
   const context = canvas.getContext('2d')!;
 
   const palettes: Record<number, string[]> = {
-    [BlockKind.Grass]: ['#5d983d', '#69a947', '#76b653', '#4f8a36', '#83b95b'],
-    [BlockKind.Dirt]: ['#805536', '#8f6240', '#765033', '#9b6c47', '#6e472e'],
-    [BlockKind.Stone]: ['#7e7e7e', '#8c8c8c', '#747474', '#969696', '#696969'],
-    [BlockKind.Sand]: ['#d8c785', '#e2d393', '#cdbc7c', '#eadb9e', '#d3c182'],
+    [BlockKind.Grass]: ['#649b2c', '#6aa232', '#5d9427', '#70a738', '#61982a'],
+    [BlockKind.Dirt]: ['#795739', '#805d3e', '#866345', '#8c694a', '#765437'],
+    [BlockKind.Stone]: ['#7b8187', '#80868c', '#858b91', '#898f95', '#777d83'],
+    [BlockKind.Sand]: ['#d6c58c', '#d9c990', '#ddce97', '#e1d39e', '#d1c087'],
     [BlockKind.Wood]: ['#805b35', '#916a3d', '#75502f', '#9d7444', '#68472b'],
     [BlockKind.Leaves]: ['#397636', '#438541', '#4b9046', '#326a30', '#559a4d'],
     [BlockKind.PineLeaves]: ['#244c38', '#2d5b40', '#35684a', '#1f4232', '#3b7250'],
-    [BlockKind.Snow]: ['#f3f7f8', '#e5eef2', '#ffffff', '#d9e5eb', '#edf3f5'],
+    [BlockKind.Snow]: ['#e4ebf0', '#eaf0f4', '#eff4f7', '#f4f7fa', '#f8fafc'],
     [BlockKind.Cactus]: ['#397443', '#43844c', '#32683b', '#4c9055', '#2d6037'],
     [BlockKind.Apple]: ['#b92f2b', '#cf3c32', '#dc4a3d', '#a92725', '#e35648'],
     [BlockKind.AutumnLeaves]: ['#bd5729', '#d8752f', '#e68c36', '#a84824', '#ef9f45'],
@@ -65,18 +85,31 @@ export function texture(kind: BlockKind, face: 'side' | 'top' | 'bottom') {
   };
 
   for (const [kind, meta] of Object.entries(EXTRA_BLOCK_META)) palettes[Number(kind) as BlockKind] = meta.palette;
+  const ore = ([BlockKind.CoalOre, BlockKind.IronOre, BlockKind.GoldOre, BlockKind.DiamondOre] as BlockKind[]).includes(kind);
+  if (ore) palettes[kind] = palettes[BlockKind.Stone];
   const grassy = kind === BlockKind.Grass || kind === BlockKind.AutumnGrass || kind === BlockKind.ForestGrass || kind === BlockKind.JungleGrass;
   const foliage = kind === BlockKind.Leaves || kind === BlockKind.PineLeaves || kind === BlockKind.AutumnLeaves || kind === BlockKind.JungleLeaves || kind === BlockKind.JungleVine;
   const sapling = isSapling(kind);
   let palette = grassy && face === 'top' ? kind === BlockKind.Grass ? palettes[kind] : seasonalGroundPalette(palettes[kind]) : foliage || sapling ? seasonalPalette(palettes[kind]) : palettes[kind];
   if (grassy && face !== 'top') palette = palettes[BlockKind.Dirt];
 
-  for (let x = 0; x < 16; x += 1) {
+  const naturalGround = grassy || ore || ([BlockKind.Dirt, BlockKind.Stone, BlockKind.Sand, BlockKind.Snow] as BlockKind[]).includes(kind);
+  if (naturalGround) paintGround(context, palette, kind * 17 + face.length);
+  else for (let x = 0; x < 16; x += 1) {
     for (let y = 0; y < 16; y += 1) {
       const value = random(x, y, kind * 17 + face.length);
       if (kind !== BlockKind.PineLeaves && (foliage || sapling) && value < 0.09) continue;
       context.fillStyle = palette[Math.floor(value * palette.length)];
       context.fillRect(x, y, 1, 1);
+    }
+  }
+
+  if (grassy && face === 'side') {
+    const green = kind === BlockKind.Grass ? palettes[kind] : seasonalGroundPalette(palettes[kind]);
+    for (let x = 0; x < 16; x++) {
+      const value = groundNoise(x / 4, 1, 4, kind + 47);
+      context.fillStyle = green[Math.min(green.length - 1, Math.floor(value * green.length))];
+      context.fillRect(x, 0, 1, 2 + Math.floor(value * 3));
     }
   }
 

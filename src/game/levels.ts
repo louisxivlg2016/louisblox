@@ -104,9 +104,12 @@ function winterHeightAt(x: number, z: number, seed: number) {
   const spine = ridgeNoise(p.x / 100, p.z / 135, seed + 43);
   const shoulders = ridgeNoise(p.x / 43, p.z / 51, seed + 47);
   const rock = (noise(p.x / 11, p.z / 13, seed + 53) - 0.5) * 7;
-  // Connected ridges with unequal summits, side spurs, and rounded valley floors.
+  // Grassy rolling hills lead into the mountain. Fade their contribution out
+  // on the main ridge so the unequal summits retain their existing silhouette.
+  const hill = noise(p.x / 57, p.z / 65, seed + 719);
+  const rolling = (hill * hill * 15 + ridgeNoise(p.x / 29, p.z / 35, seed + 727) * 5) * Math.pow(1 - spine, 1.5);
   return 5 + foothills * 8 + spine * (38 + foothills * 30)
-    + shoulders * spine * 12 + rock * spine;
+    + shoulders * spine * 12 + rock * spine + rolling;
 }
 
 function riverDistanceAt(x: number, z: number, seed: number) {
@@ -212,18 +215,28 @@ export function terrainBlockAt(x: number, y: number, z: number, seed: number): V
   if (y < MIN_WORLD_Y || y > height) return null;
   let kind = stoneAt(x, y, z, seed);
   const depth = height - y;
-  if (depth <= 3) {
+  if (depth <= 5) {
     const biome = biomeAt(x, z, seed);
     const beach = height < SEA_LEVEL || riverBankAt(x, z, seed);
-    if (biome === 'winter' && height > 17) {
+    if (biome === 'winter' && !beach) {
       const slope = Math.max(...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => Math.abs(height - heightAt(x + dx, z + dz, seed))));
-      const snowLine = 32 + (noise(x / 18, z / 21, seed + 701) - 0.5) * 20;
-      const sheltered = noise(x / 6, z / 7, seed + 709);
-      const snowy = height > snowLine && (slope < 2 || sheltered > 0.38 + Math.min(slope, 5) * 0.09);
-      kind = snowy && depth <= (slope === 0 ? 1 : 0) ? BlockKind.Snow : BlockKind.Stone;
-    } else if (beach || biome === 'desert') kind = BlockKind.Sand;
-    else if (depth > 0) kind = BlockKind.Dirt;
-    else kind = biome === 'autumn' ? BlockKind.AutumnGrass : biome === 'forest' ? BlockKind.ForestGrass : biome === 'jungle' ? BlockKind.JungleGrass : BlockKind.Grass;
+      const meadowLine = 34 + (noise(x / 70, z / 73, seed + 733) - 0.5) * 10;
+      const snowLine = 54 + (noise(x / 48, z / 53, seed + 701) - 0.5) * 10;
+      const aboveSnow = height - snowLine;
+      const exposed = slope >= 3 && aboveSnow < 12 && noise(x / 12, z / 14, seed + 709) < 0.28;
+      const snowDepth = aboveSnow > 0 && !exposed ? Math.min(5, 1 + Math.floor(aboveSnow * 0.35)) : 0;
+      if (height < meadowLine && slope <= 2) {
+        if (depth === 0) kind = BlockKind.Grass;
+        else if (depth <= 3) kind = BlockKind.Dirt;
+      } else {
+        // A connected white summit cap with an irregular rocky lower edge.
+        kind = depth < snowDepth ? BlockKind.Snow : BlockKind.Stone;
+      }
+    } else if (depth <= 3) {
+      if (beach || biome === 'desert') kind = BlockKind.Sand;
+      else if (depth > 0) kind = BlockKind.Dirt;
+      else kind = biome === 'autumn' ? BlockKind.AutumnGrass : biome === 'forest' ? BlockKind.ForestGrass : biome === 'jungle' ? BlockKind.JungleGrass : BlockKind.Grass;
+    }
   }
   return { x, y, z, kind };
 }
