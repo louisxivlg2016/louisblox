@@ -167,3 +167,8 @@
 .royal-menu .world-card-shell:has(.world-card-solo) .city-card-cropped .world-mode-tag { display: none; }
 
 .royal-menu .city-card-cropped .world-card-label strong { font-size: inherit; }
+
+.royal-menu .menu-shop-button { width: 160px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.royal-menu .menu-shop-button img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.royal-menu .menu-shop-button:hover { filter: brightness(1.08); }
+@media (max-width: 600px) { .royal-menu .menu-shop-button { width: 132px; } }

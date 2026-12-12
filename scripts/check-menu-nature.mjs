@@ -77,7 +77,7 @@ try {
     await wait(`document.documentElement.lang==='${language}' && !!document.querySelector('.menu-action-localized')`);
     assert.equal(await evaluate("document.querySelector('.menu-action-localized').textContent"), multiplayer);
     assert.equal(await evaluate("document.querySelector('.menu-action-bar button:nth-child(2)').getAttribute('aria-label')"), create);
-    assert.equal(await evaluate("document.querySelector('.world-entry-actions .royal-menu-link:not(.friends-mobile-toggle)').textContent"), shop);
+    assert.equal(await evaluate("document.querySelector('.world-entry-actions .menu-shop-button').getAttribute('aria-label')"), shop);
     await click('.world-entry-actions .royal-menu-link:not(.friends-mobile-toggle)');
     await wait("!!document.querySelector('[data-shop-view=collections]')");
     assert.equal(await evaluate("document.querySelector('[data-shop-view=collections]').textContent"), collections);
