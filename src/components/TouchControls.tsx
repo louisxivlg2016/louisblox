@@ -23,6 +23,7 @@ function capturePointer(event: ReactPointerEvent<HTMLElement>) {
 
 function HoldButton({ code, label, onDoubleTap, ariaLabel }: { code: string; label: string; onDoubleTap?: () => void; ariaLabel?: string }) {
   const lastTap = useRef(0);
+  useEffect(() => () => setTouchKey(code, false), [code]);
   const release = () => setTouchKey(code, false);
   return (
     <button
@@ -82,7 +83,7 @@ export function TouchControls() {
   const fireWarrior = hasFireWarrior();
   const selected = useGameStore((state) => state.selected);
   const balloonSelected = typeof selected === 'string' && getItemMeta(selected).shape === 'balloon';
-  const flightAllowed = !['christmas', 'halloween'].includes(gameplayMode) && (hasFlyingWarrior() || balloonSelected || !['pirates', 'football', 'maze', 'survival', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay'].includes(gameplayMode));
+  const flightAllowed = !['christmas', 'halloween', 'easter'].includes(gameplayMode) && (hasFlyingWarrior() || balloonSelected || !['pirates', 'football', 'maze', 'survival', 'heist', 'delivery', 'skyfall', 'planet', 'deep-dive', 'roleplay'].includes(gameplayMode));
   const riding = useGameStore((state) => state.riding);
   const plane = riding === 'plane';
   const pilot = useGameStore((state) => state.ridingRole === 'driver');
@@ -147,6 +148,7 @@ export function TouchControls() {
       </div>}
       <div className={plane ? 'touch-actions plane-touch-actions' : 'touch-actions'}>
         {cannon && <CannonFireButton />}
+        {!riding && <HoldButton code="ShiftLeft" label={translate('Courir', 'Sprint', 'Correr')} ariaLabel={translate('Maintenir pour courir vite', 'Hold to sprint', 'Mantén pulsado para correr')} />}
         {!riding && allowsBackpack(gameplayMode) && <button type="button" className="touch-button" aria-label={translate('Caresser l’animal visé', 'Pet the animal you are looking at')} onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); queuePet(); }}>{translate('Caresser', 'Pet')}</button>}
         {!plane && <>
           <HoldButton code="Space" label={translate('Sauter', 'Jump')} onDoubleTap={flightAllowed ? requestFlightToggle : undefined} />

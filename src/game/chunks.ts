@@ -1,8 +1,9 @@
+import { EASTER_SPAWN, generateEasterChunk } from './easter';
 import type { Entity, World } from 'koota';
 import { Vector3 } from 'three';
 import { DroppedItem } from './traits';
 import { useEffectStore } from './effects';
-import { CHUNK_SIZE, MAX_BUILD_Y, MIN_WORLD_Y, VIEW_DISTANCE, biomeAt, generateChunk, generateChunkDepth, safeSpawnAt } from './levels';
+import { CHUNK_SIZE, MAX_BUILD_Y, MIN_WORLD_Y, VIEW_DISTANCE, biomeAt, generateChunk, generateChunkDepth, terrainBlockAt, safeSpawnAt } from './levels';
 import type { GeneratedChunk, LevelData, WaterTile } from './levels';
 import { battleSpawn, generateBattleChunk } from './battleArena';
 import { generateWarriorArenaChunk, warriorSpawn } from './warriorArena';
@@ -108,6 +109,7 @@ type WorldChunks = {
   chunks: Map<string, Entity>;
   chunkCache: Map<string, GeneratedChunk>;
   depths: Map<string, number>;
+  terrainCuts: Map<string, Map<string, number>>;
   blocks: Map<string, Voxel>;
   water: Map<string, Voxel>;
   tops: Map<string, number>;
@@ -331,6 +333,7 @@ export function setVoxelPaintingSize(world: World, position: { x: number; y: num
 function recordVoxelEdit(state: WorldChunks, cx: number, cz: number, x: number, y: number, z: number, removed = false) {
   if (state.batchDepth > 0) touchVoxel(state, cx, cz, x, z, state.pendingRevisions);
   else for (const entity of touchVoxel(state, cx, cz, x, z)) touchChunk(entity);
+  if (removed) revealTerrain(state, x, y, z);
   const position = voxelKey(x, y, z);
   const block = state.blocks.get(position);
   const edit = removed || !block ? null : blockEdit(block);
@@ -360,14 +363,43 @@ function editsFor(state: WorldChunks, cx: number, cz: number) {
   return edits;
 }
 
+function usesTerrainShell() {
+  const { gameplayMode, worldTemplate } = useGameStore.getState();
+  return (gameplayMode === 'creative' || gameplayMode === 'survival') && worldTemplate === 'nature';
+}
+
+const terrainNeighbors = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const;
+
+function materializeTerrain(state: WorldChunks, x: number, y: number, z: number) {
+  const cx = chunkCoordinate(x), cz = chunkCoordinate(z), key = chunkKey(cx, cz);
+  const entity = state.chunks.get(key);
+  if (!entity || y >= (state.terrainCuts.get(key)?.get(`${x},${z}`) ?? Infinity)) return;
+  const position = voxelKey(x, y, z);
+  if (state.blocks.has(position) || state.edits.get(key)?.has(position)) return;
+  const block = terrainBlockAt(x, y, z, state.seed);
+  if (!block) return;
+  entity.get(ChunkData)!.blocks.push(block);
+  state.blocks.set(position, block);
+  indexBlock(state, block);
+  if (state.batchDepth > 0) touchVoxel(state, cx, cz, x, z, state.pendingRevisions);
+  else for (const neighbor of touchVoxel(state, cx, cz, x, z)) touchChunk(neighbor);
+}
+
+function revealTerrain(state: WorldChunks, x: number, y: number, z: number) {
+  if (!usesTerrainShell()) return;
+  for (const [dx, dy, dz] of terrainNeighbors) materializeTerrain(state, x + dx, y + dy, z + dz);
+}
+
 export function ensureChunkDepth(world: World, cx: number, cz: number, fromY: number) {
   const mode = useGameStore.getState().gameplayMode;
-  if (mode === 'skyfall' || mode === 'planet') return;
+  if (mode === 'skyfall' || mode === 'planet' || mode === 'christmas' || mode === 'halloween' || mode === 'easter' || usesTerrainShell()) return;
   const state = stateFor(world);
   const key = chunkKey(cx, cz);
   const entity = state.chunks.get(key);
   if (!entity) return;
   const current = state.depths.get(key) ?? MIN_WORLD_Y;
+  // Empty chunks have no terrain to extend; MAX_BUILD_Y is only a sentinel.
+  if (current === MAX_BUILD_Y) return;
   if (fromY >= current - 2 || current <= MIN_WORLD_Y) return;
   const target = Math.max(MIN_WORLD_Y, Math.min(current - 1, Math.floor(fromY) - 4));
   const data = entity.get(ChunkData)!;
@@ -433,7 +465,7 @@ export function loadChunk(world: World, cx: number, cz: number) {
   const customWorld = template === 'custom' ? useGameStore.getState().customWorld : null;
   const cached = state.chunkCache.get(key);
   if (mode === 'planet') ensurePlanetUniverse(useGameStore.getState().worldId);
-  const generated = cached ?? (mode === 'halloween' ? generateHalloweenChunk(cx, cz) : mode === 'christmas' ? generateChristmasChunk(cx, cz) : mode === 'pirates' && template === 'fortress' ? generatePirateFortressChunk(cx, cz) : mode === 'pirates' ? generatePirateChunk(cx, cz) : mode === 'football' ? generateFootballChunk(cx, cz) : mode === 'maze' ? generateMazeChunk(cx, cz) : mode === 'heist' ? generateHeistChunk(cx, cz, state.seed) : mode === 'delivery' ? generateDeliveryChunk(cx, cz) : mode === 'skyfall' ? generateSkyfallChunk(cx, cz) : mode === 'planet' && getPlanetUniverse() === 'zombie' ? generateZombiePlanetChunk(cx, cz) : mode === 'planet' ? generatePlanetChunk(cx, cz) : mode === 'deep-dive' ? generateDeepChunk(cx, cz) : mode === 'roleplay' ? generateRoleplayChunk(cx, cz) : battle && template === 'warrior-arena' ? generateWarriorArenaChunk(cx, cz) : battle ? generateBattleChunk(cx, cz) : template === 'custom' ? generateCustomChunk(cx, cz, state.seed, customWorld ?? createCustomWorld(DEFAULT_WORLD_SOURCE, state.seed)) : template === 'city-ancient' || template === 'city-modern' ? generateCityChunk(cx, cz, state.seed, template === 'city-modern') : generateChunk(cx, cz, state.seed));
+  const generated = cached ?? (mode === 'easter' ? generateEasterChunk(cx, cz) : mode === 'halloween' ? generateHalloweenChunk(cx, cz) : mode === 'christmas' ? generateChristmasChunk(cx, cz) : mode === 'pirates' && template === 'fortress' ? generatePirateFortressChunk(cx, cz) : mode === 'pirates' ? generatePirateChunk(cx, cz) : mode === 'football' ? generateFootballChunk(cx, cz) : mode === 'maze' ? generateMazeChunk(cx, cz) : mode === 'heist' ? generateHeistChunk(cx, cz, state.seed) : mode === 'delivery' ? generateDeliveryChunk(cx, cz) : mode === 'skyfall' ? generateSkyfallChunk(cx, cz) : mode === 'planet' && getPlanetUniverse() === 'zombie' ? generateZombiePlanetChunk(cx, cz) : mode === 'planet' ? generatePlanetChunk(cx, cz) : mode === 'deep-dive' ? generateDeepChunk(cx, cz) : mode === 'roleplay' ? generateRoleplayChunk(cx, cz) : battle && template === 'warrior-arena' ? generateWarriorArenaChunk(cx, cz) : battle ? generateBattleChunk(cx, cz) : template === 'custom' ? generateCustomChunk(cx, cz, state.seed, customWorld ?? createCustomWorld(DEFAULT_WORLD_SOURCE, state.seed)) : template === 'city-ancient' || template === 'city-modern' ? generateCityChunk(cx, cz, state.seed, template === 'city-modern') : generateChunk(cx, cz, state.seed));
   if (!cached && !isMinigameMode(mode) && !isCityMode(mode) && template !== 'custom') {
     generated.blocks = removeVillageTrees(generated.blocks, cx, cz, state.seed);
     generated.blocks.push(...generateVillageBlocks(cx, cz, state.seed));
@@ -449,6 +481,25 @@ export function loadChunk(world: World, cx: number, cz: number) {
         blockMap.set(position, { x, y, z, kind: data.kind, open: data.open, growth: data.growth, items: data.items, facing: data.facing, text: typeof data.text === 'string' ? data.text.replace(/\r/g, '').slice(0, 120) : undefined, textSize: data.textSize === undefined ? undefined : cleanSignTextSize(data.textSize), image: cleanPaintingImage(data.image), paintingSize: data.paintingSize === undefined ? undefined : cleanPaintingSize(data.paintingSize), radioTrack: data.radioTrack, food: data.food, meat: data.meat, protected: data.protected, waterlogged: data.waterlogged, floodSource: data.floodSource, floodDepth: data.floodDepth, shop: data.shop, season: data.season });
       }
     }
+  }
+  // Restore the tunnel walls from saved removals, including across chunk boundaries.
+  if (usesTerrainShell()) {
+    for (let nx = cx - 1; nx <= cx + 1; nx++) for (let nz = cz - 1; nz <= cz + 1; nz++) {
+      for (const [position, edit] of state.edits.get(chunkKey(nx, nz)) ?? []) {
+        if (edit !== null) continue;
+        const [x, y, z] = position.split(',').map(Number);
+        for (const [dx, dy, dz] of terrainNeighbors) {
+          const px = x + dx, py = y + dy, pz = z + dz;
+          if (chunkCoordinate(px) !== cx || chunkCoordinate(pz) !== cz) continue;
+          if (py >= (generated.terrainCuts?.get(`${px},${pz}`) ?? Infinity)) continue;
+          const neighborKey = voxelKey(px, py, pz);
+          if (blockMap.has(neighborKey) || edits?.has(neighborKey)) continue;
+          const block = terrainBlockAt(px, py, pz, state.seed);
+          if (block) blockMap.set(neighborKey, block);
+        }
+      }
+    }
+    state.terrainCuts.set(key, generated.terrainCuts ?? new Map());
   }
   const collapsedBlocks = collapseVerticalDoors([...blockMap.values()]);
   blockMap.clear();
@@ -517,16 +568,22 @@ export function preloadUndergroundStep(world: World) {
   const centerX = chunkCoordinate(player.x);
   const centerZ = chunkCoordinate(player.z);
   const mode = useGameStore.getState().gameplayMode;
-  if (mode === 'christmas' || mode === 'halloween') {
-    let loading = false;
-    for (let cx = -4; cx < 4; cx += 1) for (let cz = -4; cz < 4; cz += 1) {
+  if (mode === 'christmas' || mode === 'halloween' || mode === 'easter') {
+    for (let cx = -4; cx < 4; cx++) for (let cz = -4; cz < 4; cz++) {
       if (!state.chunks.has(chunkKey(cx, cz))) {
         loadChunk(world, cx, cz);
-        loading = true;
+        return false;
       }
     }
-    return !loading;
+    if (mode === 'christmas') for (let cx = -2; cx <= 1; cx++) for (let cz = 4; cz <= 7; cz++) {
+      if (!state.chunks.has(chunkKey(cx, cz))) {
+        loadChunk(world, cx, cz);
+        return false;
+      }
+    }
+    return true;
   }
+
   for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) {
     const cx = centerX + dx;
     const cz = centerZ + dz;
@@ -579,10 +636,11 @@ function unloadChunk(world: World, entity: Entity) {
   data.fish = [];
   data.bombs = [];
   data.saplings = [];
-  state.chunkCache.set(chunkKey(chunk.x, chunk.z), { blocks: data.blocks, water: data.water });
+  state.chunkCache.set(chunkKey(chunk.x, chunk.z), { blocks: data.blocks, water: data.water, terrainCuts: state.terrainCuts.get(chunkKey(chunk.x, chunk.z)) });
   if (state.chunkCache.size > 160) state.chunkCache.delete(state.chunkCache.keys().next().value!);
   state.chunks.delete(chunkKey(chunk.x, chunk.z));
   state.depths.delete(chunkKey(chunk.x, chunk.z));
+  state.terrainCuts.delete(chunkKey(chunk.x, chunk.z));
   entity.destroy();
   touchNeighbors(state, chunk.x, chunk.z);
 }
@@ -608,7 +666,7 @@ export function streamChunks(world: World, x: number, z: number, radius = VIEW_D
     }
     return;
   }
-  if (playerY !== undefined) {
+  if (playerY !== undefined && !usesTerrainShell()) {
     const nearby = [...world.query(Chunk)].filter((entity) => {
       const chunk = entity.get(Chunk)!;
       return Math.abs(chunk.x - centerX) <= radius && Math.abs(chunk.z - centerZ) <= radius;
@@ -709,6 +767,12 @@ export function explodeVoxels(world: World, x: number, y: number, z: number, rad
   let destroyed = 0;
   batchVoxelEdits(world, () => {
     const state = stateFor(world);
+    if (usesTerrainShell()) {
+      for (let px = Math.floor(x - radius); px <= Math.ceil(x + radius); px++)
+        for (let py = Math.floor(y - radius); py <= Math.ceil(y + radius); py++)
+          for (let pz = Math.floor(z - radius); pz <= Math.ceil(z + radius); pz++)
+            if (Math.hypot(px - x, py - y, pz - z) <= radius) materializeTerrain(state, px, py, pz);
+    }
     for (const entity of world.query(Chunk, ChunkData)) {
       const chunk = entity.get(Chunk)!;
       const data = entity.get(ChunkData)!;
@@ -999,6 +1063,7 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
     chunks: new Map(),
     chunkCache: new Map(),
     depths: new Map(),
+    terrainCuts: new Map(),
     blocks: new Map(),
     water: new Map(),
     tops: new Map(),
@@ -1022,9 +1087,9 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
   const legacyCitySignSpawn = city && restore !== null && Math.hypot(restore.player.x, restore.player.z) < 1;
   const selectedPirateTeam = useBattleStore.getState().team;
   const pirateStart = selectedPirateTeam === 'red' || selectedPirateTeam === 'blue' || selectedPirateTeam === 'green' || selectedPirateTeam === 'yellow' ? pirateSpawn(selectedPirateTeam) : useMultiplayerStore.getState().enabled ? pirateLobbySpawn() : pirateSpawn('red');
-  const spawn = gameplayMode === 'maze' ? mazePlaygroundSpawn(0) : restore && restorePosition && !legacyCitySignSpawn && gameplayMode !== 'battle'
+  const spawn = gameplayMode === 'christmas' ? { ...CHRISTMAS_SPAWN } : gameplayMode === 'maze' ? mazePlaygroundSpawn(0) : restore && restorePosition && !legacyCitySignSpawn && gameplayMode !== 'battle'
     ? { x: restore.player.x, y: restore.player.y, z: restore.player.z }
-    : gameplayMode === 'halloween' ? { ...HALLOWEEN_SPAWN } : gameplayMode === 'christmas' ? { ...CHRISTMAS_SPAWN } : gameplayMode === 'heist' ? { ...HEIST_HIDEOUT } : gameplayMode === 'delivery' ? { ...DELIVERY_START } : gameplayMode === 'skyfall' ? { ...SKYFALL_SPAWN } : gameplayMode === 'planet' ? getPlanetUniverse() === 'zombie' ? { ...ZOMBIE_PLANET_SPAWN } : { ...PLANET_SPAWN } : gameplayMode === 'deep-dive' ? { ...DEEP_SPAWN } : gameplayMode === 'roleplay' ? { ...ROLEPLAY_SPAWN } : gameplayMode === 'pirates' ? worldTemplate === 'fortress' ? pirateFortressSpawn('red') : pirateStart : gameplayMode === 'football' ? footballSpawn(null) : gameplayMode === 'battle' ? worldTemplate === 'warrior-arena' ? warriorSpawn(null) : battleSpawn(null) : city ? { ...CITY_SPAWN } : worldTemplate === 'custom' ? customWorldSpawn(customWorld ?? createCustomWorld(DEFAULT_WORLD_SOURCE, seed), seed) : safeSpawnAt(0, 0, seed);
+    : gameplayMode === 'easter' ? { ...EASTER_SPAWN } : gameplayMode === 'halloween' ? { ...HALLOWEEN_SPAWN } : gameplayMode === 'heist' ? { ...HEIST_HIDEOUT } : gameplayMode === 'delivery' ? { ...DELIVERY_START } : gameplayMode === 'skyfall' ? { ...SKYFALL_SPAWN } : gameplayMode === 'planet' ? getPlanetUniverse() === 'zombie' ? { ...ZOMBIE_PLANET_SPAWN } : { ...PLANET_SPAWN } : gameplayMode === 'deep-dive' ? { ...DEEP_SPAWN } : gameplayMode === 'roleplay' ? { ...ROLEPLAY_SPAWN } : gameplayMode === 'pirates' ? worldTemplate === 'fortress' ? pirateFortressSpawn('red') : pirateStart : gameplayMode === 'football' ? footballSpawn(null) : gameplayMode === 'battle' ? worldTemplate === 'warrior-arena' ? warriorSpawn(null) : battleSpawn(null) : city ? { ...CITY_SPAWN } : worldTemplate === 'custom' ? customWorldSpawn(customWorld ?? createCustomWorld(DEFAULT_WORLD_SOURCE, seed), seed) : safeSpawnAt(0, 0, seed);
   world.spawn(
     Player,
     PlayerBody(),
@@ -1047,6 +1112,7 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
     environmentEntity.get(Environment)!.elapsed = (0.88 - 0.38) * DAY_DURATION;
     useSeasonStore.getState().setSeason(gameplayMode === 'halloween' ? 'autumn' : 'winter');
   }
+  if (gameplayMode === 'easter') { useSeasonStore.getState().setSeason('spring'); environmentEntity.get(Environment)!.elapsed = 90 * DAY_DURATION; }
   if (customWorld?.environment?.time) environmentEntity.get(Environment)!.elapsed = customWorld.environment.time === 'night' ? (0.88 - 0.38) * DAY_DURATION : 0;
   const hotbar = restore?.hotbar?.length === 10 && restore.hotbar.every((kind) => kind === null || isSelectedKind(kind))
     ? restore.hotbar.map((kind) => kind === null ? null : normalizePaintballGun(kind))
@@ -1110,9 +1176,12 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
   } else if (gameplayMode === 'deep-dive') {
     loadChunk(world, 0, 0);
     loadChunk(world, 1, 0);
-  } else for (let index = 0; index < 9; index += 1) streamChunks(world, spawn.x, spawn.z);
+  } else for (let index = 0; index < 9; index += 1) {
+    streamChunks(world, spawn.x, spawn.z, gameplayMode === 'christmas' || gameplayMode === 'halloween' || gameplayMode === 'easter' ? 1 : VIEW_DISTANCE);
+  }
   if (gameplayMode === 'battle') ensureBattleSpawnSafety(world, spawn, worldTemplate === 'warrior-arena');
-  else ensurePlayerAboveGround(world, spawn);
+  // The Christmas arrival is deliberately indoors, below the cabin roof.
+  else if (gameplayMode !== 'christmas') ensurePlayerAboveGround(world, spawn);
   for (const animal of customWorld?.spawns ?? []) spawnAnimal(world, animal.kind, animal.x, animal.y, animal.z, seed);
   return { spawn };
 }

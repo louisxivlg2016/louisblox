@@ -1,3 +1,4 @@
+import { SeasonalRace } from '../src/game/seasonalRaceRules';
 import { DurableObject } from 'cloudflare:workers';
 import { json, parseAppearance, parseSocialPlayer } from './directory';
 import type { Appearance, PlayerDirectory } from './directory';
@@ -54,7 +55,7 @@ type VoxelEdit = number | {
   season?: string;
 } | null;
 type EditEntry = [string, VoxelEdit];
-type GameplayMode = 'survival' | 'creative' | 'battle' | 'city-ancient' | 'city-modern' | 'pirates' | 'football' | 'maze' | 'heist' | 'delivery' | 'skyfall' | 'planet' | 'deep-dive' | 'roleplay' | 'christmas' | 'halloween';
+type GameplayMode = 'survival' | 'creative' | 'battle' | 'city-ancient' | 'city-modern' | 'pirates' | 'football' | 'maze' | 'heist' | 'delivery' | 'skyfall' | 'planet' | 'deep-dive' | 'roleplay' | 'christmas' | 'halloween' | 'easter';
 type WorldTemplate = 'nature' | 'city-ancient' | 'city-modern' | 'custom' | 'fortress' | 'warrior-arena';
 type BattleTeam = 'red' | 'blue' | 'green' | 'yellow' | `solo:${string}`;
 
@@ -123,9 +124,9 @@ const corsHeaders = {
 };
 const facings = new Set(['north', 'south', 'east', 'west']);
 const maxBlockKind = Math.max(...Object.values(BlockKind));
-const outfits = new Set(['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery', 'saiyan', 'vegeta', 'goku', 'rose']);
+const outfits = new Set(['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery', 'saiyan', 'vegeta', 'goku', 'rose', 'snowman', 'elf', 'reindeer', 'santa', 'pumpkin', 'witch', 'vampire', 'mummy', 'bunny', 'farmer', 'egg-costume']);
 const wigs = new Set(['auto', 'none', 'louis14', 'louis15']);
-const profileAvatars = new Set(['pixel', 'girl', 'girl-dark', 'girl-brown', 'girl-red', 'girl-black', 'boy', 'boy-dark', 'boy-brown', 'boy-red', 'boy-black', 'louis14', 'louis15', 'king', 'explorer', 'princess', 'knight', 'military', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery', 'saiyan', 'vegeta', 'goku', 'rose']);
+const profileAvatars = new Set(['pixel', 'girl', 'girl-dark', 'girl-brown', 'girl-red', 'girl-black', 'boy', 'boy-dark', 'boy-brown', 'boy-red', 'boy-black', 'louis14', 'louis15', 'king', 'explorer', 'princess', 'knight', 'military', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery', 'saiyan', 'vegeta', 'goku', 'rose', 'snowman', 'elf', 'reindeer', 'santa', 'pumpkin', 'witch', 'vampire', 'mummy', 'bunny', 'farmer', 'egg-costume']);
 const potionEffects = new Set(['speed', 'slowness', 'jump', 'doubleJump', 'haste', 'strength', 'weakness', 'defence', 'regeneration', 'poison', 'invisibility', 'heatResistance', 'knockback']);
 
 function parseHorse(value: unknown): PlayerState['horse'] {
@@ -353,6 +354,7 @@ function parseWorldProtection(value: unknown, ownerId: string): WorldProtection 
 }
 
 export class GameRoom extends DurableObject<Env> {
+  private seasonalRace: SeasonalRace | null = null;
   private worldSeed: number | null = null;
   private worldId?: string;
   private protection?: WorldProtection;
@@ -667,6 +669,7 @@ export class GameRoom extends DurableObject<Env> {
     server.send(JSON.stringify({ type: 'vehicles', vehicles: [...this.vehicles.values()] }));
     server.send(JSON.stringify({ type: 'radio', enabled: this.radioEnabled, trackIndex: this.radioTrack }));
     server.send(JSON.stringify(this.battleSnapshot()));
+    if (this.seasonalRace) server.send(JSON.stringify(this.seasonalRace.state));
     server.send(JSON.stringify(this.tribeSnapshot()));
     const tribe = this.tribeWithPlayer(playerId);
     if (tribe?.home) server.send(JSON.stringify({ type: 'tribe-home-spawn', home: tribe.home }));
@@ -897,6 +900,23 @@ export class GameRoom extends DurableObject<Env> {
     await this.ensureWorld();
     if (typeof type === 'string' && type.startsWith('tribe-')) {
       await this.handleTribeMessage(ws, this.attachment(ws), type, data as Record<string, unknown>);
+      return;
+    }
+    if (type === 'seasonal-claim' || type === 'seasonal-restart' || type === 'seasonal-state') {
+      const mode = this.gameplayMode, player = this.attachment(ws);
+      if ((mode !== 'easter' && mode !== 'halloween') || !player?.state) return;
+      if (!this.seasonalRace || this.seasonalRace.state.holiday !== mode) this.seasonalRace = new SeasonalRace(mode);
+      const race = this.seasonalRace;
+      if (type === 'seasonal-state') { ws.send(JSON.stringify(race.state)); return; }
+      if (type === 'seasonal-restart') {
+        if (!race.state.finished) return;
+        this.seasonalRace = new SeasonalRace(mode);
+      } else {
+        const id = (data as {id?:unknown}).id;
+        if (typeof id !== 'string') return;
+        race.claim(player.playerId, player.name, id, player.state);
+      }
+      this.broadcast(this.seasonalRace.state);
       return;
     }
     if (type === 'leave') {
@@ -1258,7 +1278,8 @@ export class GameRoom extends DurableObject<Env> {
         this.radioEnabled = false;
         this.radioTrack = 0;
         const mode = (data as { gameplayMode?: unknown }).gameplayMode;
-        this.gameplayMode = mode === 'survival' || mode === 'battle' || mode === 'city-ancient' || mode === 'city-modern' || mode === 'pirates' || mode === 'football' || mode === 'maze' || mode === 'heist' || mode === 'delivery' || mode === 'skyfall' || mode === 'planet' || mode === 'deep-dive' || mode === 'roleplay' || mode === 'christmas' || mode === 'halloween' ? mode : 'creative';
+        this.seasonalRace = null;
+        this.gameplayMode = mode === 'survival' || mode === 'battle' || mode === 'city-ancient' || mode === 'city-modern' || mode === 'pirates' || mode === 'football' || mode === 'maze' || mode === 'heist' || mode === 'delivery' || mode === 'skyfall' || mode === 'planet' || mode === 'deep-dive' || mode === 'roleplay' || mode === 'christmas' || mode === 'halloween' || mode === 'easter' ? mode : 'creative';
         const template = (data as { template?: unknown }).template;
         this.worldTemplate = template === 'city-ancient' || template === 'city-modern' || template === 'custom' || template === 'fortress' || template === 'warrior-arena' ? template : 'nature';
         if (this.worldTemplate === 'custom') {
@@ -1464,6 +1485,10 @@ export class GameRoom extends DurableObject<Env> {
     if (this.gameplayMode === 'maze') this.maze.constrainState(attachment, state);
     attachment.state = state;
     ws.serializeAttachment(attachment);
+    if (this.gameplayMode === 'easter' || this.gameplayMode === 'halloween') {
+      // Start a new round only when a loaded client requests seasonal-state.
+      if (this.seasonalRace?.tick()) this.broadcast(this.seasonalRace.state);
+    }
     if (this.gameplayMode === 'heist') this.heist.tick();
     if (this.gameplayMode === 'pirates') this.pirates.tick(attachment);
     if (this.gameplayMode === 'football') this.football.tick(attachment);

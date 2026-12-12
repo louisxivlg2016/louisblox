@@ -13,7 +13,7 @@ export const MAX_BUILD_Y = Number.MAX_SAFE_INTEGER;
 
 export type Biome = 'prairie' | 'forest' | 'jungle' | 'winter' | 'desert' | 'autumn';
 export type WaterTile = { x: number; z: number };
-export type GeneratedChunk = { blocks: Voxel[]; water: WaterTile[] };
+export type GeneratedChunk = { blocks: Voxel[]; water: WaterTile[]; terrainCuts?: Map<string, number> };
 export type LevelData = { spawn: { x: number; y: number; z: number } };
 
 export const BIOME_NAMES = (): Record<Biome, string> => ({
@@ -77,45 +77,36 @@ export function biomeAt(x: number, z: number, seed: number): Biome {
 }
 
 const terrainHeights = new Map<string, number>();
-const MOUNTAIN_CELL_SIZE = 160;
-const HILL_CELL_SIZE = 192;
+// Rotate and warp the sampling coordinates so ridges do not follow the voxel axes.
+function terrainCoordinates(x: number, z: number, seed: number) {
+  const warpedX = x + (noise(x / 115, z / 115, seed + 601) - 0.5) * 64;
+  const warpedZ = z + (noise(x / 115, z / 115, seed + 607) - 0.5) * 64;
+  return { x: warpedX * 0.8 + warpedZ * 0.6, z: warpedZ * 0.8 - warpedX * 0.6 };
+}
+
+function ridgeNoise(x: number, z: number, seed: number) {
+  const ridge = 1 - Math.abs(noise(x, z, seed) * 2 - 1);
+  return ridge * ridge;
+}
 
 function hillHeightAt(x: number, z: number, seed: number, baseHeight: number) {
-  const cellX = Math.floor(x / HILL_CELL_SIZE);
-  const cellZ = Math.floor(z / HILL_CELL_SIZE);
-  let height = baseHeight;
-  for (let dx = -1; dx <= 1; dx += 1) {
-    for (let dz = -1; dz <= 1; dz += 1) {
-      const peakCellX = cellX + dx;
-      const peakCellZ = cellZ + dz;
-      const peakX = (peakCellX + 0.5) * HILL_CELL_SIZE + (hash(peakCellX, peakCellZ, seed + 601) - 0.5) * 72;
-      const peakZ = (peakCellZ + 0.5) * HILL_CELL_SIZE + (hash(peakCellX, peakCellZ, seed + 607) - 0.5) * 72;
-      const summit = 24 + Math.floor(hash(peakCellX, peakCellZ, seed + 613) * 24);
-      const slope = hash(peakCellX, peakCellZ, seed + 617) > 0.62 ? 1.35 : 3;
-      const irregularity = (noise(x / 16, z / 16, seed + 619) - 0.5) * 12;
-      const distance = Math.max(0, Math.max(Math.abs(x - peakX), Math.abs(z - peakZ)) + irregularity);
-      height = Math.max(height, summit - Math.floor(distance / slope));
-    }
-  }
-  return height;
+  const p = terrainCoordinates(x, z, seed);
+  const broad = noise(p.x / 95, p.z / 110, seed + 613);
+  const folds = ridgeNoise(p.x / 39, p.z / 47, seed + 617);
+  const knolls = noise(p.x / 24, p.z / 28, seed + 619);
+  // Rolling foothills remain present even between the larger hills.
+  return baseHeight + broad * broad * 23 + folds * 9 + knolls * 4;
 }
 
 function winterHeightAt(x: number, z: number, seed: number) {
-  let height = 4 + Math.floor(noise(x / 64, z / 64, seed + 41) * 3);
-  const cellX = Math.floor(x / MOUNTAIN_CELL_SIZE);
-  const cellZ = Math.floor(z / MOUNTAIN_CELL_SIZE);
-  for (let dx = -1; dx <= 1; dx += 1) {
-    for (let dz = -1; dz <= 1; dz += 1) {
-      const peakCellX = cellX + dx;
-      const peakCellZ = cellZ + dz;
-      const peakX = (peakCellX + 0.5) * MOUNTAIN_CELL_SIZE + (hash(peakCellX, peakCellZ, seed + 43) - 0.5) * 64;
-      const peakZ = (peakCellZ + 0.5) * MOUNTAIN_CELL_SIZE + (hash(peakCellX, peakCellZ, seed + 47) - 0.5) * 64;
-      const summit = 42 + Math.floor(hash(peakCellX, peakCellZ, seed + 53) * 30);
-      const distance = Math.max(Math.abs(x - peakX), Math.abs(z - peakZ));
-      height = Math.max(height, summit - Math.floor(distance / 1.5));
-    }
-  }
-  return height;
+  const p = terrainCoordinates(x, z, seed);
+  const foothills = noise(p.x / 170, p.z / 170, seed + 41);
+  const spine = ridgeNoise(p.x / 100, p.z / 135, seed + 43);
+  const shoulders = ridgeNoise(p.x / 43, p.z / 51, seed + 47);
+  const rock = (noise(p.x / 11, p.z / 13, seed + 53) - 0.5) * 7;
+  // Connected ridges with unequal summits, side spurs, and rounded valley floors.
+  return 5 + foothills * 8 + spine * (38 + foothills * 30)
+    + shoulders * spine * 12 + rock * spine;
 }
 
 function riverDistanceAt(x: number, z: number, seed: number) {
@@ -155,7 +146,7 @@ export function heightAt(x: number, z: number, seed: number) {
     }
   }
 
-  const result = Math.max(1, height);
+  const result = Math.max(1, Math.floor(height));
   terrainHeights.set(key, result);
   if (terrainHeights.size > 65536) terrainHeights.delete(terrainHeights.keys().next().value!);
   return result;
@@ -215,6 +206,28 @@ function stoneAt(x: number, y: number, z: number, seed: number): BlockKind {
   return BlockKind.Stone;
 }
 
+// The same deterministic materials serve the initial shell and newly exposed rock.
+export function terrainBlockAt(x: number, y: number, z: number, seed: number): Voxel | null {
+  const height = heightAt(x, z, seed);
+  if (y < MIN_WORLD_Y || y > height) return null;
+  let kind = stoneAt(x, y, z, seed);
+  const depth = height - y;
+  if (depth <= 3) {
+    const biome = biomeAt(x, z, seed);
+    const beach = height < SEA_LEVEL || riverBankAt(x, z, seed);
+    if (biome === 'winter' && height > 17) {
+      const slope = Math.max(...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => Math.abs(height - heightAt(x + dx, z + dz, seed))));
+      const snowLine = 32 + (noise(x / 18, z / 21, seed + 701) - 0.5) * 20;
+      const sheltered = noise(x / 6, z / 7, seed + 709);
+      const snowy = height > snowLine && (slope < 2 || sheltered > 0.38 + Math.min(slope, 5) * 0.09);
+      kind = snowy && depth <= (slope === 0 ? 1 : 0) ? BlockKind.Snow : BlockKind.Stone;
+    } else if (beach || biome === 'desert') kind = BlockKind.Sand;
+    else if (depth > 0) kind = BlockKind.Dirt;
+    else kind = biome === 'autumn' ? BlockKind.AutumnGrass : biome === 'forest' ? BlockKind.ForestGrass : biome === 'jungle' ? BlockKind.JungleGrass : BlockKind.Grass;
+  }
+  return { x, y, z, kind };
+}
+
 export function generateChunkDepth(cx: number, cz: number, minY: number, maxY: number, seed = 73421): Voxel[] {
   const blocks: Voxel[] = [];
   for (let x = cx * CHUNK_SIZE; x < (cx + 1) * CHUNK_SIZE; x += 1) for (let z = cz * CHUNK_SIZE; z < (cz + 1) * CHUNK_SIZE; z += 1) {
@@ -223,7 +236,7 @@ export function generateChunkDepth(cx: number, cz: number, minY: number, maxY: n
   return blocks;
 }
 
-export function generateChunk(cx: number, cz: number, seed = 73421): GeneratedChunk {
+export function generateChunk(cx: number, cz: number, seed = 73421, surfaceOnly = true): GeneratedChunk {
   const blocks = new Map<string, Voxel>();
   const water: WaterTile[] = [];
   const minX = cx * CHUNK_SIZE;
@@ -243,22 +256,11 @@ export function generateChunk(cx: number, cz: number, seed = 73421): GeneratedCh
     for (let z = minZ; z < maxZ; z += 1) {
       const height = heightAt(x, z, seed);
       const biome = biomeAt(x, z, seed);
-      const beach = height < SEA_LEVEL || riverBankAt(x, z, seed);
-
-      for (let y = Math.max(MIN_WORLD_Y, height - 12); y <= height; y += 1) {
-        let kind: BlockKind = stoneAt(x, y, z, seed);
-        if (y === height) {
-          if (beach || biome === 'desert') kind = BlockKind.Sand;
-          else if (biome === 'winter') kind = BlockKind.Snow;
-          else if (biome === 'autumn') kind = BlockKind.AutumnGrass;
-          else if (biome === 'forest') kind = BlockKind.ForestGrass;
-          else if (biome === 'jungle') kind = BlockKind.JungleGrass;
-          else kind = BlockKind.Grass;
-        } else if (y >= height - 3) {
-          if (biome === 'winter' && height > 14) kind = y >= height - 2 ? BlockKind.Snow : BlockKind.Stone;
-          else kind = biome === 'desert' || beach ? BlockKind.Sand : BlockKind.Dirt;
-        }
-        put(x, y, z, kind);
+      // Cover the exposed slopes, including chunk edges, without filling the massif.
+      const lowestNeighbor = Math.min(height, heightAt(x - 1, z, seed), heightAt(x + 1, z, seed), heightAt(x, z - 1, seed), heightAt(x, z + 1, seed));
+      for (let y = Math.max(MIN_WORLD_Y, surfaceOnly ? lowestNeighbor - 1 : Math.min(height - 12, lowestNeighbor - 1)); y <= height; y += 1) {
+        const block = terrainBlockAt(x, y, z, seed)!;
+        put(x, y, z, block.kind);
       }
       put(x, MIN_WORLD_Y, z, BlockKind.Bedrock);
 
@@ -405,9 +407,12 @@ export function generateChunk(cx: number, cz: number, seed = 73421): GeneratedCh
     }
   }
 
+  const terrainCuts = new Map<string, number>();
   generateRuinsForChunk(cx, cz, seed, put, (x, y, z) => {
     if (x < minX || x >= maxX || z < minZ || z >= maxZ) return;
     blocks.delete(voxelKey(x, y, z));
+    const column = `${x},${z}`;
+    terrainCuts.set(column, Math.min(terrainCuts.get(column) ?? Infinity, y));
   });
-  return { blocks: [...blocks.values()], water };
+  return { blocks: [...blocks.values()], water, terrainCuts };
 }

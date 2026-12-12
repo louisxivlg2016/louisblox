@@ -1,5 +1,6 @@
 import { BlockKind, voxelKey } from './voxel';
 import { cathedralBlocks } from './cathedral';
+import { writeParisBuilding as writeHaussmannBuilding } from './parisArchitecture';
 import { writeModernTower } from './modernTower';
 import { writeModernVilla } from './modernVilla';
 import { writeFrenchPalace } from './frenchPalace';
@@ -131,44 +132,11 @@ export function writeChurchWings(put: ConstructionWriter, centerX: number, groun
 }
 
 export function writeParisBuilding(put: ConstructionWriter, centerX: number, ground: number, centerZ: number) {
-  const half = 9;
-  for (let floor = 0; floor < 5; floor += 1) for (let y = ground + 1 + floor * 4; y <= ground + 4 + floor * 4; y += 1) {
-    for (let dx = -half; dx <= half; dx += 1) for (let dz = -7; dz <= 7; dz += 1) {
-      if (Math.abs(dx) !== half && Math.abs(dz) !== 7) continue;
-      const window = (y - ground) % 4 >= 2 && (dx + dz) % 3 !== 0;
-      put(centerX + dx, y, centerZ + dz, y === ground + 1 || (y - ground) % 4 === 0 ? BlockKind.WhiteBrick : window ? BlockKind.GlassBlue : BlockKind.BeigeBrick);
-    }
-    if (floor > 0) {
-      const balconyY = ground + 1 + floor * 4;
-      for (let dx = -half; dx <= half; dx += 1) for (const side of [-1, 1]) {
-        put(centerX + dx, balconyY, centerZ + side * 8, BlockKind.SlabBeigeBrick);
-        put(centerX + dx, balconyY + 1, centerZ + side * 8, BlockKind.TrapdoorBlack);
-      }
-      for (let dz = -6; dz <= 6; dz += 1) for (const side of [-1, 1]) {
-        put(centerX + side * 10, balconyY, centerZ + dz, BlockKind.SlabBeigeBrick);
-        put(centerX + side * 10, balconyY + 1, centerZ + dz, BlockKind.TrapdoorBlack);
-      }
-    }
-  }
-  for (let dx = -half; dx <= half; dx += 1) for (let dz = -7; dz <= 7; dz += 1) put(centerX + dx, ground + 1, centerZ + dz, BlockKind.OakPlanks);
-  put(centerX, ground + 2, centerZ - 7, BlockKind.DoorBrown, { facing: 'south' });
-  for (let dx = -6; dx <= 6; dx += 3) {
-    put(centerX + dx, ground + 4, centerZ - 8, dx % 2 === 0 ? BlockKind.ConcreteRed : BlockKind.ConcreteGreen);
-    put(centerX + dx, ground + 5, centerZ - 8, BlockKind.WhiteBrick);
-  }
-  for (let tier = 0; tier < 4; tier += 1) for (let dx = -half + tier; dx <= half - tier; dx += 1) for (let dz = -7 + tier; dz <= 7 - tier; dz += 1) {
-    if (tier === 3 || Math.abs(dx) === half - tier || Math.abs(dz) === 7 - tier) put(centerX + dx, ground + 21 + tier, centerZ + dz, BlockKind.ConcreteBlack);
-  }
-  for (const dx of [-6, 0, 6]) {
-    put(centerX + dx, ground + 22, centerZ - 5, BlockKind.WhiteBrick);
-    put(centerX + dx, ground + 23, centerZ - 5, BlockKind.GlassBlue);
-    put(centerX + dx, ground + 24, centerZ - 5, BlockKind.ConcreteBlack);
-  }
-  for (const dx of [-7, -3, 3, 7]) for (let y = ground + 24; y <= ground + 27; y += 1) put(centerX + dx, y, centerZ + 3, BlockKind.GrayBrick);
+  writeHaussmannBuilding((x, y, z, kind, facing, _open, growth) => put(x, y, z, kind, { facing, growth }), centerX, ground, centerZ, 9);
 }
 
 export function writeSkyscraper(put: ConstructionWriter, centerX: number, ground: number, centerZ: number) {
-  writeModernTower(put, centerX, ground, centerZ);
+  writeModernTower((x, y, z, kind, facing) => put(x, y, z, kind, { facing }), centerX, ground, centerZ);
 }
 
 export function writeVilla(put: ConstructionWriter, centerX: number, ground: number, centerZ: number) {

@@ -103,7 +103,6 @@ for (const [x, z] of [[-10, -24], [10, -24], [-12, 18], [12, 18], [-22, -22], [2
 function halloweenWall(blocks: Voxel[]) {
   const sides = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const;
   for (const [sideX, sideZ] of sides) for (let offset = -62; offset <= 62; offset += 1) {
-    if (Math.abs(offset) <= 3) continue;
     const x = sideX === 0 ? offset : sideX * 62;
     const z = sideZ === 0 ? offset : sideZ * 62;
     for (let y = 8; y <= 11; y += 1) put(blocks, x, y, z, BlockKind.Stone);

@@ -1,3 +1,4 @@
+import { setSeasonalSocket, clearSeasonalRace, receiveSeasonalRace } from './seasonalRaceClient';
 import { clearPirates, receivePirateInventory, receivePirateState, setPirateSocket } from './piratesClient';
 import { clearFootball, receiveFootballSpawn, receiveFootballState, setFootballSocket } from './footballClient';
 import { clearMaze, receiveMazeSpawn, receiveMazeState, setMazeSocket } from './mazeClient';
@@ -10,6 +11,7 @@ import { clearDeep } from './deepClient';
 import { clearRoleplay } from './roleplayClient';
 
 export function setMinigameSocket(socket: WebSocket | null) {
+  setSeasonalSocket(socket);
   setPirateSocket(socket);
   setFootballSocket(socket);
   setMazeSocket(socket);
@@ -17,6 +19,7 @@ export function setMinigameSocket(socket: WebSocket | null) {
 }
 
 export function clearMinigames() {
+  clearSeasonalRace();
   clearPirates();
   clearFootball();
   clearMaze();
@@ -31,6 +34,7 @@ export function clearMinigames() {
 
 export function receiveMinigameMessage(data: unknown) {
   if (!data || typeof data !== 'object') return false;
+  if (receiveSeasonalRace(data)) return true;
   const type = (data as { type?: unknown }).type;
   if (type === 'pirates-state') receivePirateState(data);
   else if (type === 'pirates-inventory') receivePirateInventory(data);

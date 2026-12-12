@@ -1,108 +1,85 @@
 import { BlockKind } from './voxel';
 import type { Voxel } from './voxel';
+import { inStairwell, writeBuildingStairs } from './buildingStairs';
 
 type Put = (x: number, y: number, z: number, kind: BlockKind, facing?: Voxel['facing'], open?: boolean, growth?: number) => void;
 
-const white = BlockKind.ConcreteWhite;
-const quartz = BlockKind.SlabWhiteBrick;
-const quartzStairs = BlockKind.StairWhiteBrick;
-const dark = BlockKind.ConcreteBlack;
-const blue = BlockKind.GlassBlue;
-const cyan = BlockKind.GlassCyan;
-const clear = BlockKind.GlassWhite;
-const leaves = BlockKind.Leaves;
-const water = BlockKind.CalmWater;
-const light = BlockKind.Lantern;
-
 export function writeModernVilla(put: Put, centerX: number, ground: number, centerZ: number) {
-  for (let dx = -15; dx <= 16; dx += 1) for (let dz = -10; dz <= 11; dz += 1) put(centerX + dx, ground - 1, centerZ + dz, white);
-
-  for (let dx = -13; dx <= -3; dx += 1) for (let dz = 4; dz <= 10; dz += 1) {
-    put(centerX + dx, ground - 1, centerZ + dz, white);
-    const edge = dx === -13 || dx === -3 || dz === 4 || dz === 10;
-    put(centerX + dx, ground, centerZ + dz, edge && dz === 10 ? clear : edge ? white : water);
-  }
-  for (const x of [-11, -5]) {
-    put(centerX + x, ground + 1, centerZ + 11, BlockKind.StairWhiteBrick, 'north');
-  }
-
-  for (let dx = -5; dx <= 5; dx += 1) for (let y = ground; y <= ground + 6; y += 1) for (let dz = -9; dz <= -2; dz += 1) {
-    if (Math.abs(dx) !== 5 && dz !== -9 && dz !== -2 || dx === 0 && dz === -2 && y === ground + 1) continue;
-    put(centerX - 10 + dx, y, centerZ + dz, (dx + dz + y) % 4 === 0 ? dark : clear);
-  }
-  for (let dx = -6; dx <= 6; dx += 1) for (let y = ground; y <= ground + 6; y += 1) for (let dz = -9; dz <= 0; dz += 1) {
-    if (Math.abs(dx) !== 6 && dz !== -9 && dz !== 0) continue;
-    put(centerX + 8 + dx, y, centerZ + dz, (dx + dz + y) % 4 === 0 ? white : clear);
-  }
-  for (let dx = -5; dx <= 5; dx += 1) for (let dz = -9; dz <= -2; dz += 1) {
-    if (Math.abs(dx) === 5 || dz === -9 || dz === -2) put(centerX - 10 + dx, ground + 7, centerZ + dz, white);
-  }
-  for (let dx = -6; dx <= 6; dx += 1) for (let dz = -9; dz <= 0; dz += 1) {
-    if (Math.abs(dx) === 6 || dz === -9 || dz === 0) put(centerX + 8 + dx, ground + 7, centerZ + dz, white);
-  }
-  for (let dx = -1; dx <= 1; dx += 1) for (let dz = 12; dz <= 15; dz += 1) put(centerX + dx, ground - 1, centerZ + dz, white);
-  for (let step = 0; step < 8; step += 1) for (let dx = -1; dx <= 1; dx += 1) for (let depth = 0; depth < 2; depth += 1) {
-    put(centerX + dx, ground + step, centerZ + 14 - step * 2 - depth, dx === 1 ? BlockKind.Ladder : quartzStairs, 'north');
-  }
-  for (let dx = -1; dx <= 1; dx += 1) put(centerX + dx, ground + 8, centerZ - 2, quartz);
-
-  for (const [wingX, wingZ, sizeX, sizeZ] of [[-10, -5, 5, 4], [8, -4, 6, 5]] as const) {
-    for (let dx = -sizeX; dx <= sizeX; dx += 1) for (let dz = -sizeZ; dz <= sizeZ; dz += 1) {
-      put(centerX + wingX + dx, ground + 8, centerZ + dz, quartz);
-      if (Math.abs(dx) === sizeX || Math.abs(dz) === sizeZ) put(centerX + wingX + dx, ground + 9, centerZ + dz, blue);
-      if ((dx + dz) % 4 === 0) put(centerX + wingX + dx, ground + 9, centerZ + dz, BlockKind.Grass);
-      if ((dx + dz) % 5 === 0) put(centerX + wingX + dx, ground + 10, centerZ + dz, leaves);
+  const at: Put = (x, y, z, kind, facing) => put(centerX + x, ground + y, centerZ + z, kind, facing);
+  const white = BlockKind.ConcreteWhite, timber = BlockKind.OakPlanks, glass = BlockKind.GlassLightBlue;
+  for (let x = -15; x <= 15; x++) for (let z = -11; z <= 11; z++) at(x, 0, z, BlockKind.SlabStone);
+  // The main wing and return wing enclose a pool terrace.
+  for (const [minX, maxX, minZ, maxZ, floor, height] of [[-13, 12, -9, -1, 0, 6], [5, 12, 0, 7, 0, 6], [-13, 1, -9, -1, 6, 5]]) {
+    for (let x = minX; x <= maxX; x++) for (let z = minZ; z <= maxZ; z++) {
+      const stairs = inStairwell(x + 4, z + 5, 6);
+      if (floor === 0 || !stairs) at(x, floor, z, timber);
+      if (floor > 0 || !stairs) at(x, floor + height, z, white);
+      const edge = x === minX || x === maxX || z === minZ || z === maxZ;
+      if (!edge) continue;
+      for (let y = floor + 1; y < floor + height; y++) {
+        // Broad bays are framed vertically, without noisy diagonal stripes.
+        const pier = (x === minX || x === maxX) && (z === minZ || z === maxZ) || z === minZ || x === 5 && z > -1;
+        const door = z === -1 && (x === -8 || x === 8) && y <= floor + 3;
+        const returnEntry = z === 0 && x >= 7 && x <= 9 && y <= 3;
+        if (door || returnEntry) continue;
+        const rearWindow = z === minZ && x > minX + 1 && x < maxX - 1 && Math.abs(x) % 6 < 4 && y >= floor + 2 && y <= floor + 4;
+        at(x, y, z, rearWindow ? glass : pier ? (x === minX ? BlockKind.BeigeBrick : white) : glass);
+      }
     }
   }
-
-  for (let y = ground + 9; y <= ground + 13; y += 1) for (let dx = -5; dx <= 5; dx += 1) for (let dz = -9; dz <= -2; dz += 1) {
-    if (Math.abs(dx) !== 5 && dz !== -9 && dz !== -2 || dx === 0 && dz === -2 && y === ground + 10) continue;
-    const frame = Math.abs(dx) === 5 || dz === -9 || dz === -2 || y === ground + 13;
-    put(centerX - 10 + dx, y, centerZ + dz, frame ? white : (dx + dz) % 3 === 0 ? dark : clear);
+  writeBuildingStairs(at, -4, 0, -5, 6, BlockKind.StairOak);
+  for (const x of [-8, 8]) at(x, 1, -1, BlockKind.DoorWhite, 'north');
+  at(-8, 7, -1, BlockKind.DoorWhite, 'north');
+  // Upper balcony and accessible roof terrace over the lower wing.
+  for (let x = -14; x <= 13; x++) for (let z = 0; z <= 2; z++) {
+    at(x, 6, z, white);
+    if (z === 2 || x === -14 || x === 13) at(x, 7, z, glass);
   }
-  for (let y = ground + 9; y <= ground + 13; y += 1) for (let dx = -6; dx <= 6; dx += 1) for (let dz = -9; dz <= 0; dz += 1) {
-    if (Math.abs(dx) !== 6 && dz !== -9 && dz !== 0) continue;
-    const frame = Math.abs(dx) === 6 || dz === -9 || dz === 0 || y === ground + 13;
-    put(centerX + 8 + dx, y, centerZ + dz, frame ? white : (dx + dz) % 3 === 0 ? dark : clear);
+  for (let x = 2; x <= 13; x++) for (let z = -10; z <= 7; z++) {
+    if (x < 5 && z > 2) continue;
+    at(x, 6, z, x === 13 || z === -10 || z === 7 ? white : timber);
+    if (x === 13 || z === -10 || z === 7) at(x, 7, z, glass);
   }
-  put(centerX - 10, ground, centerZ - 2, BlockKind.DoorBlack, 'north');
-  put(centerX - 10, ground + 9, centerZ - 2, BlockKind.DoorWhite, 'north');
-  for (let dx = -15; dx <= 16; dx += 1) for (let dz = -10; dz <= 0; dz += 1) put(centerX + dx, ground + 14, centerZ + dz, quartz);
-
-  for (let y = ground + 7; y <= ground + 11; y += 1) {
-    put(centerX, y, centerZ - 3, dark);
-    put(centerX + 1, y, centerZ - 3, clear);
+  for (let x = -14; x <= 2; x++) for (let z = -10; z <= 0; z++) at(x, 11, z, white);
+  // Pool with a stone coping, submerged floor, and steps into the water.
+  for (let x = -12; x <= 1; x++) for (let z = 4; z <= 10; z++) {
+    const edge = x === -12 || x === 1 || z === 4 || z === 10;
+    at(x, -1, z, white);
+    at(x, 0, z, edge ? BlockKind.SlabWhiteBrick : BlockKind.CalmWater);
   }
-
-  for (let dz = -1; dz <= 5; dz += 1) {
-    for (let y = ground; y <= ground + 5; y += 1) put(centerX + 15, y, centerZ + dz, water);
-    put(centerX + 15, ground, centerZ + dz, dz === 5 ? water : white);
-    put(centerX + 16, ground + 1, centerZ + dz, leaves);
+  at(-10, 0, 5, BlockKind.StairWhiteBrick, 'south');
+  // Timber pergola, outdoor seating, and planters.
+  for (const x of [4, 14]) for (const z of [3, 10]) for (let y = 1; y <= 5; y++) at(x, y, z, timber);
+  for (let x = 4; x <= 14; x += 2) for (let z = 3; z <= 10; z++) at(x, 5, z, BlockKind.SlabOak);
+  for (const x of [-14, 14]) for (const z of [-10, 0, 10]) {
+    at(x, 1, z, white); at(x, 2, z, BlockKind.Leaves);
   }
-  for (let dx = 12; dx <= 16; dx += 1) for (let dz = 8; dz <= 10; dz += 1) put(centerX + dx, ground, centerZ + dz, BlockKind.SlabPine);
-  put(centerX + 16, ground + 1, centerZ + 10, BlockKind.TrapdoorBlack);
-  put(centerX + 15, ground, centerZ + 11, BlockKind.SlabPine);
-
-  put(centerX - 10, ground + 1, centerZ - 8, dark);
-  put(centerX - 10, ground + 2, centerZ - 8, dark);
-  for (const [dx, dz] of [[-2, -3], [-1, -3], [0, -3], [1, -3], [2, -3], [2, -4], [2, -5]] as const) put(centerX - 10 + dx, ground + 1, centerZ + dz, quartzStairs, 'south');
-  for (let dx = -1; dx <= 1; dx += 1) put(centerX - 10 + dx, ground + 1, centerZ - 4, quartz);
-  put(centerX - 15, ground + 1, centerZ - 3, leaves);
-  put(centerX - 12, ground + 1, centerZ - 5, BlockKind.CarpetWhite);
-  put(centerX - 12, ground, centerZ - 5, light);
-
-  for (let dx = -5; dx <= 5; dx += 1) {
-    put(centerX + 8 + dx, ground + 1, centerZ - 8, dx === -5 ? BlockKind.IronOre : dx === -4 || dx === -3 ? BlockKind.Furnace : quartz);
-    put(centerX + 8 + dx, ground + 2, centerZ - 8, dx === -5 ? BlockKind.DoorBlack : quartz);
+  for (let x = -11; x <= -8; x++) at(x, 1, -7, BlockKind.StairWhiteBrick, 'south');
+  at(-9, 1, -5, BlockKind.SlabOak);
+  for (let x = 5; x <= 10; x++) at(x, 1, -7, x === 5 ? BlockKind.Furnace : timber);
+  for (let x = 7; x <= 9; x++) at(x, 1, -4, BlockKind.SlabOak);
+  for (const x of [-11, -7]) at(x, 7, -7, BlockKind.BedWhite, 'south');
+  for (const [x, y, z] of [[-12, 4, -8], [11, 4, -8], [-12, 9, -8], [6, 4, 6]]) at(x, y, z, BlockKind.Lantern);
+  // Timber sun screens frame the upper glazing without closing the balcony door.
+  for (const x of [-12, -4, 1]) for (let y = 7; y <= 10; y++) at(x, y, 0, timber);
+  for (let x = -14; x <= 2; x++) at(x, 11, 1, BlockKind.SlabConcreteWhite);
+  for (const z of [1, 4, 7]) for (let y = 1; y <= 5; y++) at(13, y, z, BlockKind.BeigeBrick);
+  // Shaded rooftop lounge, framed by continuous planted beds.
+  for (const x of [5, 11]) for (const z of [-8, -3]) for (let y = 7; y <= 9; y++) at(x, y, z, timber);
+  for (let x = 5; x <= 11; x += 2) for (let z = -8; z <= -3; z++) at(x, 10, z, BlockKind.SlabOak);
+  for (let x = 6; x <= 9; x++) at(x, 7, -7, BlockKind.StairWhiteBrick, 'south');
+  at(8, 7, -5, BlockKind.SlabOak);
+  for (let x = 4; x <= 11; x++) { at(x, 7, -9, BlockKind.BeigeBrick); at(x, 8, -9, BlockKind.Leaves); }
+  // Timber pool deck with loungers and warm low lanterns.
+  for (let x = 3; x <= 14; x++) for (let z = 8; z <= 10; z++) at(x, 0, z, timber);
+  for (const x of [5, 9]) {
+    at(x, 1, 8, BlockKind.StairWhiteBrick, 'south');
+    at(x, 1, 9, BlockKind.SlabWhiteBrick);
+    at(x + 1, 1, 9, BlockKind.SlabOak);
   }
-  for (let dx = -2; dx <= 3; dx += 1) put(centerX + 8 + dx, ground + 1, centerZ - 3, quartz);
-  for (const dx of [-2, 0, 2]) put(centerX + 8 + dx, ground + 1, centerZ - 2, BlockKind.TrapdoorBlack);
-  for (let dx = -2; dx <= 2; dx += 1) put(centerX + 8 + dx, ground + 1, centerZ, BlockKind.SlabPine);
-  put(centerX + 8, ground + 1, centerZ - 8, BlockKind.CalmWater);
-
-  for (const [dx, dz] of [[-14, -7], [12, -7], [-14, -4], [12, -4], [-14, -1], [12, -1]] as const) {
-    put(centerX + dx, ground + 9, centerZ + dz, BlockKind.Grass);
-    put(centerX + dx, ground + 10, centerZ + dz, leaves);
-    put(centerX + dx, ground + 11, centerZ + dz, dx % 2 === 0 ? BlockKind.Tomato : BlockKind.Corn);
+  for (const x of [-14, 14]) for (let z = 3; z <= 8; z++) {
+    at(x, 1, z, BlockKind.BeigeBrick); at(x, 2, z, BlockKind.Leaves);
   }
+  for (const [x,y,z] of [[-13,1,3], [2,1,10], [4,8,-3], [11,8,-3]]) at(x,y,z,BlockKind.Lantern);
+
 }

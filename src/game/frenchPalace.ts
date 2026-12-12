@@ -1,5 +1,6 @@
 import { BlockKind } from './voxel';
 import type { Voxel } from './voxel';
+import { inStairwell, writeBuildingStairs } from './buildingStairs';
 
 type Put = (x: number, y: number, z: number, kind: BlockKind, ...args: any[]) => void;
 
@@ -53,15 +54,28 @@ function dome(put: Put, centerX: number, baseY: number, centerZ: number, flag = 
 }
 
 function wing(put: Put, centerX: number, baseY: number, centerZ: number, halfX: number, halfZ: number, roof: BlockKind) {
-  for (let dx = -halfX; dx <= halfX; dx += 1) for (let dz = -halfZ; dz <= halfZ; dz += 1) {
-    put(centerX + dx, baseY + 5, centerZ + dz, quartzSlab);
-    if (Math.abs(dx) !== halfX && Math.abs(dz) !== halfZ) continue;
-    for (let y = baseY + 6; y <= baseY + 23; y += 1) {
-      const window = y >= baseY + 9 && y <= baseY + 17 && (dx + dz) % 3 !== 0;
-      const frame = (dx + dz + y) % 5 === 0 || y === baseY + 19;
-      put(centerX + dx, y, centerZ + dz, frame ? quartz : window ? clear : sandstone);
+  for (let floor = 0; floor < 3; floor++) {
+    const floorY = baseY + 5 + floor * 6;
+    for (let dx = -halfX; dx <= halfX; dx++) for (let dz = -halfZ; dz <= halfZ; dz++) {
+      if (floor === 0 || !inStairwell(dx, dz, 6)) put(centerX + dx, floorY, centerZ + dz, quartz);
+      if (Math.abs(dx) !== halfX && Math.abs(dz) !== halfZ) continue;
+      const offset = Math.abs(dz) === halfZ ? dx : dz;
+      for (let dy = 1; dy <= 5; dy++) {
+        if (floor === 0 && Math.abs(dx) <= 1 && Math.abs(dz) === halfZ && dy <= 3) continue;
+        const window = Math.abs(offset) < (Math.abs(dz) === halfZ ? halfX : halfZ) - 1 && (offset + 30) % 4 < 2 && dy <= 3;
+        put(centerX + dx, floorY + dy, centerZ + dz, dy === 5 ? quartz : window ? clear : sandstone);
+      }
     }
-    for (let tier = 0; tier < 5; tier += 1) put(centerX + dx, baseY + 24 + tier, centerZ + dz, roof);
+    if (floor < 2) writeBuildingStairs(put, centerX, floorY, centerZ, 6, quartzStairs);
+    put(centerX + 2, floorY + 4, centerZ, light);
+  }
+  for (const side of [-1, 1]) put(centerX, baseY + 6, centerZ + side * halfZ, BlockKind.DoorBlack, side === 1 ? 'north' : 'south');
+  for (let tier = 0; tier <= 5; tier++) {
+    const hx = halfX + 1 - tier, hz = halfZ + 1 - tier;
+    for (let dx = -hx; dx <= hx; dx++) for (let dz = -hz; dz <= hz; dz++) {
+      if (tier < 5 && Math.abs(dx) !== hx && Math.abs(dz) !== hz) continue;
+      put(centerX + dx, baseY + 23 + tier, centerZ + dz, tier === 0 ? quartzSlab : roof);
+    }
   }
 }
 
@@ -95,16 +109,17 @@ function gardens(put: Put, centerX: number, ground: number, centerZ: number) {
 export function writeFrenchPalace(put: Put, centerX: number, ground: number, centerZ: number) {
   for (let dx = -32; dx <= 32; dx += 1) for (let dz = -17; dz <= 11; dz += 1) for (let y = ground; y <= ground + 5; y += 1) put(centerX + dx, y, centerZ + dz, y === ground + 5 ? quartzSlab : sandstone);
   for (let step = 0; step < 6; step += 1) {
-    for (let dx = -4; dx <= 4; dx += 1) put(centerX + dx, ground + step, centerZ + 12 + step, quartzStairs, 'north');
+    for (let dx = -4; dx <= 4; dx += 1) put(centerX + dx, ground + step, centerZ + 17 - step, quartzStairs, 'north');
     for (const side of [-1, 1]) {
-      put(centerX + side * 20, ground + step, centerZ + 12 + step, quartzStairs, 'north');
-      put(centerX + side * 21, ground + step - 1, centerZ + 12 + step, water);
+      put(centerX + side * 20, ground + step, centerZ + 17 - step, quartzStairs, 'north');
+      put(centerX + side * 21, ground + step - 1, centerZ + 17 - step, water);
     }
   }
   wing(put, centerX - 25, ground + 1, centerZ - 3, 7, 12, dark);
   wing(put, centerX + 25, ground + 1, centerZ - 3, 7, 12, dark);
   wing(put, centerX - 12, ground + 1, centerZ - 3, 6, 9, dark);
   wing(put, centerX + 12, ground + 1, centerZ - 3, 6, 9, dark);
+  wing(put, centerX, ground + 1, centerZ - 3, 6, 9, dark);
   for (const x of [-4, -1, 1, 4]) for (let y = ground + 6; y <= ground + 17; y += 1) put(centerX + x, y, centerZ - 12, quartz);
   for (const x of [-2, 0, 2]) for (let y = ground + 6; y <= ground + 9; y += 1) put(centerX + x, y, centerZ - 12, BlockKind.DoorBlack, 'south');
   for (let tier = 0; tier < 5; tier += 1) for (let dx = -6 + tier; dx <= 6 - tier; dx += 1) put(centerX + dx, ground + 18 + tier, centerZ - 12, quartzStairs);

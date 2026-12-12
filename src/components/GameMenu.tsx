@@ -1,4 +1,7 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import easterFr from '../../assets/menu/easter/fr.png';
+import easterEn from '../../assets/menu/easter/en.png';
+import easterEs from '../../assets/menu/easter/es.png';
+import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../game/store';
 import { newProtection, useProtectionStore } from '../game/protection';
 import { canCreateWorld, isMultiplayerWorld, listWorlds, MAX_WORLDS, readWorldSave } from '../game/save';
@@ -81,8 +84,6 @@ import { WorldLoadingOverlay } from './WorldLoadingOverlay';
 import { MenuDialog } from './MenuDialog';
 import { world } from '../game/world';
 import { Player } from '../game/traits';
-import { preloadUndergroundStep } from '../game/chunks';
-import { GameAssetsPreloader } from './GameAssetsPreloader';
 
 type ModeCard = {
   id?: string;
@@ -114,6 +115,7 @@ const MODE_CARDS = (): ModeCard[] => [
   { mode: 'deep-dive', image: translate(deepDiveUrl, deepDiveEnUrl, deepDiveEsUrl), alt: translate('Plongeur et coffre sous-marin', 'Diver and underwater chest', 'Buzo y cofre submarino'), name: translate('Chasse au Trésor Sous-Marine', 'Deep Dive', 'Caza del Tesoro Submarina'), className: 'battle-card', description: () => translate('Gère ton oxygène, ouvre des coffres et améliore ta plongée', 'Manage oxygen, open chests and upgrade your diving gear', 'Gestiona tu oxígeno, abre cofres y mejora tu equipo de buceo'), tag: () => translate('Exploration sous-marine', 'Underwater exploration', 'Exploración submarina') },
   { mode: 'roleplay', image: translate(roleplayUrl, roleplayEnUrl, roleplayEsUrl), alt: translate('Maisons et métiers de la ville', 'City homes and jobs'), name: translate('Vie de Ville', 'City Life'), className: 'city-card', description: () => translate('Sans combat · métier, pièces et décoration de ta maison', 'No combat · job, coins and home decorating'), tag: () => translate('Métiers et maison', 'Jobs and housing') },
   { mode: 'christmas', image: translate(christmasUrl, christmasEnUrl, christmasEsUrl), alt: translate('Village de Noël enneigé et ses commerces', 'Snowy Christmas village and shops', 'Pueblo de Navidad nevado y sus tiendas'), name: translate('Village de Noël', 'Christmas Village', 'Pueblo de Navidad'), className: 'battle-card', multiplayer: true, description: () => translate('Multijoueur · maisons colorées, grand sapin et commerces de Noël', 'Multiplayer · colorful houses, large Christmas tree and Christmas shops', 'Multijugador · casas de colores, gran árbol y tiendas de Navidad'), tag: () => translate('Multijoueur · du 1er au 26 décembre', 'Multiplayer · December 1st to 26th', 'Multijugador · del 1 al 26 de diciembre') },
+  { mode: 'easter', image: translate(easterFr, easterEn, easterEs), alt: translate('Village de Pâques', 'Easter village', 'Pueblo de Pascua'), name: translate('Chasse aux œufs', 'Easter egg hunt', 'Búsqueda de huevos'), multiplayer: true, description: () => translate('Trouve les œufs cachés dans le village. Le meilleur score gagne !', 'Find the eggs hidden in the village. The highest score wins!', 'Encuentra los huevos escondidos. ¡Gana la mayor puntuación!'), tag: () => translate('Du 1er au 30 avril', 'April 1–30', 'Del 1 al 30 de abril') },
   { mode: 'halloween', image: translate(halloweenUrl, halloweenEnUrl, halloweenEsUrl), alt: translate('Village Halloween avec momie, sorcière, vampire et citrouille', 'Halloween village with mummy, witch, vampire and pumpkin', 'Pueblo Halloween con momia, bruja, vampiro y calabaza'), name: 'Halloween', className: 'battle-card', multiplayer: true, description: () => translate('Multijoueur · village hanté, manoir, citrouilles et commerces', 'Multiplayer · haunted village, mansion, pumpkins and shops', 'Multijugador · pueblo encantado, mansión, calabazas y tiendas'), tag: () => translate('Multijoueur · du 1er au 31 octobre', 'Multiplayer · October 1st to 31st', 'Multijugador · del 1 al 31 de octubre') },
   { mode: 'city-ancient', image: translate(citiesFrUrl, citiesEnUrl, citiesEsUrl), alt: translate('Capitales européennes et leurs monuments', 'European capitals and their landmarks'), name: translate('Ville ancienne', 'Historic City'), className: 'city-card', description: () => translate('Paris, Londres, Berlin, Rome et 5 autres capitales · 10 km × 10 km', 'Paris, London, Berlin, Rome and 5 more capitals · 10 km × 10 km', 'París, Londres, Berlín, Roma y 5 capitales más · 10 km × 10 km'), tag: (enabled) => enabled ? translate('Multijoueur', 'Multiplayer') : 'Solo' },
   { mode: 'city-modern', image: translate(citiesFrUrl, citiesEnUrl, citiesEsUrl), alt: translate('Ville moderne, villas et immeubles de verre', 'Modern city with villas and glass buildings'), name: translate('Ville moderne', 'Modern City'), className: 'city-card', description: () => translate('Villas et petits gratte-ciel · 10 km × 10 km', 'Villas and small skyscrapers · 10 km × 10 km'), tag: (enabled) => enabled ? translate('Multijoueur', 'Multiplayer') : 'Solo' },
@@ -121,6 +123,7 @@ const MODE_CARDS = (): ModeCard[] => [
 
 function modeAvailabilityNotice(mode: GameplayMode) {
   if (isGameplayModeAvailable(mode)) return null;
+  if (mode === 'easter') return translate('Le mode Pâques est disponible du 1er au 30 avril.', 'Easter is available April 1–30.', 'Pascua está disponible del 1 al 30 de abril.');
   if (mode === 'halloween') return translate('Le mode Halloween est disponible du 1er au 31 octobre.', 'Halloween mode is available from October 1 to October 31.', 'El modo Halloween está disponible del 1 al 31 de octubre.');
   if (mode === 'christmas') return translate('Le Village de Noël est disponible du 1er au 26 décembre.', 'Christmas Village is available from December 1 to December 26.', 'El Pueblo de Navidad está disponible del 1 al 26 de diciembre.');
   return null;
@@ -146,20 +149,11 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
   const launchTimer = useRef<number | null>(null);
   const launchWorld = () => {
     if (launchTimer.current !== null) return;
-    const finish = () => {
-      const ready = world.queryFirst(Player) && preloadUndergroundStep(world);
-      const elapsed = Date.now() - loadingStartedAt.current;
-      const exempt = loadingSelection.current?.mode === 'creative' || loadingSelection.current?.mode === 'survival';
-      const minimumLoading = exempt ? 3000 : 750;
-      const loadingExpired = elapsed >= (exempt ? 10000 : 6000);
-      if (!loadingExpired && (elapsed < minimumLoading || !ready || !assetsReady.current)) {
-        launchTimer.current = window.setTimeout(finish, 100);
-        return;
-      }
+    launchTimer.current = 0;
+    void Promise.resolve(onPlay()).finally(() => {
       launchTimer.current = null;
-      void Promise.resolve(onPlay()).finally(() => setPendingWorld(null));
-    };
-    launchTimer.current = window.setTimeout(finish, 100);
+      setPendingWorld(null);
+    });
   };
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -242,7 +236,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
     if (pendingWorld !== null) return;
     if (full) return;
     loadingSelection.current = { mode: gameplayMode, template: options?.template ?? 'nature' };
-    assetsReady.current = gameplayMode === 'creative' || gameplayMode === 'survival';
+    assetsReady.current = true;
     loadingStartedAt.current = Date.now();
     clearBattle();
     clearMinigames();
@@ -256,7 +250,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
       return;
     }
     const template = options?.template ?? (gameplayMode === 'city-ancient' || gameplayMode === 'city-modern' ? gameplayMode : 'nature');
-    const names: Record<GameplayMode, string> = { survival: shared ? translate('Survie avec tous les joueurs', 'Survival with every player') : translate('Survie solo', 'Solo Survival'), creative: shared ? translate('Créatif avec tous les joueurs', 'Creative with every player') : translate('Créatif solo', 'Solo Creative'), battle: translate('Bataille', 'Combat'), 'city-ancient': translate('Ville ancienne · 10 km', 'Historic City · 10 km'), 'city-modern': translate('Ville moderne · 10 km', 'Modern City · 10 km'), pirates: shared ? translate('Pirates en équipe', 'Team Pirates') : translate('Pirates solo', 'Solo Pirates'), football: shared ? translate('Match de football', 'Football Match') : translate('Football solo', 'Solo Football'), maze: translate('Course Labyrinthe', 'Maze Race'), heist: translate('Braquage & Évasion', 'Heist & Escape'), delivery: translate('Livraison Express', 'Express Delivery'), skyfall: translate('Ciel qui Tombe', 'Sky Fall'), planet: translate('Mini-Planètes', 'Planet Survival'), 'deep-dive': translate('Chasse au Trésor Sous-Marine', 'Deep Dive'), roleplay: translate('Vie de Ville', 'City Life'), christmas: translate('Village de Noël en multijoueur', 'Multiplayer Christmas Village', 'Pueblo de Navidad multijugador'), halloween: 'Halloween' };
+    const names: Record<GameplayMode, string> = { survival: shared ? translate('Survie avec tous les joueurs', 'Survival with every player') : translate('Survie solo', 'Solo Survival'), creative: shared ? translate('Créatif avec tous les joueurs', 'Creative with every player') : translate('Créatif solo', 'Solo Creative'), battle: translate('Bataille', 'Combat'), 'city-ancient': translate('Ville ancienne · 10 km', 'Historic City · 10 km'), 'city-modern': translate('Ville moderne · 10 km', 'Modern City · 10 km'), pirates: shared ? translate('Pirates en équipe', 'Team Pirates') : translate('Pirates solo', 'Solo Pirates'), football: shared ? translate('Match de football', 'Football Match') : translate('Football solo', 'Solo Football'), maze: translate('Course Labyrinthe', 'Maze Race'), heist: translate('Braquage & Évasion', 'Heist & Escape'), delivery: translate('Livraison Express', 'Express Delivery'), skyfall: translate('Ciel qui Tombe', 'Sky Fall'), planet: translate('Mini-Planètes', 'Planet Survival'), 'deep-dive': translate('Chasse au Trésor Sous-Marine', 'Deep Dive'), roleplay: translate('Vie de Ville', 'City Life'), christmas: translate('Village de Noël en multijoueur', 'Multiplayer Christmas Village', 'Pueblo de Navidad multijugador'), halloween: 'Halloween', easter: translate('Chasse aux œufs', 'Easter egg hunt', 'Búsqueda de huevos') };
     const worldName = options?.name.trim().slice(0, 48) || names[gameplayMode];
     const requestedId = options?.multiplayer ? `salon-${crypto.randomUUID().slice(0, 8)}` : normalizeRoomId(worldName);
     const worldId = readWorldSave(requestedId) ? `${requestedId}-${crypto.randomUUID().slice(0, 8)}` : requestedId;
@@ -285,7 +279,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
     const existing = listWorlds().find((world) => !isMultiplayerWorld(world) && world.gameplayMode === mode && (!card?.template || readWorldSave(world.id)?.template === card.template));
     if (existing) {
       loadingSelection.current = { mode, template: card?.template ?? readWorldSave(existing.id)?.template ?? 'nature' };
-      assetsReady.current = mode === 'creative' || mode === 'survival';
+      assetsReady.current = true;
       loadingStartedAt.current = Date.now();
       setEnabled(false);
       setCreateOpen(false);
@@ -372,7 +366,6 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
           {enabled && error && <p className="multiplayer-error" role="alert">{error}</p>}
           {pendingWorld && <>
             <WorldLoadingOverlay multiplayer={enabled} mode={loadingCard?.mode} images={loadingImages} name={loadingCard?.name} alt={loadingCard?.alt} />
-            {loadingSelection.current?.mode !== 'creative' && loadingSelection.current?.mode !== 'survival' && <Suspense fallback={null}><GameAssetsPreloader mode={loadingSelection.current?.mode ?? currentMode} onReady={() => { assetsReady.current = true; }} /></Suspense>}
           </>}
           {full && <div className="world-limit-notice" role="alert"><strong>{translate(`Limite de ${MAX_WORLDS} mondes atteinte`, `${MAX_WORLDS}-world limit reached`)}</strong><span>{translate('Ouvre « Mes mondes » et supprimes-en un avant de créer ou de rejouer une partie.', 'Open “My worlds” and delete one before creating or replaying a game.')}</span></div>}
           {createOpen && <CreateWorldDialog initialMultiplayer={createInitialMultiplayer} onClose={() => setCreateOpen(false)} onCreate={(options) => create(options.mode, options.multiplayer, options)} onPlay={onPlay} />}

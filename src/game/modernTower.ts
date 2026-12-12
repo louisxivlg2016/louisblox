@@ -1,120 +1,74 @@
 import { BlockKind } from './voxel';
 import type { Voxel } from './voxel';
+import { inStairwell, writeBuildingStairs } from './buildingStairs';
 
-type Put = (x: number, y: number, z: number, kind: BlockKind, ...args: any[]) => void;
-
-const white = BlockKind.ConcreteWhite;
-const quartzStairs = BlockKind.StairWhiteBrick;
-const quartzSlab = BlockKind.SlabWhiteBrick;
-const cyan = BlockKind.GlassCyan;
-const blue = BlockKind.GlassBlue;
-const gray = BlockKind.ConcreteLightGray;
-const leaves = BlockKind.Leaves;
-const iron = BlockKind.IronOre;
-const light = BlockKind.Lantern;
+type Put = (x: number, y: number, z: number, kind: BlockKind, facing?: Voxel['facing']) => void;
 
 export function writeModernTower(put: Put, centerX: number, ground: number, centerZ: number) {
-  const baseY = ground + 1;
-  for (let dx = -10; dx <= 10; dx += 1) for (let dz = -10; dz <= 10; dz += 1) put(centerX + dx, ground, centerZ + dz, BlockKind.ConcreteLightGray);
-
-  for (let step = 0; step < 20; step += 1) {
-    const y = baseY + step;
-    const z = centerZ + 11 - step;
-    put(centerX + 11, y, z, quartzStairs, 'north');
-    put(centerX + 12, y, z, cyan);
-    put(centerX + 13, y, z, gray);
-    put(centerX + 14, y, z, white);
-    if (step % 4 === 0) put(centerX + 12, y - 1, z, light);
-  }
-
-  for (let y = baseY; y <= baseY + 5; y += 1) for (let dx = -10; dx <= 10; dx += 1) for (let dz = -10; dz <= 10; dz += 1) {
-    if (Math.abs(dx) !== 10 && Math.abs(dz) !== 10) continue;
-    const pillar = Math.abs(dx) === 10 && Math.abs(dz) === 10 || (Math.abs(dx) === 10 || Math.abs(dz) === 10) && (dx + dz) % 5 === 0;
-    put(centerX + dx, y, centerZ + dz, pillar ? white : (dx + dz) % 3 === 0 ? cyan : blue);
-  }
-  for (let dx = -3; dx <= 3; dx += 1) for (let dz = -3; dz <= 3; dz += 1) {
-    if (Math.abs(dx) === 3 || Math.abs(dz) === 3) for (let y = baseY; y <= baseY + 5; y += 1) put(centerX + dx, y, centerZ + dz, white);
-  }
-  put(centerX, baseY, centerZ + 10, BlockKind.DoorWhite, 'south');
-
-  for (let step = 0; step < 7; step += 1) for (let dx = -10 + step; dx <= -7; dx += 1) {
-    put(centerX + dx, baseY + step, centerZ + 10, BlockKind.Grass);
-    put(centerX + dx, baseY + step + 1, centerZ + 10, leaves);
-  }
-
-  for (let y = baseY + 20; y <= baseY + 41; y += 1) for (let dx = -10; dx <= 10; dx += 1) for (let dz = -10; dz <= 10; dz += 1) {
-    if (Math.abs(dx) !== 10 && Math.abs(dz) !== 10) continue;
-    const frame = (dx + dz + y) % 6 === 0 || y % 7 === 0;
-    put(centerX + dx, y, centerZ + dz, frame ? white : (dx + dz) % 3 === 0 ? cyan : blue);
-  }
-  for (const [startY, endY] of [[baseY + 23, baseY + 27], [baseY + 32, baseY + 36]] as const) {
-    for (let y = startY; y <= endY; y += 1) for (let dx = -7; dx <= 7; dx += 1) {
-      const width = 7 - Math.abs(dx);
-      if (width < 0) continue;
-      put(centerX + dx, y, centerZ + 11, y === endY ? quartzSlab : white);
-      if (width > 3) put(centerX + dx, y - 1, centerZ + 11, BlockKind.Grass);
-      if (width > 4) put(centerX + dx, y, centerZ + 12, leaves);
+  const variant = Math.abs(Math.round(centerX * 7 + centerZ * 11)) % 3;
+  const floors = 9 + variant * 2;
+  const glass = [BlockKind.GlassLightBlue, BlockKind.GlassCyan, BlockKind.GlassBlue][variant];
+  const frame = BlockKind.ConcreteWhite;
+  const accent = variant === 1 ? BlockKind.GrayBrick : BlockKind.BeigeBrick;
+  const at: Put = (x, y, z, kind, facing) => put(centerX + x, ground + y, centerZ + z, kind, facing);
+  const extent = (floor: number) => floor < 4 ? 10 : floor < 8 ? 8 : 6;
+  const inside = (x: number, z: number, half: number) => Math.abs(x) <= half && Math.abs(z) <= half && Math.abs(x) + Math.abs(z) <= half * 2 - 2;
+  for (let x = -12; x <= 12; x++) for (let z = -12; z <= 12; z++) at(x, 0, z, Math.abs(x) <= 3 && z > 9 ? BlockKind.BeigeBrick : BlockKind.ConcreteLightGray);
+  for (let floor = 0; floor < floors; floor++) {
+    const half = extent(floor), y = floor * 6;
+    // Chamfered corners give the glass facade a lighter, faceted silhouette.
+    for (let x = -half; x <= half; x++) for (let z = -half; z <= half; z++) {
+      if (!inside(x, z, half)) continue;
+      if (floor === 0 || !inStairwell(x, z, 6)) at(x, y, z, BlockKind.ConcreteLightGray);
+      const edge = !inside(x - 1, z, half) || !inside(x + 1, z, half) || !inside(x, z - 1, half) || !inside(x, z + 1, half);
+      if (!edge) continue;
+      const bevel = Math.abs(x) + Math.abs(z) >= half * 2 - 2;
+      const rib = Math.abs(x) === 2 && Math.abs(z) === half || Math.abs(z) === 2 && Math.abs(x) === half;
+      for (let dy = 1; dy <= 5; dy++) {
+        const entry = z === half && (floor === 0 && Math.abs(x) <= 1 && dy <= 3 || (floor === 4 || floor === 8) && x === 2 && dy <= 2);
+        if (entry) continue;
+        const material = bevel ? accent : rib ? frame : dy === 5 ? BlockKind.GlassBlack : glass;
+        at(x, y + dy, z, material);
+      }
+    }
+    writeBuildingStairs(at, 0, y, 0, 6, BlockKind.StairWhiteBrick);
+    at(2, y + 4, 0, BlockKind.Lantern);
+    if (floor === 4 || floor === 8) {
+      const previous = extent(floor - 1);
+      for (let x = -previous; x <= previous; x++) for (let z = -previous; z <= previous; z++) {
+        if (!inside(x, z, previous) || inside(x, z, half)) continue;
+        at(x, y, z, BlockKind.OakPlanks);
+        const edge = !inside(x - 1, z, previous) || !inside(x + 1, z, previous) || !inside(x, z - 1, previous) || !inside(x, z + 1, previous);
+        if (edge) at(x, y + 1, z, glass);
+        if (Math.abs(z) === previous - 1 && Math.abs(x) >= 4 && Math.abs(x) <= previous - 3) {
+          at(x, y + 1, z, accent); at(x, y + 2, z, BlockKind.Leaves);
+        }
+      }
+      at(2, y + 1, half, BlockKind.DoorWhite, 'north');
+      for (const x of [-5, 5]) at(x, y + 2, previous - 1, BlockKind.Lantern);
     }
   }
-  for (const [startY, endY] of [[baseY + 24, baseY + 28], [baseY + 33, baseY + 37]] as const) {
-    for (let y = startY; y <= endY; y += 1) for (let dx = 10; dx <= 13; dx += 1) for (let dz = -7; dz <= 7; dz += 1) {
-      const frame = dx === 13 || Math.abs(dz) === 7 || y === startY || y === endY;
-      put(centerX + dx, y, centerZ + dz, frame ? white : cyan);
-    }
+  at(0, 1, 10, BlockKind.DoorWhite, 'north');
+  // A framed glass canopy, warm entrance pillars and planted forecourt.
+  for (let x = -4; x <= 4; x++) for (let z = 10; z <= 12; z++) at(x, 4, z, z === 12 || Math.abs(x) === 4 ? BlockKind.SlabWhiteBrick : BlockKind.SlabGlassLightBlue);
+  for (const x of [-4, 4]) for (let y = 1; y <= 3; y++) at(x, y, 11, accent);
+  for (const side of [-1, 1]) {
+    for (let x = 6; x <= 9; x++) { at(side * x, 1, 11, accent); at(side * x, 2, 11, BlockKind.Leaves); }
+    at(side * 5, 2, 12, BlockKind.Lantern);
+    for (let z = -5; z <= -2; z++) at(side * 11, 1, z, BlockKind.StairOak, side > 0 ? 'west' : 'east');
   }
-
-  const diamond = [
-    'W W W W W W W W W W W W W W W',
-    'W C C C C C W W W C C C C C W',
-    'W C C C C W C C C W C C C C W',
-    'W C C C W C C C C C W C C C W',
-    'W C C W C G G G G G C W C C W',
-    'W C W C C C C C C C C C W C W',
-    'W W C C C C C C C C C C C W W',
-    'W F W C C G G G G G C C W F W',
-    'W C C W C C C C C C C W C C W',
-    'W C C C W C C C C C W C C C W',
-    'W C C C C W G G G W C C C C W',
-    'W C C C C C W C W C C C C C W',
-    'W B B B B B B W B B B B B B W',
-    'W B B B B B W B W B B B B B W',
-    'W B B B B W B B B W B B B B W',
-    'W B B B W G G G G G W B B B W',
-    'W B B W B B B B B B B W B B W',
-    'W B W B B B B B B B B B W B W',
-    'W W B B B B B B B B B B B W W',
-    'W F F F F F F F F F F F F F W',
-    'W W W W W W W W W W W W W W W',
-  ];
-  const tokenKind = (token: string) => token === 'W' ? white : token === 'C' ? cyan : token === 'B' ? blue : token === 'G' ? gray : leaves;
-  for (let row = 0; row < diamond.length; row += 1) {
-    const y = baseY + 47 + row;
-    const tokens = diamond[row].split(' ');
-    for (let index = 0; index < tokens.length; index += 1) {
-      const dx = index - 7;
-      put(centerX + dx, y, centerZ + 10, tokenKind(tokens[index]) === white || tokenKind(tokens[index]) === gray ? cyan : blue);
-      put(centerX + dx, y, centerZ + 11, tokenKind(tokens[index]));
-    }
+  const roof = floors * 6, half = extent(floors - 1);
+  for (let x = -half; x <= half; x++) for (let z = -half; z <= half; z++) {
+    if (!inside(x, z, half)) continue;
+    if (!inStairwell(x, z, 6)) at(x, roof, z, BlockKind.OakPlanks);
+    if (!inside(x - 1, z, half) || !inside(x + 1, z, half) || !inside(x, z - 1, half) || !inside(x, z + 1, half)) at(x, roof + 1, z, glass);
   }
-  for (const side of [-1, 1]) for (let y = baseY + 42; y <= baseY + 67; y += 1) for (let dz = -10; dz <= 10; dz += 1) put(centerX + side * 10, y, centerZ + dz, (dz + y) % 5 === 0 ? white : cyan);
-
-  for (let dx = -10; dx <= 10; dx += 1) for (let dz = -10; dz <= 10; dz += 1) {
-    if (Math.abs(dx) === 10 || Math.abs(dz) === 10) put(centerX + dx, baseY + 68, centerZ + dz, white);
-    if (Math.abs(dx) >= 8 && Math.abs(dz) >= 8) put(centerX + dx, baseY + 69, centerZ + dz, leaves);
+  // Open crown above a usable roof garden; keep the stair opening clear.
+  for (const x of [-half + 2, half - 2]) for (const z of [-half + 2, half - 2]) for (let y = 1; y <= 4; y++) at(x, roof + y, z, frame);
+  for (let offset = -half + 2; offset <= half - 2; offset++) for (const side of [-1, 1]) {
+    at(offset, roof + 4, side * (half - 2), BlockKind.SlabWhiteBrick);
+    at(side * (half - 2), roof + 4, offset, BlockKind.SlabWhiteBrick);
   }
-  for (const offset of [-4, 4]) for (let tier = 0; tier < 7; tier += 1) {
-    const radius = tier < 2 ? 2 : tier < 5 ? 1 : 0;
-    for (let dx = -radius; dx <= radius; dx += 1) for (let dz = -radius; dz <= radius; dz += 1) put(centerX + offset + dx, baseY + 69 + tier, centerZ + dz, tier % 2 === 0 ? cyan : BlockKind.GlassLightBlue);
-  }
-  const antennas = [
-    [0, 0, 85],
-    [-6, -4, 81],
-    [6, -4, 79],
-    [-5, 4, 83],
-    [5, 4, 80],
-  ] as const;
-  for (const [dx, dz, top] of antennas) {
-    for (let y = baseY + 76; y <= ground + top; y += 1) put(centerX + dx, y, centerZ + dz, y < ground + top - 2 ? gray : iron);
-    put(centerX + dx, ground + top, centerZ + dz, top % 2 === 0 ? light : BlockKind.ConcreteRed);
-  }
+  for (let x = 1; x <= 3; x++) { at(x, roof + 1, half - 1, accent); at(x, roof + 2, half - 1, BlockKind.Leaves); }
+  at(half - 2, roof + 3, half - 2, BlockKind.Lantern);
 }

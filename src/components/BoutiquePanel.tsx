@@ -1,7 +1,16 @@
+import easterFrCategoryUrl from '../../assets/menu/easter/fr.png';
+import easterEnCategoryUrl from '../../assets/menu/easter/en.png';
+import easterEsCategoryUrl from '../../assets/menu/easter/es.png';
+import { isEasterAvailable } from '../game/worldMode';
+import bunnyPortrait from '../../assets/avatars/profile-easter/bunny.png';
+import farmerPortrait from '../../assets/avatars/profile-easter/farmer.png';
+import eggPortrait from '../../assets/avatars/profile-easter/egg-costume.png';
+import { useEasterStore, isEasterOutfitUnlocked } from '../game/easterRewards';
 import { useState } from 'react';
 import { useCharacterStore } from '../game/characterStore';
 import { requestPlay } from '../game/input';
 import { OUTFIT_ORDER, OUTFITS, WIG_ORDER, WIGS, isOutfitAvailable, isChristmasOutfitKind, type OutfitKind } from '../game/outfits';
+import { isHalloweenOutfitUnlocked, useHalloweenStore } from '../game/halloweenRewards';
 import { isChristmasOutfitUnlocked, useChristmasStore } from '../game/christmasRewards';
 import { useGameStore } from '../game/store';
 import { defaultAppearance } from '../game/appearance';
@@ -62,9 +71,9 @@ import halloweenEnCategoryUrl from '../../assets/categories/halloween-en.webp';
 import halloweenEsCategoryUrl from '../../assets/categories/halloween-es.webp';
 
 const OUTFIT_CATEGORY_IMAGES = {
-  fr: { adventure: adventureFrCategoryUrl, heroes: heroesFrCategoryUrl, royalty: royaltyFrCategoryUrl, jobs: jobsFrCategoryUrl, christmas: christmasFrCategoryUrl, halloween: halloweenFrCategoryUrl },
-  en: { adventure: adventureEnCategoryUrl, heroes: heroesEnCategoryUrl, royalty: royaltyEnCategoryUrl, jobs: jobsEnCategoryUrl, christmas: christmasEnCategoryUrl, halloween: halloweenEnCategoryUrl },
-  es: { adventure: adventureEsCategoryUrl, heroes: heroesEsCategoryUrl, royalty: royaltyEsCategoryUrl, jobs: jobsEsCategoryUrl, christmas: christmasEsCategoryUrl, halloween: halloweenEsCategoryUrl },
+  fr: { adventure: adventureFrCategoryUrl, heroes: heroesFrCategoryUrl, royalty: royaltyFrCategoryUrl, jobs: jobsFrCategoryUrl, christmas: christmasFrCategoryUrl, halloween: halloweenFrCategoryUrl, easter: easterFrCategoryUrl },
+  en: { adventure: adventureEnCategoryUrl, heroes: heroesEnCategoryUrl, royalty: royaltyEnCategoryUrl, jobs: jobsEnCategoryUrl, christmas: christmasEnCategoryUrl, halloween: halloweenEnCategoryUrl, easter: easterEnCategoryUrl },
+  es: { adventure: adventureEsCategoryUrl, heroes: heroesEsCategoryUrl, royalty: royaltyEsCategoryUrl, jobs: jobsEsCategoryUrl, christmas: christmasEsCategoryUrl, halloween: halloweenEsCategoryUrl, easter: easterEsCategoryUrl },
 } as const;
 import { translate, useLanguageStore } from '../game/language';
 import { saveWorld } from '../game/save';
@@ -77,8 +86,8 @@ import { isHalloweenAvailable } from '../game/worldMode';
 const SKIN_COLORS = ['#f0c7a6', '#e7a0aa', '#c98962', '#966045', '#704735', '#493329'];
 const HAIR_COLORS = ['#49382f', '#25232a', '#8a5838', '#d6b46a', '#d7d0c3', '#a74a82', '#4e79a7', '#50844a'];
 const CLOTHING_COLORS = ['#4d83a7', '#9a5f9f', '#8e303d', '#526647', '#c467a5', '#2d467f', '#b98a53', '#35434c'];
-const OUTFIT_IMAGES: Record<OutfitKind, string> = { default: defaultBoyUrl, king: kingAvatarUrl, military: militaryAvatarUrl, knight: knightAvatarUrl, explorer: explorerAvatarUrl, princess: princessAvatarUrl, louis14: louis14AvatarUrl, louis15: louis15AvatarUrl, pirate: pirateAvatarUrl, corsair: corsairAvatarUrl, footballer: footballerAvatarUrl, firefighter: firefighterAvatarUrl, worker: workerAvatarUrl, miner: minerAvatarUrl, police: policeAvatarUrl, soldier: soldierAvatarUrl, trader: traderAvatarUrl, thief: thiefAvatarUrl, diver: diverAvatarUrl, delivery: deliveryAvatarUrl, saiyan: saiyanAvatarUrl, vegeta: vegetaAvatarUrl, goku: gokuAvatarUrl, rose: roseAvatarUrl, snowman: snowmanAvatarUrl, elf: elfAvatarUrl, reindeer: reindeerAvatarUrl, santa: santaAvatarUrl, pumpkin: pumpkinAvatarUrl, witch: witchAvatarUrl, vampire: vampireAvatarUrl, mummy: mummyAvatarUrl };
-type OutfitCategory = 'all' | 'heroes' | 'royalty' | 'jobs' | 'adventure' | 'christmas' | 'halloween';
+const OUTFIT_IMAGES: Record<OutfitKind, string> = { default: defaultBoyUrl, king: kingAvatarUrl, military: militaryAvatarUrl, knight: knightAvatarUrl, explorer: explorerAvatarUrl, princess: princessAvatarUrl, louis14: louis14AvatarUrl, louis15: louis15AvatarUrl, pirate: pirateAvatarUrl, corsair: corsairAvatarUrl, footballer: footballerAvatarUrl, firefighter: firefighterAvatarUrl, worker: workerAvatarUrl, miner: minerAvatarUrl, police: policeAvatarUrl, soldier: soldierAvatarUrl, trader: traderAvatarUrl, thief: thiefAvatarUrl, diver: diverAvatarUrl, delivery: deliveryAvatarUrl, saiyan: saiyanAvatarUrl, vegeta: vegetaAvatarUrl, goku: gokuAvatarUrl, rose: roseAvatarUrl, snowman: snowmanAvatarUrl, elf: elfAvatarUrl, reindeer: reindeerAvatarUrl, santa: santaAvatarUrl, pumpkin: pumpkinAvatarUrl, witch: witchAvatarUrl, vampire: vampireAvatarUrl, mummy: mummyAvatarUrl, bunny: bunnyPortrait, farmer: farmerPortrait, 'egg-costume': eggPortrait };
+type OutfitCategory = 'all' | 'heroes' | 'royalty' | 'jobs' | 'adventure' | 'christmas' | 'halloween' | 'easter';
 const OUTFIT_CATEGORY_ITEMS: Record<Exclude<OutfitCategory, 'all'>, OutfitKind[]> = {
   heroes: ['saiyan', 'vegeta', 'goku', 'rose'],
   royalty: ['king', 'princess', 'louis14', 'louis15', 'knight'],
@@ -86,6 +95,7 @@ const OUTFIT_CATEGORY_ITEMS: Record<Exclude<OutfitCategory, 'all'>, OutfitKind[]
   adventure: ['knight', 'explorer', 'pirate', 'corsair', 'thief', 'diver'],
   christmas: ['snowman', 'elf', 'reindeer', 'santa'],
   halloween: ['pumpkin', 'witch', 'vampire', 'mummy'],
+  easter: ['bunny', 'farmer', 'egg-costume'],
 };
 const OUTFIT_CATEGORY_NAMES = (): Record<OutfitCategory, string> => ({
   all: translate('Tous', 'All', 'Todos'),
@@ -95,6 +105,7 @@ const OUTFIT_CATEGORY_NAMES = (): Record<OutfitCategory, string> => ({
   adventure: translate('Aventure', 'Adventure', 'Aventura'),
   christmas: translate('Noël', 'Christmas', 'Navidad'),
   halloween: 'Halloween',
+  easter: translate('Pâques', 'Easter', 'Pascua'),
 });
 
 export function BoutiquePanel() {
@@ -106,6 +117,8 @@ export function BoutiquePanel() {
   const outfit = useCharacterStore((state) => state.outfit);
   const wig = useCharacterStore((state) => state.wig);
   const appearance = useCharacterStore((state) => state.appearance);
+  useHalloweenStore((state) => state.unlocked);
+  useEasterStore(state => state.unlocked);
   const setOutfit = useCharacterStore((state) => state.setOutfit);
   const setWig = useCharacterStore((state) => state.setWig);
   const setAppearance = useCharacterStore((state) => state.setAppearance);
@@ -149,17 +162,18 @@ export function BoutiquePanel() {
           </div>
         </div>
         <div className="boutique-customization">
-          <section className="boutique-outfits-column" aria-label={translate('Costumes et perruques', 'Costumes and wigs')}>
+          <section className="boutique-outfits-column" aria-label={translate('Costumes', 'Outfits', 'Disfraces')}>
             <h3 className="boutique-column-title">{translate('Costumes', 'Costumes')}</h3>
             {!warrior && <div className="outfit-categories" role="tablist" aria-label={translate('Catégories de costumes', 'Costume categories', 'Categorías de disfraces')}>
-              {(Object.keys(OUTFIT_CATEGORY_NAMES()) as OutfitCategory[]).filter((category) => category !== 'halloween' || isHalloweenAvailable()).map((category) => <button key={category} type="button" role="tab" data-outfit-category={category} className={`outfit-category ${outfitCategory === category ? 'active' : ''}`} aria-selected={outfitCategory === category} onClick={() => setOutfitCategory(category)}>{category === 'all' ? <img src={allCategoryUrl} alt={OUTFIT_CATEGORY_NAMES()[category]} /> : <img src={OUTFIT_CATEGORY_IMAGES[language][category as Exclude<OutfitCategory, 'all'>]} alt={OUTFIT_CATEGORY_NAMES()[category]} />}</button>)}
+              {(Object.keys(OUTFIT_CATEGORY_NAMES()) as OutfitCategory[]).filter((category) => (category !== 'halloween' || isHalloweenAvailable()) && (category !== 'easter' || isEasterAvailable())).map((category) => <button key={category} type="button" role="tab" data-outfit-category={category} className={`outfit-category ${outfitCategory === category ? 'active' : ''}`} aria-selected={outfitCategory === category} onClick={() => setOutfitCategory(category)}>{category === 'all' ? <img src={allCategoryUrl} alt={OUTFIT_CATEGORY_NAMES()[category]} /> : <img src={OUTFIT_CATEGORY_IMAGES[language][category as Exclude<OutfitCategory, 'all'>]} alt={OUTFIT_CATEGORY_NAMES()[category]} />}</button>)}
             </div>}
             <div className="outfit-grid">
               {(warrior ? WARRIOR_OUTFITS : OUTFIT_ORDER.filter((kind) => isOutfitAvailable(kind) && (outfitCategory === 'all' || OUTFIT_CATEGORY_ITEMS[outfitCategory].includes(kind)))).map((kind) => {
                 const item = OUTFITS()[kind];
                 const christmasLocked = isChristmasOutfitKind(kind) && !isChristmasOutfitUnlocked(kind);
                 const heroLocked = !warrior && !isHeroOutfitUnlocked(kind);
-                const locked = heroLocked || christmasLocked;
+                const halloweenLocked = !isHalloweenOutfitUnlocked(kind);
+                const locked = heroLocked || christmasLocked || halloweenLocked || !isEasterOutfitUnlocked(kind);
                 const heroRequirement = translate(`Gagne 100 fois en arène pour débloquer ce costume · ${arenaWins}/100`, `Win 100 arena matches to unlock this costume · ${arenaWins}/100`, `Gana 100 partidas en la arena para desbloquear este disfraz · ${arenaWins}/100`);
                 return (
                   <button key={kind} data-outfit={kind} className={`outfit-card ${outfit === kind ? 'active' : ''}`} onClick={() => setOutfit(kind)} disabled={battle && (warrior ? kind !== outfit : kind !== 'military') || locked} aria-pressed={outfit === kind} title={heroLocked ? heroRequirement : christmasLocked ? translate('Débloque ce costume dans les cadeaux du Village de Noël.', 'Unlock this costume in the Christmas Village gifts.', 'Desbloquea este disfraz en los regalos del Pueblo de Navidad.') : undefined}>
@@ -171,22 +185,7 @@ export function BoutiquePanel() {
                 );
               })}
             </div>
-            {(outfit === 'king' || outfit === 'soldier' || outfit === 'louis15') && <>
-              <p className="backpack-label">{translate('Perruque ou pas', 'Wig or no wig', 'Peluca o no')}</p>
-              <div className="outfit-grid wig-grid">
-                {WIG_ORDER.filter((kind) => kind !== 'auto').map((kind) => {
-                  const item = WIGS()[kind];
-                  return (
-                    <button key={kind} className={`outfit-card ${wig === kind ? 'active' : ''}`} onClick={() => setWig(kind)} aria-pressed={wig === kind}>
-                      <span className="outfit-swatch" style={{ backgroundColor: item.color }} />
-                      <strong>{item.name}</strong>
-                      <small>{item.description}</small>
-                      {wig === kind && <span className="outfit-selected">{translate('Choisie', 'Selected')}</span>}
-                    </button>
-                  );
-                })}
-              </div>
-            </>}
+
           </section>
           <aside className="boutique-avatar-preview boutique-dressing-room" aria-label={translate('Aperçu de ton personnage', 'Your character preview')}>
             <BoutiqueAvatarPreview />

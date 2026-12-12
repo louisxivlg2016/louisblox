@@ -1,3 +1,4 @@
+import { isEasterOutfitUnlocked } from './easterRewards';
 import { isChristmasOutfitKind, isHalloweenOutfitKind, isHeroOutfitKind } from './outfits';
 import type { OutfitKind } from './outfits';
 import { isChristmasOutfitUnlocked } from './christmasRewards';
@@ -8,5 +9,5 @@ export function isProfileAvatarAvailable(kind: OutfitKind) {
   if (isHeroOutfitKind(kind)) return isHeroOutfitUnlocked(kind);
   if (isChristmasOutfitKind(kind)) return isChristmasOutfitUnlocked(kind);
   if (isHalloweenOutfitKind(kind)) return isHalloweenOutfitUnlocked(kind);
-  return true;
+  return isEasterOutfitUnlocked(kind);
 }

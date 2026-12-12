@@ -1,17 +1,19 @@
 import { translate } from './language';
-import { isChristmasAvailable, isHalloweenAvailable } from './worldMode';
+import { isChristmasAvailable, isHalloweenAvailable, isEasterAvailable } from './worldMode';
 
-export const OUTFIT_ORDER = ['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery', 'saiyan', 'vegeta', 'goku', 'rose', 'snowman', 'elf', 'reindeer', 'santa', 'pumpkin', 'witch', 'vampire', 'mummy'] as const;
+export const OUTFIT_ORDER = ['default', 'king', 'military', 'knight', 'explorer', 'princess', 'louis14', 'louis15', 'pirate', 'corsair', 'footballer', 'firefighter', 'worker', 'miner', 'police', 'soldier', 'trader', 'thief', 'diver', 'delivery', 'saiyan', 'vegeta', 'goku', 'rose', 'snowman', 'elf', 'reindeer', 'santa', 'pumpkin', 'witch', 'vampire', 'mummy', 'bunny', 'farmer', 'egg-costume'] as const;
 export type OutfitKind = (typeof OUTFIT_ORDER)[number];
 const CHRISTMAS_OUTFITS = new Set<OutfitKind>(['snowman', 'elf', 'reindeer', 'santa']);
 const HALLOWEEN_OUTFITS = new Set<OutfitKind>(['pumpkin', 'witch', 'vampire', 'mummy']);
+const EASTER_OUTFITS = new Set<OutfitKind>(['bunny', 'farmer', 'egg-costume']);
+export const isEasterOutfitKind = (kind: OutfitKind) => EASTER_OUTFITS.has(kind);
 const HERO_OUTFITS = new Set<OutfitKind>(['saiyan', 'vegeta', 'goku', 'rose']);
 export const isChristmasOutfitKind = (kind: OutfitKind) => CHRISTMAS_OUTFITS.has(kind);
 export const isHeroOutfitKind = (kind: OutfitKind) => HERO_OUTFITS.has(kind);
 export const isHalloweenOutfitKind = (kind: OutfitKind) => HALLOWEEN_OUTFITS.has(kind);
 export const isChristmasOutfitAvailable = (kind: OutfitKind, date = new Date()) => !isChristmasOutfitKind(kind) || isChristmasAvailable(date);
 export const isHalloweenOutfitAvailable = (kind: OutfitKind, date = new Date()) => !isHalloweenOutfitKind(kind) || isHalloweenAvailable(date);
-export const isOutfitAvailable = (kind: OutfitKind, date = new Date()) => isChristmasOutfitAvailable(kind, date) && isHalloweenOutfitAvailable(kind, date);
+export const isOutfitAvailable = (kind: OutfitKind, date = new Date()) => isChristmasOutfitAvailable(kind, date) && isHalloweenOutfitAvailable(kind, date) && (!isEasterOutfitKind(kind) || isEasterAvailable(date));
 
 export const OUTFITS = (): Record<OutfitKind, { name: string; description: string; body: string; legs: string; color: string }> => ({
   default: { name: translate('Tenue normale', 'Default Outfit'), description: translate('Le style LouisBlox classique.', 'The classic LouisBlox style.'), body: '#526b45', legs: '#38363b', color: '#526b45' },
@@ -20,7 +22,7 @@ export const OUTFITS = (): Record<OutfitKind, { name: string; description: strin
   knight: { name: translate('Chevalier', 'Knight'), description: translate('Armure argentée et casque de combat.', 'Silver armor and combat helmet.'), body: '#a8b7c3', legs: '#53626f', color: '#b7c5d0' },
   explorer: { name: translate('Explorateur', 'Explorer'), description: translate('Chapeau et sac pour les grandes aventures.', 'Hat and bag for great adventures.'), body: '#967148', legs: '#4a3e32', color: '#a6814c' },
   princess: { name: translate('Princesse', 'Princess'), description: translate('Robe élégante et petite couronne.', 'Elegant dress and small crown.'), body: '#c467a5', legs: '#8a457e', color: '#d68abb' },
-  louis14: { name: 'Louis XIV', description: translate('Grande perruque bouclée et habit royal.', 'Large curly wig and royal outfit.'), body: '#2d467f', legs: '#2a304c', color: '#4b3528' },
+  louis14: { name: 'Louis XIV', description: translate('Habit royal et couronne.', 'Royal outfit and crown.'), body: '#2d467f', legs: '#2a304c', color: '#4b3528' },
   louis15: { name: 'Louis XV', description: translate('Petite perruque poudrée et habit élégant.', 'Small powdered wig and elegant outfit.'), body: '#6681a6', legs: '#454d69', color: '#d7d0c3' },
   pirate: { name: 'Pirate', description: translate('Tricorne, manteau rouge, ceinture et bottes de corsaire.', 'Tricorn, red coat, belt, and pirate boots.'), body: '#7d2937', legs: '#302935', color: '#8e303d' },
   corsair: { name: translate('Pirate au bandeau', 'Bandana Pirate'), description: translate('Pirate avec bandeau rouge, cache-œil et chemise claire.', 'Pirate with red bandana, eye patch, and light shirt.'), body: '#3b2d27', legs: '#302935', color: '#8e303d' },
@@ -45,6 +47,9 @@ export const OUTFITS = (): Record<OutfitKind, { name: string; description: strin
   pumpkin: { name: translate('Épouvantail citrouille', 'Pumpkin Scarecrow', 'Espantapájaros calabaza'), description: translate('Tête de citrouille lumineuse et vêtements sombres déchirés.', 'Glowing pumpkin head and torn dark clothes.', 'Cabeza de calabaza brillante y ropa oscura rasgada.'), body: '#3b293e', legs: '#26212c', color: '#ed8a20' },
   witch: { name: translate('Sorcière', 'Witch', 'Bruja'), description: translate('Chapeau pointu, robe violette et bas rayés.', 'Pointed hat, purple dress and striped leggings.', 'Sombrero puntiagudo, vestido morado y medias a rayas.'), body: '#382442', legs: '#59356f', color: '#7b439c' },
   vampire: { name: 'Vampire', description: translate('Cape rouge et noire, costume élégant et crocs.', 'Red and black cape, elegant suit and fangs.', 'Capa roja y negra, traje elegante y colmillos.'), body: '#242329', legs: '#242329', color: '#9d2536' },
+  bunny: { name: translate('Lapin de Pâques', 'Easter bunny', 'Conejo de Pascua'), description: translate('Lapin en costume bleu.', 'Rabbit in a blue suit.', 'Conejo con traje azul.'), body: '#8bcbd6', legs: '#c4e3e8', color: '#8bcbd6' },
+  farmer: { name: translate('Fermier', 'Farmer', 'Granjero'), description: translate('Chapeau de paille et salopette.', 'Straw hat and overalls.', 'Sombrero de paja y peto.'), body: '#f3cd60', legs: '#4b85aa', color: '#f3cd60' },
+  'egg-costume': { name: translate('Costume d’œuf', 'Egg costume', 'Disfraz de huevo'), description: translate('Un œuf aux couleurs pastel.', 'A pastel Easter egg.', 'Un huevo de colores pastel.'), body: '#be8dcc', legs: '#8468a7', color: '#be8dcc' },
   mummy: { name: translate('Momie', 'Mummy', 'Momia'), description: translate('Bandelettes anciennes et yeux verts lumineux.', 'Ancient bandages and glowing green eyes.', 'Vendas antiguas y ojos verdes brillantes.'), body: '#c9c0a2', legs: '#b7ad90', color: '#d8d0b5' },
 });
 

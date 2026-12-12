@@ -325,7 +325,7 @@ function material(kind: BlockKind, face: 'side' | 'top' | 'bottom') {
   if (kind === BlockKind.GrayBrick || kind === BlockKind.RedBrick) {
     return new MeshLambertMaterial({ map: brickTexture(kind) });
   }
-  if (kind >= BlockKind.ConcreteWhite && kind <= BlockKind.ConcreteBlack) {
+  if (kind === BlockKind.ConcreteBeige || kind >= BlockKind.ConcreteWhite && kind <= BlockKind.ConcreteBlack) {
     return new MeshLambertMaterial({ color: EXTRA_BLOCK_META[kind as ExtraBlockKind].color });
   }
   const foliage = kind === BlockKind.Leaves || kind === BlockKind.PineLeaves || kind === BlockKind.AutumnLeaves || kind === BlockKind.JungleLeaves || kind === BlockKind.JungleVine;

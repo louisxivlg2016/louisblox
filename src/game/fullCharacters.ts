@@ -1,4 +1,7 @@
 export const fullCharacterHeights: Record<string, number> = {
+  "farmer": 1.147554272351765,
+  "bunny": 2.05,
+  "egg-costume": 2.05,
   "king": 1.9000003337860107,
   "military": 1.9000003337860107,
   "knight": 1.9000003337860107,

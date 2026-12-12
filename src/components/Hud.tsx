@@ -1,3 +1,4 @@
+import { SeasonalRaceCounter } from './SeasonalRaceCounter';
 import { useState } from 'react';
 import { releasePointerForOverlay, requestPlay } from '../game/input';
 import { useGameStore } from '../game/store';
@@ -65,10 +66,17 @@ import { CompanionPanel } from './CompanionPanel';
 import { useCompanionMenuStore } from '../game/companionMenu';
 import { allowsBackpack, allowsConstruction, allowsTeleport, isChristmasAvailable } from '../game/worldMode';
 import { useChristmasStore } from '../game/christmasRewards';
+import { WorldLoadingOverlay } from './WorldLoadingOverlay';
+import { useSeasonalLoading } from '../game/seasonalLoading';
+import { ChristmasIntroDialog } from './ChristmasIntro';
 import { ChristmasRewardsPanel } from './ChristmasRewardsPanel';
+import { ChristmasDeliveryCounter } from './ChristmasGiftMarkers';
+import { useChristmasDeliveryStore } from '../game/christmasDelivery';
+import { HalloweenCandyCounter } from './HalloweenCandyPeople';
 import { VehicleColorPanel } from './VehicleColorPanel';
 
 export function Hud() {
+  const seasonalLoading = useSeasonalLoading((state) => state.loading);
   const language = useLanguageStore((state) => state.language);
   const mode = useGameStore((state) => state.mode);
   const selected = useGameStore((state) => state.selected);
@@ -97,6 +105,7 @@ export function Hud() {
   const tribeOpen = useTribeStore((state) => state.panelOpen);
   const tribeInvitations = useTribeStore((state) => state.invitations.length);
   const gameplayMode = useGameStore((state) => state.gameplayMode);
+  const introOpen = useChristmasDeliveryStore((state) => state.introOpen);
   const rewardsOpen = useChristmasStore((state) => state.open);
   const setRewardsOpen = useChristmasStore((state) => state.setOpen);
   const riding = useGameStore((state) => state.riding);
@@ -145,13 +154,15 @@ export function Hud() {
   };
   return (
     <div className="hud">
+      {seasonalLoading && mode !== 'menu' && <WorldLoadingOverlay multiplayer={false} mode={gameplayMode} />}
       {mode === 'play' && (
         <>
           <div className="crosshair" aria-hidden="true"><i /><b /></div>
           {miningProgress > 0 && <div className="mining-meter"><div className="mining-fill" style={{ width: `${miningProgress * 100}%` }} /></div>}
           {allowsBackpack(gameplayMode) && <button className="backpack-toggle" onClick={openBackpack} aria-label={translate('Sac à dos', 'Backpack')}><img src={translate(backpackButtonFrUrl, backpackButtonEnUrl, backpackButtonEsUrl)} alt="" /></button>}
           {!['pirates', 'football', 'maze', 'battle'].includes(gameplayMode) && <button className="shop-toggle" onClick={openShop} aria-label={translate('Boutique', 'Shop')}><img src={translate(shopButtonFrUrl, shopButtonEnUrl, shopButtonEsUrl)} alt="" /></button>}
-          {gameplayMode === 'christmas' && isChristmasAvailable() && <button className="christmas-rewards-toggle" onClick={openRewards} aria-label={translate('Cadeaux de Noël', 'Christmas gifts', 'Regalos de Navidad')}>{translate('CADEAUX', 'GIFTS', 'REGALOS')}</button>}
+          {gameplayMode === 'christmas' && isChristmasAvailable() && <><ChristmasDeliveryCounter /><button className="christmas-rewards-toggle" onClick={openRewards} aria-label={translate('Cadeaux de Noël', 'Christmas gifts', 'Regalos de Navidad')}>{translate('CADEAUX', 'GIFTS', 'REGALOS')}</button></>}
+          {(gameplayMode === 'halloween' || gameplayMode === 'easter') && <><SeasonalRaceCounter /><button className="christmas-rewards-toggle" onClick={openRewards}>{translate('RÉCOMPENSES', 'REWARDS', 'RECOMPENSAS')}</button></>}
           {riding === 'car' && <button className="vehicle-color-toggle" onClick={() => { setVehicleColorOpen(true); useGameStore.getState().setMode('pause'); if (document.pointerLockElement) document.exitPointerLock(); }}>{translate('COULEUR', 'COLOR', 'COLOR')}</button>}
           {allowsConstruction(gameplayMode) && <button className="construction-toggle" onClick={openConstruction} aria-label={translate('Construction · C', 'Construction · C')}><img src={constructionButtonUrl} alt={translate('Construction', 'Construction')} /></button>}
           {allowsTeleport(gameplayMode) && <button className="teleport-toggle" onClick={openTeleport} aria-label={translate('Téléportation · T', 'Teleportation · T')}><img src={teleportButtonUrl} alt={translate('Téléportation · T', 'Teleportation · T', 'Teletransporte · T')} /></button>}
@@ -185,11 +196,11 @@ export function Hud() {
       <PlaneTitleEditor />
       <PoliceTitleEditor />
 
-      {mode !== 'play' && !teamSelection && !teleportRequestOpen && !backpackOpen && !shopOpen && !constructionOpen && !teleportOpen && !containerOpen && !bookOpen && !seatChoice && !signOpen && !paintingOpen && !chatOpen && !emoteOpen && !tradeOpen && !companionOpen && !homeOpen && !tribeOpen && !rewardsOpen && !vehicleColorOpen && (
+      {mode !== 'play' && (!introOpen || mode === 'menu') && !teamSelection && !teleportRequestOpen && !backpackOpen && !shopOpen && !constructionOpen && !teleportOpen && !containerOpen && !bookOpen && !seatChoice && !signOpen && !paintingOpen && !chatOpen && !emoteOpen && !tradeOpen && !companionOpen && !homeOpen && !tribeOpen && !rewardsOpen && !vehicleColorOpen && (
         <GameMenu paused={mode === 'pause'} onPlay={requestPlay} onShop={openShop} />
       )}
 
-      {mode === 'play' && (
+      {mode === 'play' && !introOpen && (
         <div className="hotbar-wrap">
           {gameplayMode === 'survival' && <div className="survival-health" aria-label={`${lives} vies sur 10`}><span>{translate('Vies', 'Lives')}</span><div><i style={{ width: `${Math.max(0, Math.min(100, lives * 10))}%` }} /></div><strong>{lives}/10</strong></div>}
           <div className="selected-name" role="status">
@@ -218,6 +229,7 @@ export function Hud() {
       )}
       <Backpack />
       <BoutiquePanel />
+      {gameplayMode === 'christmas' && mode !== 'menu' && <ChristmasIntroDialog />}
       <ChristmasRewardsPanel />
       {vehicleColorOpen && <VehicleColorPanel onClose={() => setVehicleColorOpen(false)} />}
       <ConstructionPanel />

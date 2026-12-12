@@ -1,3 +1,4 @@
+import { MAX_HEAD_YAW, angleDifference } from '../headLook';
 import type { World } from 'koota';
 import { Euler, PerspectiveCamera, Vector3 } from 'three';
 import type { Camera } from 'three';
@@ -60,6 +61,10 @@ export function cameraSystem(world: World, camera: Camera, dt = 1 / 60) {
     avatar.rotation.order = 'YXZ';
     if (sleep) avatar.rotation.y = turnToward(avatar.rotation.y, sleep.yaw, dt * 8);
     else if (mounted || velocity && Math.hypot(velocity.x, velocity.z) > 0.1) avatar.rotation.y = turnToward(avatar.rotation.y, state.yaw, dt * 6);
+    else {
+      const look = angleDifference(state.yaw, avatar.rotation.y);
+      if (Math.abs(look) > MAX_HEAD_YAW) avatar.rotation.y = turnToward(avatar.rotation.y, state.yaw - Math.sign(look) * MAX_HEAD_YAW, dt * 8);
+    }
   }
   const previous = sleepBlends.get(world) ?? 0;
   const blend = sleep ? Math.min(1, previous + dt * 3) : Math.max(0, previous - dt * 3);

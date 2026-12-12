@@ -1,3 +1,7 @@
+import bunnyUrl from '../../assets/models/full-bunny.glb';
+import farmerUrl from '../../assets/models/full-farmer.glb';
+import eggCostumeUrl from '../../assets/models/full-egg-costume.glb';
+import { disposeHeadSkin } from '../game/headSkin';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { createPortal, useFrame } from '@react-three/fiber';
@@ -52,7 +56,7 @@ import { createHeadIdle } from '../game/headIdle';
 import { appearanceHairColor, appearanceSkinColor } from '../game/appearance';
 
 export type FullCharacterModel = Exclude<OutfitKind, 'default'> | 'classic-girl' | 'classic-boy';
-const models: Partial<Record<FullCharacterModel, string>> = { king: kingUrl, military: militaryUrl, knight: knightUrl, explorer: explorerUrl, princess: princessUrl, louis14: louis14Url, louis15: louis15Url, pirate: pirateUrl, corsair: corsairUrl, footballer: footballerUrl, worker: workerUrl, miner: minerUrl, thief: thiefUrl, diver: diverUrl, delivery: deliveryUrl, firefighter: firefighterUrl, police: policeUrl, soldier: soldierUrl, 'classic-girl': classicGirlUrl, 'classic-boy': classicBoyUrl, trader: traderUrl, saiyan: saiyanUrl, vegeta: vegetaUrl, goku: gokuUrl, rose: roseUrl, snowman: snowmanUrl, elf: elfUrl, reindeer: reindeerUrl, santa: santaUrl, pumpkin: pumpkinUrl, witch: witchUrl, vampire: vampireUrl, mummy: mummyUrl };
+const models: Partial<Record<FullCharacterModel, string>> = { king: kingUrl, military: militaryUrl, knight: knightUrl, explorer: explorerUrl, princess: princessUrl, louis14: louis14Url, louis15: louis15Url, pirate: pirateUrl, corsair: corsairUrl, footballer: footballerUrl, worker: workerUrl, miner: minerUrl, thief: thiefUrl, diver: diverUrl, delivery: deliveryUrl, firefighter: firefighterUrl, police: policeUrl, soldier: soldierUrl, 'classic-girl': classicGirlUrl, 'classic-boy': classicBoyUrl, trader: traderUrl, saiyan: saiyanUrl, vegeta: vegetaUrl, goku: gokuUrl, rose: roseUrl, snowman: snowmanUrl, elf: elfUrl, reindeer: reindeerUrl, santa: santaUrl, pumpkin: pumpkinUrl, witch: witchUrl, vampire: vampireUrl, mummy: mummyUrl, bunny: bunnyUrl, farmer: farmerUrl, 'egg-costume': eggCostumeUrl };
 const characterCache = new Map<string, Object3D>();
 
 function cloneCharacter(source: Object3D) {
@@ -107,7 +111,7 @@ function FullCharacter({ outfit, moving, airborne, remote = false, seated = fals
     recolorCharacterRig(character, appearance);
     return character;
   }, [scene, outfit, scale, appearance?.skinColor, appearance?.hairColor, appearance?.eyeColor, appearance?.eyebrowColor, appearance?.clothingColor, appearance?.originalHairColor, appearance?.originalSkinColor, headAccessory, hideHair]);
-  const metadata = useMemo(() => ({ outfit: outfit.startsWith('classic-') ? 'default' : outfit, avatar: profileAvatar, source: 'Hunyuan', whole: true }), [outfit, profileAvatar]);
+  const metadata = useMemo(() => ({ outfit: outfit.startsWith('classic-') ? 'default' : outfit, avatar: profileAvatar, source: outfit === 'bunny' || outfit === 'egg-costume' ? 'hand-built' : 'Hunyuan', whole: true }), [outfit, profileAvatar]);
   const headIdle = useMemo(() => createHeadIdle(character), [character]);
   useEffect(() => () => { headIdle.dispose(); }, [headIdle]);
   const eating = useEatingStore((state) => remote ? null : state.eating);
@@ -117,6 +121,7 @@ function FullCharacter({ outfit, moving, airborne, remote = false, seated = fals
     if (typeof headRef === 'function') headRef(head ?? null);
     else if (headRef) headRef.current = head ?? null;
     return () => {
+      if (head) disposeHeadSkin(head);
       if (typeof headRef === 'function') headRef(null);
       else if (headRef) headRef.current = null;
     };
@@ -186,7 +191,7 @@ export function FirstPersonArmGlb({ outfit, side, appearance }: { outfit: FullCh
     const center = armBounds.getCenter(new Vector3());
     const armHeight = armBounds.getSize(new Vector3()).y;
     clone.traverse((object) => {
-      if (object instanceof Mesh) object.geometry.translate(-center.x, -center.y, -center.z);
+      if (object instanceof Mesh) object.geometry = object.geometry.clone().translate(-center.x, -center.y, -center.z);
     });
     clone.scale.setScalar(armHeight > 0 ? 0.52 / armHeight : 0.65);
     clone.position.set(side === 'left' ? -0.43 : 0.42, -0.32, -0.66);

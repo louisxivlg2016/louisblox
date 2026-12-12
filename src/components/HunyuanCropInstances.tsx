@@ -46,6 +46,6 @@ function DetailedCropInstances({ blocks }: { blocks: Voxel[] }) {
 }
 
 export function HunyuanCropInstances({ blocks }: { blocks: Voxel[] }) {
-  const seasonalVillage = useGameStore((state) => state.gameplayMode === 'christmas' || state.gameplayMode === 'halloween');
+  const seasonalVillage = useGameStore((state) => state.gameplayMode === 'christmas' || state.gameplayMode === 'halloween' || state.gameplayMode === 'easter');
   return seasonalVillage ? <CropInstances blocks={blocks} /> : <DetailedCropInstances blocks={blocks} />;
 }

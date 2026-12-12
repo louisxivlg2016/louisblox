@@ -1,7 +1,10 @@
+import { tickSeasonalRace, collectSeasonalItem } from '../game/seasonalRaceClient';
 import { useFrame } from '@react-three/fiber';
 import { useWorld } from 'koota/react';
 import type { World } from 'koota';
 import { streamChunks } from '../game/chunks';
+import { useSeasonalLoading } from '../game/seasonalLoading';
+import { VIEW_DISTANCE } from '../game/levels';
 import { consumeActions } from '../game/input';
 import { useGameStore } from '../game/store';
 import { BlockKind } from '../game/voxel';
@@ -33,6 +36,7 @@ import { footballControlSystem } from '../game/footballClient';
 import { mazeControlSystem } from '../game/mazeClient';
 import { heistControlSystem } from '../game/heistClient';
 import { deliveryControlSystem } from '../game/deliveryClient';
+import { deliverChristmasGift, useChristmasDeliveryStore } from '../game/christmasDelivery';
 import { skyfallControlSystem } from '../game/skyfallClient';
 import { planetControlSystem } from '../game/planetClient';
 import { deepControlSystem } from '../game/deepClient';
@@ -48,7 +52,6 @@ import { churchHauntSystem } from '../game/churchTrap';
 const animalTicks = new WeakMap<World, number>();
 const traderTicks = new WeakMap<World, number>();
 const soundTicks = new WeakMap<World, number>();
-const chunkTicks = new WeakMap<World, number>();
 
 function tickPassed(ticks: WeakMap<World, number>, world: World, interval: number) {
   const now = performance.now();
@@ -62,8 +65,13 @@ export function Systems({ spawn }: { spawn: { x: number; y: number; z: number } 
 
   useFrame(({ camera, invalidate }, delta) => {
     const dt = Math.min(delta, 0.05);
-    const seasonalVillage = useGameStore.getState().gameplayMode === 'christmas' || useGameStore.getState().gameplayMode === 'halloween';
+    const seasonalVillage = ['christmas', 'halloween', 'easter'].includes(useGameStore.getState().gameplayMode);
     recordPlaytime(dt);
+    if (useSeasonalLoading.getState().loading || useGameStore.getState().gameplayMode === 'christmas' && useChristmasDeliveryStore.getState().introOpen) {
+      consumeActions();
+      cameraSystem(world, camera, dt);
+      return;
+    }
     if (useGameStore.getState().mode === 'play') {
       const sleeping = world.queryFirst(Sleep) !== undefined;
       const actions = consumeActions();
@@ -78,8 +86,11 @@ export function Systems({ spawn }: { spawn: { x: number; y: number; z: number } 
       const planetHandled = planetControlSystem(world, camera, dt, actions);
       const deepHandled = deepControlSystem(world, dt, actions);
       const roleplayHandled = roleplayControlSystem(world, actions, dt);
+      tickSeasonalRace();
+      const christmasGiftHandled = useGameStore.getState().gameplayMode === 'christmas' && actions.place + actions.harvest + actions.interact > 0 && deliverChristmasGift(world);
+      const halloweenCandyHandled = ['easter', 'halloween'].includes(useGameStore.getState().gameplayMode) && actions.place + actions.harvest + actions.interact > 0 && collectSeasonalItem(world);
       const roleplayToolHandled = roleplayHandled && useGameStore.getState().selected === 'extinguisher' && itemSystem(world, camera, delta, actions);
-      const modeHandled = footballHandled || heistHandled || deliveryHandled || skyfallHandled || planetHandled || deepHandled || roleplayHandled;
+      const modeHandled = footballHandled || heistHandled || deliveryHandled || skyfallHandled || planetHandled || deepHandled || roleplayHandled || christmasGiftHandled || halloweenCandyHandled;
       const heistWeaponHandled = heistHandled && ['pistol_iron', 'rifle_auto', 'bow'].includes(String(useGameStore.getState().selected)) && itemSystem(world, camera, delta, actions);
       const cleaningHandled = !heistWeaponHandled && !sleeping && !modeHandled && useGameStore.getState().selected === 'paint_cleaning_bucket' && itemSystem(world, camera, delta, actions);
       const petHandled = !sleeping && animalInteractionSystem(world, camera, 0, 0, actions.pet);
@@ -130,7 +141,7 @@ export function Systems({ spawn }: { spawn: { x: number; y: number; z: number } 
     const playerEntity = world.queryFirst(Player);
     const player = playerEntity?.get(PlayerPosition);
     const vehiclePosition = playerEntity?.get(PlayerMount)?.vehicle?.get(VehiclePosition);
-    if (player && (!seasonalVillage || tickPassed(chunkTicks, world, 100))) streamChunks(world, vehiclePosition?.x ?? player.x, vehiclePosition?.z ?? player.z);
+    if (player && !seasonalVillage) streamChunks(world, vehiclePosition?.x ?? player.x, vehiclePosition?.z ?? player.z, VIEW_DISTANCE);
     environmentSystem(world, delta, camera);
     saveSystem(world, delta);
   });

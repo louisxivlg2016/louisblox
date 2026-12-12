@@ -35,7 +35,6 @@ const dimensions = {
   airplane: [7.2 * PLANE_SCALE, 2.5 * PLANE_SCALE, 8.2 * PLANE_SCALE],
   train: [1.9, 2.4, TRAIN_LENGTH],
   metro: [2.2, 2.4, METRO_LENGTH],
-  sleigh: [3.2, 2.6, 5.2],
 } as const;
 
 type AssetKind = Exclude<VehicleKind, 'boat'>;
@@ -58,7 +57,13 @@ function Asset({ kind, color, preview }: { kind: AssetKind; color: string; previ
         material.map.needsUpdate = true;
       }
     });
-    if (modelKind in dimensions) {
+    if (modelKind === 'sleigh') {
+      // Santa, the reindeer and the sleigh share one asset. Keep its native
+      // dimensions and proportions; only center it and place it on the ground.
+      const bounds = new Box3().setFromObject(clone);
+      const center = bounds.getCenter(new Vector3());
+      clone.position.set(-center.x, -bounds.min.y, -center.z);
+    } else if (modelKind in dimensions) {
       const uniformScale = modelKind === 'metro' || modelKind === 'train';
       const targetLength = modelKind === 'train' ? TRAIN_LENGTH : METRO_LENGTH;
       if (modelKind === 'raceCar' || modelKind === 'blueCar') clone.rotation.y = Math.PI / 2;

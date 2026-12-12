@@ -1,3 +1,7 @@
+import bunnyPortrait from '../../assets/avatars/profile-easter/bunny.png';
+import farmerPortrait from '../../assets/avatars/profile-easter/farmer.png';
+import eggPortrait from '../../assets/avatars/profile-easter/egg-costume.png';
+import { useEasterStore } from '../game/easterRewards';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAvatarStore } from '../game/avatar';
 import type { ProfileAvatarKind } from '../game/avatar';
@@ -52,6 +56,9 @@ import mummyUrl from '../../assets/avatars/profile-halloween/mummy.webp';
 import { translate } from '../game/language';
 
 export const PHOTO_AVATARS = () => ({
+  bunny: {name: translate('Lapin de Pâques', 'Easter bunny', 'Conejo de Pascua'), url: bunnyPortrait},
+  farmer: {name: translate('Fermier', 'Farmer', 'Granjero'), url: farmerPortrait},
+  'egg-costume': {name: translate('Costume d’œuf', 'Egg costume', 'Disfraz de huevo'), url: eggPortrait},
   girl: { name: 'Girl', url: girlUrl },
   'girl-dark': { name: translate('Fille peau foncée', 'Dark-skinned girl'), url: girlDarkUrl },
   'girl-brown': { name: 'Brunette girl · brown eyes', url: girlBrownUrl },
@@ -94,26 +101,44 @@ export const PHOTO_AVATARS = () => ({
   vampire: { name: 'Vampire', url: vampireUrl },
   mummy: { name: translate('Momie', 'Mummy', 'Momia'), url: mummyUrl },
 });
-const framedPhotoKinds = new Set(['miner', 'thief', 'diver', 'delivery', 'saiyan', 'vegeta', 'goku', 'rose', 'snowman', 'elf', 'reindeer', 'santa', 'pumpkin', 'witch', 'vampire', 'mummy']);
+// Crop to the portrait inside frames already baked into the source images.
+// The visible frame below is shared by every avatar, at every display size.
+const seasonalPhotoKinds = new Set(['saiyan', 'vegeta', 'goku', 'rose', 'snowman', 'elf', 'reindeer', 'santa', 'pumpkin', 'witch', 'vampire', 'mummy']);
+const portraitCrops: Record<string, string> = {
+  miner: '14.5 11.5 78 77.5',
+  diver: '14 11 78.5 80.5',
+  thief: '26.5 9 69 78',
+  delivery: '9 9 82 81',
+};
 const availablePhotoKinds = () => (Object.keys(PHOTO_AVATARS()) as Array<keyof ReturnType<typeof PHOTO_AVATARS>>).filter((kind) => isProfileAvatarAvailable(kind as OutfitKind));
 
-export function ProfileAvatar({ kind, size = 58 }: {
+export function ProfileAvatar({ kind, size = 58, preview = false }: {
   kind?: ProfileAvatarKind | OutfitKind;
   character?: CharacterKind;
   outfit?: OutfitKind;
   wig?: WigSelection;
   appearance?: CharacterAppearance;
   size?: number;
+  preview?: boolean;
 }) {
   const selected = useAvatarStore((state) => state.kind);
   useArenaStore((state) => state.wins);
   useChristmasStore((state) => state.unlocked);
   useHalloweenStore((state) => state.unlocked);
+  useEasterStore(state => state.unlocked);
   const current = kind ?? selected;
-  const photoKind = !isProfileAvatarAvailable(current as OutfitKind) || current === 'pixel' || current === 'default' ? 'boy' : current;
+  const photoKind = !preview && !isProfileAvatarAvailable(current as OutfitKind) || current === 'pixel' || current === 'default' ? 'boy' : current;
   const photo = PHOTO_AVATARS()[photoKind];
-  const newPortrait = ['girl', 'boy', 'trader', 'soldier'].includes(photoKind) || photoKind.startsWith('girl-') || photoKind.startsWith('boy-');
-  return <img className={`profile-photo${current === 'footballer' ? ' profile-photo-footballer' : ''}${newPortrait ? ' profile-photo-new' : ''}${framedPhotoKinds.has(photoKind) ? ' profile-photo-framed' : ''}`} src={photo.url} width={size} height={size} alt={`Portrait ${photo.name}`} />;
+  const crop = portraitCrops[photoKind] ?? (seasonalPhotoKinds.has(photoKind) ? '20.5 18.5 69 66.5' : '0 0 100 100');
+  return <svg className="profile-photo" width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={`Portrait ${photo.name}`}>
+    <rect width="100" height="100" fill="#3b2118" />
+    <rect x="4" y="4" width="92" height="92" fill="#f1cf67" />
+    <rect x="8" y="8" width="84" height="84" fill="#76512b" />
+    <rect x="11" y="11" width="78" height="78" fill="#ffe28a" />
+    <svg x="14" y="14" width="72" height="72" viewBox={crop} preserveAspectRatio="none" overflow="hidden" aria-hidden="true">
+      <image href={photo.url} width="100" height="100" preserveAspectRatio="none" />
+    </svg>
+  </svg>;
 }
 
 export function ProfilePhotoPicker({ onClose }: { onClose: () => void }) {
@@ -121,8 +146,9 @@ export function ProfilePhotoPicker({ onClose }: { onClose: () => void }) {
   const setKind = useAvatarStore((state) => state.setKind);
   const arenaWins = useArenaStore((state) => state.wins);
   const christmasUnlocked = useChristmasStore((state) => state.unlocked);
+  const easterUnlocked = useEasterStore(state => state.unlocked);
   const halloweenUnlocked = useHalloweenStore((state) => state.unlocked);
-  const photoKinds = useMemo(availablePhotoKinds, [arenaWins, christmasUnlocked, halloweenUnlocked]);
+  const photoKinds = useMemo(availablePhotoKinds, [arenaWins, christmasUnlocked, halloweenUnlocked, easterUnlocked]);
   const picker = useRef<HTMLDivElement>(null);
   const [scrollable, setScrollable] = useState(false);
   const [atBottom, setAtBottom] = useState(false);

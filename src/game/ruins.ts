@@ -47,9 +47,13 @@ function siteFor(_type: RuinType, cx: number, cz: number, seed: number): RuinSit
   const originalZ = cz * RUIN_SPACING + layout.oz + Math.floor(hash(cx, cz, type.length + 31, seed) * 5) - 2;
   let x = originalX;
   let z = originalZ;
-  search: for (let radius = 0; radius <= RUIN_SPACING; radius += 1) {
-    for (let dx = -radius; dx <= radius; dx += 4) for (let dz = -radius; dz <= radius; dz += 4) {
-      if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue;
+  search: for (let radius = 0; radius <= RUIN_SPACING; radius += 4) {
+    const perimeter: Array<[number, number]> = radius === 0 ? [[0, 0]] : [];
+    for (let offset = -radius; radius > 0 && offset <= radius; offset += 4) {
+      perimeter.push([offset, -radius], [offset, radius]);
+      if (Math.abs(offset) < radius) perimeter.push([-radius, offset], [radius, offset]);
+    }
+    for (const [dx, dz] of perimeter) {
       const candidateX = originalX + dx;
       const candidateZ = originalZ + dz;
       const bounds = boundsFor(type, candidateX, candidateZ);
@@ -125,7 +129,7 @@ function foundation(site: RuinSite, put: Put, remove: Remove) {
   for (let x = bounds.minX; x <= bounds.maxX; x += 1) {
     for (let z = bounds.minZ; z <= bounds.maxZ; z += 1) {
       const ground = heightAt(x, z, site.seed);
-      for (let y = ground + 1; y <= site.baseY + layout.height + 2; y += 1) remove(x, y, z);
+      for (let y = site.baseY + layout.groundOffset + 1; y <= Math.max(ground, site.baseY + layout.height + 2); y += 1) remove(x, y, z);
       for (let y = ground + 1; y < site.baseY; y += 1) put(x, y, z, BlockKind.Dirt);
       put(x, site.baseY, z, layout.foundation);
     }
@@ -148,7 +152,16 @@ function buildStructure(site: RuinSite, put: Put, remove: Remove) {
     const x = site.x + block.x;
     const y = ground + block.y;
     const z = site.z + block.z;
-    if (y > site.baseY + 8 && hash(x, y, z, site.seed + 71) < 0.018) continue;
+    // Localised collapses leave readable walls and arches, rather than random pinholes.
+    const bounds = boundsFor(site.type, site.x, site.z);
+    const breachX = site.seed % 2 === 0 ? bounds.minX + 2 : bounds.maxX - 2;
+    const breachZ = site.z + 8;
+    const distance = Math.hypot((x - breachX) / 1.2, z - breachZ);
+    const brokenTop = 5 + Math.floor(hash(x, 0, z, site.seed + 71) * 3);
+    if (distance < 5 && y > ground + brokenTop) continue;
+    const roofGap = Math.hypot(x - site.x + 3, (z - site.z - 14) * 0.8) < 5;
+    if (roofGap && y > ground + 14) continue;
+    if (y > ground + 12 && distance < 7 && hash(x, y, z, site.seed + 71) < 0.12) continue;
     put(x, y, z, block.kind, true, block.growth, block.facing, block.text);
   }
 }
@@ -175,7 +188,7 @@ function rubble(site: RuinSite, put: Put) {
   const bounds = boundsFor(site.type, site.x, site.z);
   for (let x = bounds.minX + 1; x < bounds.maxX; x += 1) {
     for (let z = bounds.minZ + 1; z < bounds.maxZ; z += 1) {
-      if (hash(x, site.baseY, z, site.seed + 19) > 0.94) put(x, site.baseY + 1, z, BlockKind.Stone, false);
+      if (hash(x, site.baseY, z, site.seed + 19) > 0.94) put(x, site.baseY + 1, z, (x + z) % 3 === 0 ? BlockKind.SlabStone : BlockKind.GrayBrick, false);
     }
   }
 }

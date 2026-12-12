@@ -18,7 +18,7 @@ export function customBlock(block: Voxel): Voxel {
 }
 
 export function generateCustomChunk(cx: number, cz: number, seed: number, definition: CustomWorldDefinition): GeneratedChunk {
-  const generated = definition.terrain === 'natural' ? generateChunk(cx, cz, seed) : { blocks: [], water: [] };
+  const generated = definition.terrain === 'natural' ? generateChunk(cx, cz, seed, false) : { blocks: [], water: [] };
   const blocks = new Map(generated.blocks.map((block) => [voxelKey(block.x, block.y, block.z), block]));
   if (definition.terrain === 'flat') {
     for (let x = cx * CHUNK_SIZE; x < (cx + 1) * CHUNK_SIZE; x += 1) {

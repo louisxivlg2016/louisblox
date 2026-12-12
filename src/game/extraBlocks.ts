@@ -258,6 +258,7 @@ export const EXTRA_BLOCKS = {
   ThinPlanksRed: 283,
   ThinPlanksBlack: 284,
   ThinPlanksOak: 285,
+  ConcreteBeige: 286,
 } as const;
 
 export const PARIS_STREET_SIGN_TEXT = '4th arrondissement\nPeace Street';
@@ -387,6 +388,7 @@ const BASE_EXTRA_BLOCK_META: Record<number, ExtraBlockMeta> = {
   [EXTRA_BLOCKS.OakSapling]: block('Pousse de chêne', '#4b8e3d', 0.15),
   [EXTRA_BLOCKS.PineSapling]: block('Pousse de sapin', '#2d6241', 0.15),
   [EXTRA_BLOCKS.AutumnSapling]: block('Pousse d’arbre d’automne', '#d8752f', 0.15),
+  [EXTRA_BLOCKS.ConcreteBeige]: block('Béton beige', '#cdbc99', 2.4),
   [EXTRA_BLOCKS.OakPlanks]: block('Planches de chêne', '#b98a53', 1.8),
   [EXTRA_BLOCKS.PinePlanks]: block('Planches de sapin', '#765334', 1.8),
   [EXTRA_BLOCKS.AutumnPlanks]: block('Planches d’arbre d’automne', '#a76738', 1.8),

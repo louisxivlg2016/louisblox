@@ -892,7 +892,7 @@
       .character-choice button { padding: 9px; color: #b9c8b6; font-size: 11px; font-weight: 700; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.18); cursor: pointer; }
       .character-choice button.active { color: #fff; background: #416e35; border-color: #78a85f; }
       .character-choice .original-character-button { grid-column: 1 / -1; margin-top: 0; }
-      .menu-screen { position: absolute; inset: 0; z-index: 40; overflow: auto; pointer-events: auto; color: #f4f5fa; background: #fff; }
+      .menu-screen { position: absolute; inset: 0; z-index: 40; overflow: auto; pointer-events: auto; color: #f4f5fa; background: #223c65; }
       .menu-layout { display: flex; min-height: 100%; }
       .menu-sidebar { display: flex; flex: 0 0 310px; flex-direction: column; gap: 14px; max-height: 100vh; padding: 18px 14px; overflow-y: auto; background: #202a43; border-right: 4px solid #121a2d; box-shadow: 6px 0 18px rgba(0,0,0,.24); }
       .menu-brand { display: flex; align-items: center; gap: 11px; padding: 2px 4px 12px; border-bottom: 1px solid #3c4967; }
@@ -905,16 +905,13 @@
       .stair-block-icon img { position: absolute; width: 68%; height: 68%; object-fit: cover; border: 1px solid rgba(20, 20, 20, .45); image-rendering: pixelated; }
       .stair-icon-lower { left: 0; bottom: 0; clip-path: polygon(0 20%, 65% 20%, 65% 45%, 100% 45%, 100% 100%, 0 100%); }
       .stair-icon-upper { top: 0; right: 0; }
-      .profile-photo { display: block; flex: 0 0 auto; object-fit: cover; border: 2px solid #76512b; image-rendering: pixelated; }
-      .profile-photo-footballer, .profile-photo-new { transform: none; }
+      .profile-photo { display: block; flex: 0 0 auto; image-rendering: pixelated; }
       .profile-photo-picker { position: relative; z-index: 42; display: grid; flex-shrink: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-height: max(220px, calc(100dvh - 340px)); padding: 8px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #d2a442 #202a43; background: #293653; border: 2px solid #53607e; }
       .profile-photo-scroll-hint { position: sticky; top: -8px; z-index: 1; grid-column: 1 / -1; margin: -8px -8px 0; padding: 7px 4px; color: #f1cf67; text-align: center; font-size: 10px; background: #293653; border-bottom: 1px solid #53607e; }
       @media (max-width: 1000px) { .profile-photo-picker { max-height: max(220px, calc(100dvh - 460px)); } }
       @media (max-width: 650px) { .profile-photo-picker { max-height: max(200px, 52dvh); } }
       .profile-photo-choice { display: grid; min-width: 0; justify-items: center; gap: 4px; padding: 5px 3px; color: #d8e1f2; background: #35415f; border: 1px solid #61708f; cursor: pointer; }
-      .profile-photo.profile-photo-framed { border: 0; }
-      .profile-photo-choice .profile-photo { width: 96px; max-width: 100%; height: auto; aspect-ratio: 1; border: 3px solid #f1cf67; outline: 3px solid #3b2118; outline-offset: 0; box-shadow: inset 0 0 0 2px #76512b; }
-      .profile-photo-choice .profile-photo-framed { border: 0 !important; outline: 0 !important; box-shadow: none !important; }
+      .profile-photo-choice .profile-photo { width: 96px; max-width: 100%; height: auto; aspect-ratio: 1; }
       .profile-photo-choice.active { border-color: #f1cf67; outline: 3px solid #f1cf67; outline-offset: 1px; }
       .profile-photo-choice span { max-width: 100%; overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
       .profile-name { display: grid; gap: 5px; padding: 0; color: #fff; text-align: left; background: none; border: 0; cursor: pointer; }
@@ -966,13 +963,31 @@
       .sidebar-shop { position: relative; flex: 0 0 auto; min-height: 115px; margin-top: auto; padding: 0; overflow: hidden; background: #2d1b0e; border: 3px solid #d2a442; cursor: pointer; }
       .sidebar-shop img { display: block; width: 100%; height: 130px; object-fit: cover; }
       .sidebar-shop span { position: absolute; right: 0; bottom: 0; left: 0; padding: 9px; font-size: 13px; font-weight: 700; text-shadow: 2px 2px 0 #231507; background: rgba(24,15,8,.72); }
-      .world-browser { flex: 1; min-width: 0; max-height: 100vh; padding: 26px 26px 170px; overflow-y: auto; color: #202a43; background: #fff; }
+      .world-browser { flex: 1; min-width: 0; max-height: 100vh; padding: 26px 26px 170px; overflow-y: auto; color: #f4f5fa; background: linear-gradient(145deg, #31537f, #1b2e50); }
+      .world-browser { position: relative; isolation: isolate; background: #102842; }
+      .world-browser::before, .world-browser::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+      .world-browser::before {
+        background: radial-gradient(ellipse at 18% 20%, #147f91a8 0, transparent 48%), radial-gradient(ellipse at 85% 30%, #6153b68c 0, transparent 48%), radial-gradient(ellipse at 55% 95%, #2c72bd99 0, transparent 52%), linear-gradient(135deg, #102b48, #172b50 55%, #143b52);
+        animation: menu-colors-drift 24s ease-in-out infinite alternate;
+      }
+      .world-browser::after {
+        opacity: .4;
+        background-image: radial-gradient(circle, #b7f4f9 1px, transparent 1.5px), radial-gradient(circle, #b6bfff 1px, transparent 1.5px);
+        background-size: 107px 113px, 173px 167px;
+        background-position: 0 0, 52px 81px;
+        animation: menu-stars-drift 32s ease-in-out infinite alternate;
+      }
+      .world-browser-header { padding-bottom: 18px; border-bottom: 1px solid #a1d9ec33; }
+      .world-browser-header h1 { text-shadow: 0 3px 18px #081a3b66; }
+      @keyframes menu-colors-drift { from { transform: translate3d(-2%, -2%, 0) scale(1); } to { transform: translate3d(3%, 2%, 0) scale(1.08); } }
+      @keyframes menu-stars-drift { from { transform: translate3d(0, 0, 0); opacity: .25; } to { transform: translate3d(22px, -28px, 0); opacity: .5; } }
+      @media (prefers-reduced-motion: reduce) { .world-browser::before, .world-browser::after { animation: none; } }
       .creator-label { display: inline-block; margin-left: 14px; padding: 14px 20px; vertical-align: middle; color: #f4cf65; background: rgba(22,30,43,.85); border: 2px solid #9e8140; font-size: clamp(28px, 3.5vw, 48px); letter-spacing: 3px; text-shadow: none; }
       .community-worlds { margin-top: 26px; padding: 20px; background: rgba(22,30,43,.82); border: 2px solid #4f4c46; }
       .protection-player-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
       .protection-player-row button { padding: 5px; font-size: 10px; }
       .world-browser-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 22px; }
-      .world-browser-header h1 { margin: 0; color: #202a43; font-size: clamp(24px, 4vw, 40px); text-shadow: none; }
+      .world-browser-header h1 { margin: 0; color: #f4f5fa; font-size: clamp(24px, 4vw, 40px); text-shadow: none; }
       .world-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
       @media (max-width: 1200px) { .world-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
       .world-card { position: relative; width: 100%; max-width: 320px; height: auto; aspect-ratio: 1; min-width: 0; padding: 0; overflow: hidden; color: #fff; text-align: left; background: #26344c; border: 3px solid #6b6f77; box-shadow: 0 5px 0 rgba(17,11,8,.45); cursor: pointer; transition: transform 130ms, border-color 130ms; }
@@ -1523,6 +1538,11 @@
         .touch-actions, .plane-touch-actions { bottom: 96px; }
       }
       .christmas-rewards-toggle { position: absolute; top: 18px; right: 166px; min-height: 48px; padding: 8px 14px; color: #fff7cf; font-size: 12px; font-weight: 900; background: #a52d36; border: 2px solid #f0c65d; box-shadow: 0 3px 0 #55171d; cursor: pointer; touch-action: manipulation; }
+      .christmas-delivery-counter { position: absolute; top: 76px; right: 166px; padding: 7px 11px; color: #fff7cf; font-size: 12px; font-weight: 800; background: #274c86; border: 2px solid #e5bd56; text-shadow: 1px 1px #18243e; }
+      .christmas-intro-dialog { position: fixed; right: 24px; bottom: 24px; z-index: 80; display: grid; gap: 14px; width: min(390px, calc(100vw - 32px)); padding: 22px; color: #f4f8ff; background: #274c86; border: 3px solid #e5bd56; box-shadow: 8px 8px 0 rgba(0,0,0,.35); pointer-events: auto; }
+      .christmas-intro-dialog strong { color: #ffe28a; font-size: 19px; letter-spacing: 1px; }
+      .christmas-intro-dialog p { margin: 0; font-size: 14px; line-height: 1.55; }
+      .christmas-intro-dialog .primary-button { min-height: 48px; cursor: pointer; }
       .vehicle-color-toggle { position: absolute; right: 18px; bottom: 112px; min-height: 44px; padding: 8px 12px; color: #fff; background: #355e91; border: 2px solid #a9c9ef; box-shadow: 0 3px 0 #1d3554; cursor: pointer; touch-action: manipulation; }
       .vehicle-color-backdrop { z-index: 55; }
       .vehicle-color-panel { position: relative; width: min(520px, 100%); padding: 28px; background: #1e2b38; border: 2px solid #6c92b9; }
@@ -1533,6 +1553,9 @@
       .vehicle-color-swatch.active { border-color: #ffe28a; outline: 2px solid #fff; }
       @media (max-width: 600px) { .vehicle-color-grid { grid-template-columns: repeat(4, 1fr); } }
       .christmas-rewards-backdrop { z-index: 55; }
+      .seasonal-race-counter { position: absolute; top: 100px; left: 18px; display: grid; gap: 7px; max-width: min(300px, 62vw); padding: 12px 16px; color: #fff5d8; background: #193b43ed; border: 2px solid #94bc83; border-radius: 8px; pointer-events: auto; font-size: 12px; }
+      .seasonal-race-counter small { color: #c9dfce; font-size: 10px; }
+      .seasonal-race-counter button { padding: 8px; color: #17323d; background: #e5d492; border: 0; border-radius: 4px; cursor: pointer; }
       .christmas-rewards-panel { position: relative; width: min(900px, 100%); max-height: calc(100dvh - 36px); padding: 28px; overflow-y: auto; color: #eaf2e4; background: linear-gradient(rgba(20,55,35,.97), rgba(50,22,28,.97)); border: 3px solid #d8b653; }
       .christmas-rewards-panel h2 { margin: 0 0 10px; color: #ffe48b; }
       .christmas-rewards-panel > p { max-width: 720px; color: #d6e4ce; font-size: 13px; line-height: 1.5; }
@@ -1555,6 +1578,8 @@
         .christmas-reward-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .christmas-welcome-gift { align-items: stretch; flex-direction: column; }
         .christmas-rewards-toggle { top: 116px; right: 12px; min-height: 44px; }
+        .christmas-delivery-counter { top: 168px; right: 12px; }
+        .christmas-intro-dialog { right: 16px; bottom: 16px; padding: 18px; }
       }
     </style>
   </head>

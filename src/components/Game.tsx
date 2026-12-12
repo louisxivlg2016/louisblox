@@ -1,6 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { clearSeasonalRace } from '../game/seasonalRaceClient';
+import { beginChristmasIntro, useChristmasDeliveryStore } from '../game/christmasDelivery';
+import { EasterVillage } from './EasterVillage';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Physics } from '@react-three/rapier';
 import { useQueryFirst, useWorld } from 'koota/react';
 import { Color, FogExp2 } from 'three';
 import type { Group } from 'three';
@@ -53,6 +55,11 @@ import { pendingPlanetTravelSave } from '../game/planetClient';
 import { ensurePlanetUniverse } from '../game/planetUniverse';
 import { RoleplayPeople, RoleplayPoliceLight } from './RoleplayPeople';
 import { HalloweenDecorations } from './HalloweenDecorations';
+import { SeasonalPreloader } from './SeasonalPreloader';
+import { useSeasonalLoading } from '../game/seasonalLoading';
+import { ChristmasIntro } from './ChristmasIntro';
+import { ChristmasGiftMarkers } from './ChristmasGiftMarkers';
+import { HalloweenCandyPeople } from './HalloweenCandyPeople';
 
 const clouds = [
   [-15, 20, -18, 1.2],
@@ -165,15 +172,28 @@ export function Game() {
   const worldId = useGameStore((state) => state.worldId);
   const mode = useGameStore((state) => state.mode);
   const gameplayMode = useGameStore((state) => state.gameplayMode);
+  const introOpen = useChristmasDeliveryStore((state) => state.introOpen);
   const outfit = useCharacterStore((state) => state.outfit);
   const setOutfit = useCharacterStore((state) => state.setOutfit);
   const [level, setLevel] = useState<import('../game/levels').LevelData | null>(null);
+  const loadedLevel = useRef<{ world: typeof world; generation: number; worldId: string } | null>(null);
   useLayoutEffect(() => {
+    // Suspense reconnects layout effects when a model finishes loading.
+    // Recreating the ECS world then would invalidate live physics bodies.
+    const previous = loadedLevel.current;
+    if (previous?.world === world && previous.generation === generation && previous.worldId === worldId) return;
+    loadedLevel.current = { world, generation, worldId };
+    clearSeasonalRace();
     if (gameplayMode === 'planet') ensurePlanetUniverse(worldId);
     const saved = gameplayMode === 'planet' ? pendingPlanetTravelSave(worldId) : null;
     setLevel(loadLevel(world, generation, saved ?? readWorldSave(worldId, true)));
+    const loadedMode = useGameStore.getState().gameplayMode;
+    useSeasonalLoading.getState().setLoading(['christmas', 'halloween', 'easter'].includes(loadedMode));
+    if (loadedMode === 'christmas') beginChristmasIntro();
+    else useChristmasDeliveryStore.getState().setIntroOpen(false);
     saveWorld(world);
   }, [world, generation, worldId]);
+  useEffect(() => () => useChristmasDeliveryStore.getState().setIntroOpen(false), []);
   useEffect(() => setMusicMode(gameplayMode), [gameplayMode]);
   useEffect(() => useSeasonStore.subscribe(() => {
     refreshSeasonTextures();
@@ -195,6 +215,8 @@ export function Game() {
 
   return (
     <>
+      {(gameplayMode === 'christmas' || gameplayMode === 'halloween' || gameplayMode === 'easter') && <SeasonalPreloader />}
+      <Suspense fallback={null}>
       <RenderQuality />
       <Atmosphere />
       <Weather key={`weather-${generation}`} />
@@ -212,22 +234,25 @@ export function Game() {
       <MeatDrops key={`meat-${generation}`} />
       <DroppedItems key={`drops-${generation}`} />
       <Explosions key={`explosions-${generation}`} />
-      <Physics gravity={[0, 0, 0]} paused={mode !== 'play'}>
+        <Suspense fallback={null}>
         <Level key={`level-${generation}`} />
         {gameplayMode === 'heist' && <><HeistLoot /><HeistCityLife /></>}
         {gameplayMode === 'skyfall' && <SkyfallBlocks />}
         {gameplayMode === 'planet' && <PlanetPeople />}
         {gameplayMode === 'roleplay' && <><RoleplayPeople /><RoleplayPoliceLight /></>}
-        {gameplayMode === 'halloween' && <HalloweenDecorations />}
+        {gameplayMode === 'easter' && <EasterVillage />}
+        {gameplayMode === 'halloween' && <><HalloweenDecorations /><HalloweenCandyPeople /></>}
+        {gameplayMode === 'christmas' && <><ChristmasIntro /><ChristmasGiftMarkers /></>}
         <PirateWorld key={`pirate-world-${generation}`} />
         <PlayerView key={`player-${generation}`} />
         <TargetHighlight key={`target-${generation}`} />
         <Systems key={`systems-${generation}`} spawn={level.spawn} />
-      </Physics>
+        </Suspense>
       <AnimalSleepPoses />
       <RemoteAvatars key={`multiplayer-${generation}`} />
       {gameplayMode === 'football' && <><FootballBall /><FootballReferee /></>}
-      <Hands />
+      {!introOpen && <Hands />}
+      </Suspense>
     </>
   );
 }

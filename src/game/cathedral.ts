@@ -51,6 +51,39 @@ export function cathedralBlocks(centerX: number, centerZ: number, baseY: number,
     }
   }
 
+  // Two complete bell towers frame the rose window and the three portals.
+  for (const side of [-1, 1]) {
+    const tx = centerX + side * 9;
+    for (let dx = -4; dx <= 4; dx++) for (let dz = -4; dz <= 4; dz++) {
+      put(tx + dx, floorY, centerZ - 19 + dz, BlockKind.GrayBrick);
+      for (let dy = 1; dy <= 32; dy++) {
+        if (Math.abs(dx) !== 4 && Math.abs(dz) !== 4) continue;
+        const offset = Math.abs(dz) === 4 ? dx : dz;
+        const door = dz === -4 && Math.abs(dx) <= 1 && dy <= 5;
+        const belfry = Math.abs(offset) <= 1 && dy >= 24 && dy <= 29 && (dy < 29 || offset === 0);
+        const lancetWindow = offset === 0 && dy >= 12 && dy <= 18;
+        if (door || belfry) continue;
+        const trim = dy === 10 || dy === 21 || dy === 32 || Math.abs(dx) === 4 && Math.abs(dz) === 4;
+        if (lancetWindow) stained(tx + dx, baseY + dy, centerZ - 19 + dz);
+        else put(tx + dx, baseY + dy, centerZ - 19 + dz, trim ? BlockKind.WhiteBrick : BlockKind.BeigeBrick);
+      }
+      if (Math.abs(dx) <= 3 && Math.abs(dz) <= 3) put(tx + dx, baseY + 23, centerZ - 19 + dz, BlockKind.GrayBrick);
+      put(tx + dx, baseY + 32, centerZ - 19 + dz, BlockKind.GrayBrick);
+      if (Math.abs(dx) === 4 || Math.abs(dz) === 4) put(tx + dx, baseY + 33, centerZ - 19 + dz, BlockKind.SlabWhiteBrick);
+    }
+    put(tx, baseY + 1, centerZ - 23, BlockKind.DoorBlack, 'south');
+    for (let dy = 28; dy <= 30; dy++) put(tx, baseY + dy, centerZ - 19, BlockKind.Wood);
+    for (let dx = -1; dx <= 1; dx++) put(tx + dx, baseY + 27, centerZ - 19, BlockKind.GoldOre);
+    for (const dx of [-4, 4]) for (const dz of [-4, 4]) {
+      for (let dy = 34; dy <= 36; dy++) put(tx + dx, baseY + dy, centerZ - 19 + dz, BlockKind.WhiteBrick);
+      put(tx + dx, baseY + 37, centerZ - 19 + dz, BlockKind.SlabStone);
+    }
+  }
+  // Transverse ribs keep the nave readable from inside, under the pitched roof.
+  for (let dz = -12; dz <= 18; dz += 6) for (let dx = -7; dx <= 7; dx++) {
+    put(centerX + dx, baseY + 16 + Math.floor((7 - Math.abs(dx)) * 0.8), centerZ + dz, BlockKind.WhiteBrick);
+  }
+
   for (let dx = -5; dx <= 5; dx += 1) for (let dy = 1; dy <= 22; dy += 1) {
     const portal = (Math.abs(dx) <= 1 && dy <= 5) || (dx === 0 && dy === 6);
     const rose = Math.hypot(dx, dy - 16) <= 4.4;

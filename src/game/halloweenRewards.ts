@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useSeasonalCoins } from './seasonalCoins';
 import { isHalloweenOutfitKind } from './outfits';
 import type { OutfitKind } from './outfits';
 import { isHalloweenAvailable } from './worldMode';
@@ -21,13 +22,15 @@ function saveUnlocked(unlocked: OutfitKind[]) {
   }
 }
 
-export const useHalloweenStore = create<{ unlocked: OutfitKind[]; unlockOutfit: (kind: OutfitKind) => void }>((set, get) => ({
+export const useHalloweenStore = create<{ unlocked: OutfitKind[]; unlockOutfit: (kind: OutfitKind) => boolean }>((set, get) => ({
   unlocked: readUnlocked(),
   unlockOutfit: (kind) => {
-    if (!isHalloweenOutfitKind(kind) || !isHalloweenAvailable() || get().unlocked.includes(kind)) return;
+    if (!isHalloweenOutfitKind(kind) || !isHalloweenAvailable() || get().unlocked.includes(kind)) return false;
+    if (!useSeasonalCoins.getState().buyOutfit('halloween')) return false;
     const unlocked = [...get().unlocked, kind];
     saveUnlocked(unlocked);
     set({ unlocked });
+    return true;
   },
 }));
 

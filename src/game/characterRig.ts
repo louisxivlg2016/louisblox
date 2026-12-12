@@ -1,3 +1,4 @@
+import { prepareHeadSkin } from './headSkin';
 import { Box3, BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, MathUtils, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import type { Material, Object3D } from 'three';
 import { SkeletonUtils } from 'three-stdlib';
@@ -248,6 +249,19 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
   const scene = SkeletonUtils.clone(source);
   scene.updateMatrixWorld(true);
   const bounds = new Box3().setFromObject(scene);
+  // Authored costumes already have real joints. Keep their closed meshes and
+  // pivots intact instead of cutting the egg hood or the rabbit's long ears.
+  const authored = scene.getObjectByName('authored-voxel-character');
+  if (authored?.userData.authoredVoxelRig === 1) {
+    authored.removeFromParent();
+    const joints = { head: 'head', leftArm: 'left-arm', rightArm: 'right-arm', leftLeg: 'left-leg', rightLeg: 'right-leg', leftLowerLeg: 'left-knee', rightLowerLeg: 'right-knee' };
+    authored.userData.rig = Object.fromEntries(Object.entries(joints).map(([part, name]) => [part, authored.getObjectByName(name)]));
+    authored.userData.armSwing = 0.32;
+    authored.userData.sourceBounds = { min: bounds.min.toArray(), max: bounds.max.toArray() };
+    const center = bounds.getCenter(new Vector3());
+    authored.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+    return authored;
+  }
   const width = bounds.max.x - bounds.min.x;
   const height = bounds.max.y - bounds.min.y;
   const floor = bounds.min.y;
@@ -322,6 +336,7 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
   }
   if (outfit === 'princess') addPrincessHair(rig.head ?? root, width, height, bounds.max.z - bounds.min.z, floor, rig.head ? -(floor + height * 0.68) : 0, appearance ? appearanceHairColor(appearance, 'girl') : undefined);
   if (outfit === 'saiyan') addSaiyanHairRig(rig, height);
+  if (rig.head) prepareHeadSkin(root, rig.head, bounds, outfit === 'bunny' ? 0.54 : ['saiyan', 'goku', 'vegeta', 'rose'].includes(outfit) ? 0.56 : 0.68);
   root.userData.rig = rig;
   root.userData.appearancePieces = appearancePieces;
   root.userData.armSwing = outfit === 'saiyan' ? 0.55 : 0.32;

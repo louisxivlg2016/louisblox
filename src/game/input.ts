@@ -30,6 +30,8 @@ let initialized = false;
 let pointerLockFallback = false;
 let keepPlayingOnPointerUnlock = false;
 let playRequestedAt = -Infinity;
+let playRequestVersion = 0;
+let playRequestPending = false;
 let touchLookPointer: number | null = null;
 let touchLookX = 0;
 let touchLookY = 0;
@@ -111,6 +113,17 @@ export function initInput() {
   initAudio();
   if (initialized) return;
   initialized = true;
+
+  useGameStore.subscribe((next, previous) => {
+    if (next.mode === 'menu' && previous.mode !== 'menu' || next.worldId !== previous.worldId || next.generation !== previous.generation) {
+      // A late pointer-lock result must never reopen a world after leaving it.
+      playRequestVersion += 1;
+      playRequestPending = false;
+      playRequestedAt = -Infinity;
+      pointerLockFallback = false;
+      keepPlayingOnPointerUnlock = false;
+    }
+  });
 
   window.addEventListener('keydown', (event) => {
     keys.add(event.code);
@@ -458,13 +471,17 @@ export function initInput() {
   document.addEventListener('pointerlockchange', () => {
     const state = useGameStore.getState();
     if (document.pointerLockElement !== null) {
+      if (state.mode === 'menu' && !playRequestPending) {
+        document.exitPointerLock();
+        return;
+      }
       pointerLockFallback = false;
       keepPlayingOnPointerUnlock = false;
       state.setMode('play');
     } else if (keepPlayingOnPointerUnlock) {
       keepPlayingOnPointerUnlock = false;
       clearInput();
-    } else if (Date.now() - playRequestedAt < 1500) {
+    } else if (state.mode !== 'menu' && Date.now() - playRequestedAt < 1500) {
       pointerLockFallback = true;
       clearInput();
       state.setMode('play');
@@ -494,13 +511,16 @@ export async function requestPlay() {
   const multiplayer = useMultiplayerStore.getState();
   const game = useGameStore.getState();
   if (multiplayer.enabled && multiplayer.joined && !multiplayer.worldReady && game.mode !== 'play') return;
+  const requestVersion = ++playRequestVersion;
+  playRequestPending = true;
   playRequestedAt = Date.now();
   let canvas = document.querySelector<HTMLCanvasElement>('#game-canvas canvas, canvas#game-canvas');
   if (!canvas) {
     await new Promise<void>((resolve) => { requestAnimationFrame(() => resolve()); });
     canvas = document.querySelector<HTMLCanvasElement>('#game-canvas canvas, canvas#game-canvas');
   }
-  if (!canvas) return;
+  if (requestVersion !== playRequestVersion) return;
+  if (!canvas) { playRequestPending = false; return; }
 
   startMusic();
   canvas.focus();
@@ -509,6 +529,7 @@ export async function requestPlay() {
     pointerLockFallback = true;
     clearInput(true);
     useGameStore.getState().setMode('play');
+    playRequestPending = false;
     return;
   }
 
@@ -521,6 +542,11 @@ export async function requestPlay() {
   } catch {
     pointerLockFallback = true;
   }
+  if (requestVersion !== playRequestVersion) {
+    if (useGameStore.getState().mode === 'menu' && document.pointerLockElement) document.exitPointerLock();
+    return;
+  }
+  playRequestPending = false;
   if (!document.pointerLockElement) {
     pointerLockFallback = true;
     clearInput(true);

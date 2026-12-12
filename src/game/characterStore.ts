@@ -1,11 +1,12 @@
+import { isEasterOutfitUnlocked } from './easterRewards';
 import { create } from 'zustand';
-import { isOutfitAvailable, isOutfitKind, isWigSelection, isHalloweenOutfitKind } from './outfits';
+import { isOutfitAvailable, isOutfitKind, isWigSelection } from './outfits';
 import { isChristmasOutfitUnlocked } from './christmasRewards';
 import type { OutfitKind, WigSelection } from './outfits';
 import { DEFAULT_APPEARANCE, defaultAppearance, sanitizeAppearance } from './appearance';
 import { isHeroOutfitUnlocked } from './arenaProgress';
 import { isWarriorArena } from './warriorArena';
-import { useHalloweenStore } from './halloweenRewards';
+import { isHalloweenOutfitUnlocked } from './halloweenRewards';
 import type { CharacterAppearance } from './appearance';
 
 export type CharacterKind = 'boy' | 'girl';
@@ -32,8 +33,7 @@ function initialCharacter(): CharacterKind {
 function initialOutfit(): OutfitKind {
   try {
     const saved = localStorage.getItem('louisblox-outfit');
-    if (!isOutfitKind(saved) || !isOutfitAvailable(saved) || !isChristmasOutfitUnlocked(saved) || !isHeroOutfitUnlocked(saved)) return 'default';
-    if (isHalloweenOutfitKind(saved)) useHalloweenStore.getState().unlockOutfit(saved);
+    if (!isOutfitKind(saved) || !isOutfitAvailable(saved) || !isChristmasOutfitUnlocked(saved) || !isHalloweenOutfitUnlocked(saved) || !isEasterOutfitUnlocked(saved) || !isHeroOutfitUnlocked(saved)) return 'default';
     return saved;
   } catch {
     return 'default';
@@ -83,8 +83,7 @@ export const useCharacterStore = create<CharacterStore>((set) => ({
     });
   },
   setOutfit: (outfit) => {
-    if (!isOutfitAvailable(outfit) || !isChristmasOutfitUnlocked(outfit) || !isWarriorArena() && !isHeroOutfitUnlocked(outfit)) return;
-    useHalloweenStore.getState().unlockOutfit(outfit);
+    if (!isOutfitAvailable(outfit) || !isChristmasOutfitUnlocked(outfit) || !isHalloweenOutfitUnlocked(outfit) || !isEasterOutfitUnlocked(outfit) || !isWarriorArena() && !isHeroOutfitUnlocked(outfit)) return;
     try {
       localStorage.setItem('louisblox-outfit', outfit);
     } catch {
