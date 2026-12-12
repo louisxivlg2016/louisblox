@@ -8,7 +8,7 @@ export type { GalleryItemId } from './galleryCatalog';
 export type ItemCategory = 'sword' | 'pickaxe' | 'shovel' | 'bow' | 'gun' | 'armor' | 'food' | 'vehicle' | 'saddle' | 'resource';
 export type ArmorKind = 'gold' | 'diamond' | 'silver';
 export type ItemKind =
-  | 'hand' | 'stick' | 'rubber' | 'circuit' | 'engine' | 'wheel' | 'battery' | 'shears' | 'bucket' | 'water_bucket' | 'empty_bucket' | 'paint_cleaning_bucket' | 'extinguisher'
+  | 'christmas_gift' | 'hand' | 'stick' | 'rubber' | 'circuit' | 'engine' | 'wheel' | 'battery' | 'shears' | 'bucket' | 'water_bucket' | 'empty_bucket' | 'paint_cleaning_bucket' | 'extinguisher'
   | 'sword_wood' | 'sword_stone' | 'sword_iron' | 'sword_gold' | 'sword_diamond' | 'sword_silver'
   | 'pickaxe_wood' | 'pickaxe_stone' | 'pickaxe_iron' | 'pickaxe_gold' | 'pickaxe_diamond' | 'pickaxe_silver'
   | 'shovel_wood' | 'shovel_stone' | 'shovel_iron' | 'shovel_gold' | 'shovel_diamond' | 'shovel_silver'
@@ -46,6 +46,7 @@ const item = (name: string, color: string, category: ItemCategory, extra: Partia
 });
 
 export const ITEM_META: Record<ItemKind, ItemMeta> = {
+  christmas_gift: item('Cadeau de Noël', '#d52f47', 'resource', { shape: 'gift' }),
   hand: item('Main', '#e7a0aa', 'resource', { shape: 'hand' }),
   stick: item('Bâton', '#8b633c', 'resource', { shape: 'stick' }),
   rubber: item('Caoutchouc', '#343b3d', 'resource'),
@@ -204,7 +205,7 @@ export function isSword(kind: SelectedKind) {
 
 export function isWoodBlock(kind: BlockKind) {
   const source = isStair(kind) ? stairSource(kind) : isSlab(kind) ? slabSource(kind) : undefined;
-  return kind === BlockKind.Wood || kind >= BlockKind.OakPlanks && kind <= BlockKind.AutumnPlanks
+  return kind === BlockKind.OakLog || kind === BlockKind.Wood || kind >= BlockKind.OakPlanks && kind <= BlockKind.AutumnPlanks
     || source === BlockKind.Wood || source !== undefined && source >= BlockKind.OakPlanks && source <= BlockKind.AutumnPlanks
     || isDoor(kind) || isTrapdoor(kind) && !isMetalTrapdoor(kind) || isChest(kind) || isLadder(kind) || isSign(kind) || isBed(kind);
 }

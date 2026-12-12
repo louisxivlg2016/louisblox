@@ -4,6 +4,7 @@ import { Vector3 } from 'three';
 import { DroppedItem } from './traits';
 import { useEffectStore } from './effects';
 import { CHUNK_SIZE, MAX_BUILD_Y, MIN_WORLD_Y, VIEW_DISTANCE, biomeAt, generateChunk, generateChunkDepth, terrainBlockAt, safeSpawnAt } from './levels';
+import { oakCrown } from './oakTree';
 import type { GeneratedChunk, LevelData, WaterTile } from './levels';
 import { battleSpawn, generateBattleChunk } from './battleArena';
 import { generateWarriorArenaChunk, warriorSpawn } from './warriorArena';
@@ -811,6 +812,12 @@ export function explodeVoxels(world: World, x: number, y: number, z: number, rad
 function growTree(world: World, kind: BlockKind, x: number, y: number, z: number) {
   const block = getBlockIndex(world).get(voxelKey(x, y, z));
   if (!block) return;
+  if (kind === BlockKind.OakSapling) {
+    replaceVoxel(world, { block, x, y, z, normal: { x: 0, y: 1, z: 0 }, distance: 0 }, BlockKind.OakLog);
+    for (let trunk = 1; trunk <= 3; trunk++) addVoxel(world, x, y + trunk, z, BlockKind.OakLog);
+    oakCrown(x, y + 3, z, (lx, ly, lz, leaf) => addVoxel(world, lx, ly, lz, leaf));
+    return;
+  }
   replaceVoxel(world, { block, x, y, z, normal: { x: 0, y: 1, z: 0 }, distance: 0 }, BlockKind.Wood);
   for (let trunk = 1; trunk <= 4 && y + trunk <= MAX_BUILD_Y; trunk += 1) {
     addVoxel(world, x, y + trunk, z, BlockKind.Wood);
@@ -842,8 +849,7 @@ function growTree(world: World, kind: BlockKind, x: number, y: number, z: number
         if (Math.abs(dx) + Math.abs(dz) + Math.abs(dy) > 4 || (dx === 0 && dz === 0)) continue;
         const leafY = y + 4 + dy;
         if (leafY > MAX_BUILD_Y) continue;
-        const apple = kind === BlockKind.OakSapling && Math.abs(dx * 13 + dz * 17 + dy * 19) % 9 === 0;
-        addVoxel(world, x + dx, leafY, z + dz, apple ? BlockKind.Apple : leafKind);
+        addVoxel(world, x + dx, leafY, z + dz, leafKind);
 
       }
     }

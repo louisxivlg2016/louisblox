@@ -1,8 +1,8 @@
 /* Shared blue-and-gold visual language for the world browser and wardrobe. */
 .royal-menu, .royal-boutique { font-family: "Trebuchet MS", Arial, sans-serif; --royal-gold: #e4c271; --royal-cream: #fff0b9; }
 .royal-menu button:focus-visible, .royal-boutique button:focus-visible { outline: 3px solid #fff4c2; outline-offset: 3px; }
-.royal-menu .menu-layout { display: block; }
-.royal-menu .world-browser { min-height: 100dvh; max-height: 100dvh; padding: 26px max(24px, calc((100vw - 1420px) / 2)) 146px; background: linear-gradient(150deg, #238ec3, #71cde3 68%, #c5edf2); }
+.royal-menu .menu-layout { display: block; --friends-width: 300px; }
+.royal-menu .world-browser { margin-left: var(--friends-width); min-height: 100dvh; max-height: 100dvh; padding: 26px max(24px, calc((100vw - var(--friends-width) - 1420px) / 2)) 146px; background: linear-gradient(150deg, #238ec3, #71cde3 68%, #c5edf2); }
 .royal-menu .world-browser::before { position: fixed; background: radial-gradient(ellipse at 2% 0, #fff9d5b8, transparent 32%), radial-gradient(ellipse at 90% 15%, #1588c6a6, transparent 52%), linear-gradient(145deg, #298ac19c, #87dbe28c); }
 .royal-menu .world-browser::after { position: fixed; background-image: radial-gradient(circle, #fff8dc 1px, transparent 3px), radial-gradient(circle, #ffffffa8 1px, transparent 2px); background-size: 173px 167px, 103px 137px; opacity: .5; }
 .royal-menu .world-browser-header { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 12px; margin: 0 0 28px; padding: 10px 0 22px; border-bottom: 2px solid #f8e4a0a6; text-align: center; }
@@ -23,11 +23,20 @@
 .royal-menu .world-mode-tag.creative { background: #4d8e38e8; }
 .royal-menu .world-card-solo { top: 12px; right: 12px; bottom: auto; left: auto; width: auto; min-height: 36px; padding: 7px 13px; color: #fff3d7; background: #4d8e38; border: 2px solid #ecdda1; border-radius: 5px; font-size: 12px; box-shadow: 0 2px 6px #163b5d55; }
 .royal-menu .world-mode-badges { top: 56px; }
-.royal-menu .menu-action-bar { left: 50%; right: auto; bottom: 0; width: min(1060px, 100%); transform: translateX(-50%); margin: 0; padding: 10px 22px 12px; gap: 20px; background: linear-gradient(#8ed8e600, #93dceee8 30%, #b0e6eeeF); border: none; border-bottom: 5px solid #dfbb62; box-shadow: none; border-radius: 28px 28px 0 0; }
+.royal-menu .menu-action-bar { left: calc((100% + var(--friends-width)) / 2); right: auto; bottom: 0; width: min(1060px, calc(100% - var(--friends-width))); transform: translateX(-50%); margin: 0; padding: 10px 22px 12px; gap: 20px; background: linear-gradient(#8ed8e600, #93dceee8 30%, #b0e6eeeF); border: none; border-bottom: 5px solid #dfbb62; box-shadow: none; border-radius: 28px 28px 0 0; }
 .royal-menu .menu-action-button { border-radius: 10px; }
 .royal-menu .menu-action-button img { height: 92px; image-rendering: auto; filter: drop-shadow(0 4px 3px #22557455); }
-.royal-menu .menu-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 60; width: min(340px, 92vw); max-height: 100dvh; padding: 52px 18px 20px; background: linear-gradient(#17588a, #113d65); border-right: 3px solid #e4c271; box-shadow: 12px 0 40px #0b284b80; }
-.friends-drawer-close { position: absolute; top: 8px; right: 12px; width: 34px; height: 34px; color: #fff1bc; font-size: 25px; background: #286da2; border: 1px solid #b9dced; border-radius: 50%; cursor: pointer; }
+.royal-menu .menu-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 60; width: var(--friends-width); max-height: 100dvh; padding: 20px 14px; background: linear-gradient(#17588a, #113d65); border-left: 0; border-right: 3px solid #e4c271; box-shadow: 8px 0 24px #0b284b60; }
+.friends-drawer-close { display: none; position: absolute; top: 8px; right: 12px; width: 34px; height: 34px; color: #fff1bc; font-size: 25px; background: #286da2; border: 1px solid #b9dced; border-radius: 50%; cursor: pointer; }
+.royal-menu .friends-mobile-toggle { display: none; }
+/* Dialogs must cover the fixed sidebar as well as the world cards. */
+.royal-menu .world-browser:has(.world-library-backdrop) { z-index: 70; }
+@media (max-width: 800px) {
+  .royal-menu .menu-layout { --friends-width: 0px; }
+  .royal-menu .menu-sidebar { display: none; width: min(320px, 92vw); padding-top: 52px; }
+  .royal-menu .menu-sidebar.friends-open { display: flex; }
+  .royal-menu .friends-mobile-toggle, .friends-drawer-close { display: block; }
+}
 
 /* Wardrobe: collections and outfit cards on the left, persistent 3D preview on the right. */
 .royal-boutique.boutique-panel { width: calc(100% - 16px); height: calc(100dvh - 16px); margin: 8px; padding: 72px 24px 20px; color: #f3f8ff; border: 2px solid #d5b665; border-radius: 26px; background: radial-gradient(ellipse at 30% 22%, #61c9e7a3, transparent 65%), linear-gradient(135deg, #185b9c, #319fce 55%, #244d8b); box-shadow: inset 0 0 0 4px #80d3e63b, 0 12px 50px #09284180; }
@@ -123,7 +132,7 @@
   .royal-boutique [data-shop-section="custom"] > .appearance-section { grid-column: 1; grid-row: 2; }
   .royal-boutique .outfit-character-image { height: 180px; }
 }
-/* Keep full illustrated titles visible and give every mode the same frame. */
+/* Give every illustrated mode the same frame. */
 .royal-menu .world-card-shell { max-width: none; width: 100%; height: auto; aspect-ratio: 1.65; }
 .royal-menu .world-card.featured, .royal-menu .world-card-shell:nth-child(2) .world-card, .royal-menu .world-card-shell:nth-child(3) .world-card, .royal-menu .world-card-shell .world-card { aspect-ratio: 1.65; }
 .royal-menu .world-card-shell:has(button[data-world-mode]) .world-card { background: #1c6eaa; border: 4px solid #dfbf75; box-shadow: 0 0 0 2px #fff0b2, 0 8px 15px #1d526a66; }
@@ -135,6 +144,19 @@
   .royal-menu .world-card-shell, .royal-menu .world-card.featured, .royal-menu .world-card-shell:nth-child(2) .world-card, .royal-menu .world-card-shell:nth-child(3) .world-card, .royal-menu .world-card-shell .world-card { aspect-ratio: 1.35; }
   .royal-menu .world-card-shell:has(button[data-world-mode]) .world-card { border-width: 3px; }
 }
-.royal-menu .world-card img, .royal-menu .world-card-shell:has(button[data-world-mode]) .world-card img { object-fit: contain; background: #173e65; }
+.royal-menu .world-card img, .royal-menu .world-card-shell:has(button[data-world-mode]) .world-card img { object-fit: cover; object-position: center; background: #173e65; }
 .royal-menu .world-card-shell:has(.world-card-solo) .world-mode-tag { left: 10px; right: auto; max-width: calc(100% - 90px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .royal-menu .world-card-shell:has(.world-card-solo) [data-world-mode="survival"] .world-mode-tag, .royal-menu .world-card-shell:has(.world-card-solo) [data-world-mode="creative"] .world-mode-tag { display: none; }
+
+/* Live text covers the baked English/French captions in the shared artwork. */
+.royal-menu .menu-action-button { position: relative; }
+.royal-menu .menu-action-localized { position: absolute; left: 11%; right: 11%; top: 29%; bottom: 28%; display: grid; place-items: center; padding: 2px; border: 2px solid #123e62; background: linear-gradient(#36ccdf, #087caa); color: #fff7db; font-size: clamp(10px, 1.7vw, 25px); font-weight: 900; line-height: 1; letter-spacing: -.04em; text-shadow: 2px 2px #12344e, -1px -1px #12344e; }
+.royal-boutique .outfit-category { position: relative; }
+.royal-boutique .category-localized { position: absolute; left: 2%; right: 2%; bottom: 2%; min-height: 21%; display: grid; place-items: center; padding: 4px; background: linear-gradient(#185e98, #103958); color: #fff4c5; font-size: clamp(10px, 1.1vw, 16px); font-weight: 800; text-transform: uppercase; }
+
+.christmas-gift-icon { display: grid; place-items: center; height: 100%; font-size: 32px; }
+.christmas-delivery-counter strong, .christmas-delivery-counter button { margin-left: 8px; }
+.christmas-delivery-counter button { pointer-events: auto; color: #173851; background: #ffe399; border: 1px solid #fff1bd; padding: 5px 8px; cursor: pointer; }
+.christmas-mission-rules { color: #ffe399; font-weight: 700; }
+
+.christmas-delivery-counter { max-width: calc(100vw - 24px); display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }

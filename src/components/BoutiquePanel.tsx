@@ -170,7 +170,7 @@ export function BoutiquePanel() {
           <section className="boutique-outfits-column" aria-label={translate('Costumes', 'Outfits', 'Disfraces')}>
             {!warrior && view !== 'outfits' && <h3 className="boutique-column-title">{translate('Collections', 'Collections', 'Colecciones')}</h3>}
             {!warrior && view !== 'outfits' && <div className="outfit-categories" role="tablist" aria-label={translate('Catégories de costumes', 'Costume categories', 'Categorías de disfraces')}>
-              {(Object.keys(OUTFIT_CATEGORY_NAMES()) as OutfitCategory[]).filter((category) => (category !== 'halloween' || isHalloweenAvailable()) && (category !== 'easter' || isEasterAvailable())).map((category) => <button key={category} type="button" role="tab" data-outfit-category={category} className={`outfit-category ${outfitCategory === category ? 'active' : ''}`} aria-selected={outfitCategory === category} onClick={() => { setOutfitCategory(category); setView('all'); }}>{category === 'all' ? <img src={allCategoryUrl} alt={OUTFIT_CATEGORY_NAMES()[category]} /> : <img src={OUTFIT_CATEGORY_IMAGES[language][category as Exclude<OutfitCategory, 'all'>]} alt={OUTFIT_CATEGORY_NAMES()[category]} />}</button>)}
+              {(Object.keys(OUTFIT_CATEGORY_NAMES()) as OutfitCategory[]).filter((category) => (category !== 'halloween' || isHalloweenAvailable()) && (category !== 'easter' || isEasterAvailable())).map((category) => <button key={category} type="button" role="tab" data-outfit-category={category} className={`outfit-category ${outfitCategory === category ? 'active' : ''}`} aria-selected={outfitCategory === category} onClick={() => { setOutfitCategory(category); setView('all'); }}>{category === 'all' ? <><img src={allCategoryUrl} alt="" /><span className="category-localized">{translate('Tous les personnages', 'All characters', 'Todos los personajes')}</span></> : <img src={OUTFIT_CATEGORY_IMAGES[language][category as Exclude<OutfitCategory, 'all'>]} alt={OUTFIT_CATEGORY_NAMES()[category]} />}</button>)}
             </div>}
             <h3 className="boutique-column-title outfits-heading">{translate('Costumes', 'Outfits', 'Disfraces')}{outfitCategory !== 'all' && <button className="show-all-outfits" onClick={() => setOutfitCategory('all')}>{translate('Tout voir', 'View all', 'Ver todo')}</button>}</h3>
             <div className="outfit-grid">
@@ -215,18 +215,18 @@ export function BoutiquePanel() {
             <h3>{translate('Couleur de la peau', 'Skin color')}</h3>
             <div className="appearance-options">
               <button className={appearance.originalSkinColor ? 'active' : ''} aria-pressed={appearance.originalSkinColor} onClick={() => setAppearance({ originalSkinColor: !appearance.originalSkinColor })}>{translate('Peau d’origine', 'Original skin')}</button>
-              {SKIN_COLORS.map((color) => <button key={color} className={`color-swatch ${!appearance.originalSkinColor && appearance.skinColor === color ? 'active' : ''}`} style={{ backgroundColor: color }} onClick={() => setAppearance({ skinColor: color, originalSkinColor: false })} aria-label={`Skin ${color}`} />)}
+              {SKIN_COLORS.map((color) => <button key={color} className={`color-swatch ${!appearance.originalSkinColor && appearance.skinColor === color ? 'active' : ''}`} style={{ backgroundColor: color }} onClick={() => setAppearance({ skinColor: color, originalSkinColor: false })} aria-label={`${translate('Peau', 'Skin', 'Piel')} ${color}`} />)}
             </div>
             {outfit !== 'firefighter' && outfit !== 'military' && <>
               <h3>{translate('Couleur des cheveux', 'Hair color')}</h3>
               <div className="appearance-options">
                 <button className={appearance.originalHairColor ? 'active' : ''} aria-pressed={appearance.originalHairColor} onClick={() => setAppearance({ originalHairColor: !appearance.originalHairColor })}>{translate('Cheveux d’origine', 'Original hair')}</button>
-                {HAIR_COLORS.map((color) => <button key={color} className={`color-swatch ${!appearance.originalHairColor && appearance.hairColor === color ? 'active' : ''}`} style={{ backgroundColor: color }} onClick={() => setAppearance({ hairColor: color, originalHairColor: false })} aria-label={`Hair ${color}`} />)}
+                {HAIR_COLORS.map((color) => <button key={color} className={`color-swatch ${!appearance.originalHairColor && appearance.hairColor === color ? 'active' : ''}`} style={{ backgroundColor: color }} onClick={() => setAppearance({ hairColor: color, originalHairColor: false })} aria-label={`${translate('Cheveux', 'Hair', 'Cabello')} ${color}`} />)}
               </div>
               <h3>{translate('Couleur des sourcils', 'Eyebrow color')}</h3>
               <div className="appearance-options">
                 <button className={appearance.eyebrowColor === null ? 'active' : ''} onClick={() => setAppearance({ eyebrowColor: null })} aria-label={translate('Sourcils comme les cheveux', 'Eyebrows matching hair')}>{translate('Comme les cheveux', 'Same as hair')}</button>
-                {HAIR_COLORS.map((color) => <button key={color} className={`color-swatch ${appearance.eyebrowColor === color ? 'active' : ''}`} style={{ backgroundColor: color }} onClick={() => setAppearance({ eyebrowColor: color })} aria-label={`Eyebrows ${color}`} />)}
+                {HAIR_COLORS.map((color) => <button key={color} className={`color-swatch ${appearance.eyebrowColor === color ? 'active' : ''}`} style={{ backgroundColor: color }} onClick={() => setAppearance({ eyebrowColor: color })} aria-label={`${translate('Sourcils', 'Eyebrows', 'Cejas')} ${color}`} />)}
               </div>
             </>}
             </fieldset>
@@ -234,7 +234,7 @@ export function BoutiquePanel() {
               <h3>{translate('Couleur des vêtements', 'Clothing color')}</h3>
               <div className="appearance-options">
                 <button className={appearance.clothingColor === null ? 'active' : ''} onClick={() => setAppearance({ clothingColor: null })}>{translate('Du costume', 'Costume default')}</button>
-                {CLOTHING_COLORS.map((color) => <button key={color} className={`color-swatch ${appearance.clothingColor === color ? 'active' : ''}`} style={{ backgroundColor: color }} onClick={() => setAppearance({ clothingColor: color })} aria-label={`Clothing ${color}`} />)}
+                {CLOTHING_COLORS.map((color) => <button key={color} className={`color-swatch ${appearance.clothingColor === color ? 'active' : ''}`} style={{ backgroundColor: color }} onClick={() => setAppearance({ clothingColor: color })} aria-label={`${translate('Vêtements', 'Clothing', 'Ropa')} ${color}`} />)}
               </div>
             </>}
           </div>

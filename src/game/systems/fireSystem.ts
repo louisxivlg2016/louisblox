@@ -16,7 +16,7 @@ const directions = [
 const flammable = new Set<BlockKind>([
   BlockKind.Grass, BlockKind.ForestGrass, BlockKind.AutumnGrass, BlockKind.JungleGrass,
   BlockKind.Leaves, BlockKind.PineLeaves, BlockKind.AutumnLeaves, BlockKind.JungleLeaves, BlockKind.JungleVine,
-  BlockKind.Wood, BlockKind.OakPlanks, BlockKind.PinePlanks, BlockKind.AutumnPlanks,
+  BlockKind.OakLog, BlockKind.Wood, BlockKind.OakPlanks, BlockKind.PinePlanks, BlockKind.AutumnPlanks,
   BlockKind.Apple, BlockKind.Cactus,
 ]);
 

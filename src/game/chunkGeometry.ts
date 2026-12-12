@@ -1,6 +1,7 @@
 import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, MeshBasicMaterial, MeshLambertMaterial, NearestFilter, SRGBColorSpace, Vector2 } from 'three';
 import type { Material } from 'three';
 import { brickTexture, texture } from './textures';
+import { createWaterMaterial } from './waterMaterial';
 import { EXTRA_BLOCK_META, hasWaterOpening, isCarpet, isCrop, isDoor, isGlass, isGrassPlate, isPainting, isSapling, isSign, isSlab, isStair, isThinPlank, isTrapdoor, isUtilityBlock } from './extraBlocks';
 import { getVitrailDesign, getVitrailTexture } from './vitrailDesigns';
 import type { ExtraBlockKind } from './extraBlocks';
@@ -138,7 +139,7 @@ function visibleFace(block: Voxel, neighbor: Voxel | undefined) {
   if (isGlass(block.kind) && isTrapdoor(neighbor.kind)) return true;
   if (usesSeparateModel(neighbor.kind)) return !isWaterBlock(block.kind) && !isGlass(block.kind);
   if (isGlass(block.kind)) return !isGlass(neighbor.kind);
-  if (isWaterBlock(block.kind)) return neighbor.kind !== block.kind;
+  if (isWaterBlock(block.kind)) return isGlass(neighbor.kind);
   return isWaterBlock(neighbor.kind) || isGlass(neighbor.kind);
 }
 
@@ -154,8 +155,8 @@ function faceTexture(block: Voxel, direction: readonly number[]) {
       : kind === BlockKind.Grass || kind === BlockKind.AutumnGrass || kind === BlockKind.ForestGrass || kind === BlockKind.JungleGrass
         ? [`${kind}:side`, `${kind}:top`, `${BlockKind.Dirt}:side`]
       : kind === BlockKind.Wood
-        ? [`${BlockKind.Dirt}:side`, `${BlockKind.Dirt}:side`, `${BlockKind.Dirt}:side`]
-        : kind === BlockKind.Tnt
+        ? [`${kind}:side`, `${kind}:top`, `${kind}:bottom`]
+        : kind === BlockKind.Tnt || kind === BlockKind.OakLog
           ? [`${kind}:side`, `${kind}:top`, `${kind}:bottom`]
           : [`${kind}:side`, `${kind}:side`, `${kind}:side`];
     faceTextureKeys.set(kind, keys);
@@ -203,7 +204,7 @@ const fullFaceUV = { left: 0, right: 1, top: 1, bottom: 0 };
 
 function addFace(group: GeometryGroup, block: Voxel, face: (typeof faces)[number], uv: ReturnType<typeof tileUV>, color: Color | null) {
   const base = group.positions.length / 3;
-  const tile = isBrick(block.kind) ? fullFaceUV : block.kind >= BlockKind.ConcreteWhite && block.kind <= BlockKind.ConcreteBlack ? tileUV(WHITE_TILE) : uv;
+  const tile = isBrick(block.kind) ? fullFaceUV : (block.kind === BlockKind.ConcreteBeige || block.kind >= BlockKind.ConcreteWhite && block.kind <= BlockKind.ConcreteBlack) ? tileUV(WHITE_TILE) : uv;
   const uvCorners = [[tile.left, tile.top], [tile.right, tile.top], [tile.right, tile.bottom], [tile.left, tile.bottom]];
   const [nx, ny, nz] = face.direction;
   for (let index = 0; index < 4; index += 1) {
@@ -238,7 +239,7 @@ function faceCoordinates(record: FaceRecord) {
 
 function addMergedFace(group: GeometryGroup, record: FaceRecord, u: number, v: number, width: number, height: number, coordinates: ReturnType<typeof faceCoordinates>) {
   const { face, block, mirrorU, mirrorV, color } = record;
-  const tile = block.kind >= BlockKind.ConcreteWhite && block.kind <= BlockKind.ConcreteBlack ? tileUV(WHITE_TILE) : tileUV(record.uvKey, mirrorU, mirrorV);
+  const tile = (block.kind === BlockKind.ConcreteBeige || block.kind >= BlockKind.ConcreteWhite && block.kind <= BlockKind.ConcreteBlack) ? tileUV(WHITE_TILE) : tileUV(record.uvKey, mirrorU, mirrorV);
   const tileOrigin = [Math.min(tile.left, tile.right), Math.min(tile.top, tile.bottom)];
   const base = group.positions.length / 3;
   const normal = face.direction;
@@ -328,13 +329,16 @@ function repeatedTileMaterial(map: CanvasTexture) {
     shader.fragmentShader = `uniform vec2 atlasSize; varying vec2 vTileOrigin;\n${shader.fragmentShader}`;
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
       #ifdef USE_MAP
-        vec2 tileUv = vTileOrigin + fract(vMapUv * atlasSize) / atlasSize;
+        // Keep every sample inside its tile, including the constant white concrete tile.
+        // Without the half-texel inset, repeated UVs reach adjacent atlas tiles at block edges.
+        vec2 localUv = clamp(fract(vMapUv * atlasSize), vec2(0.5 / 16.0), vec2(15.5 / 16.0));
+        vec2 tileUv = vTileOrigin + localUv / atlasSize;
         vec4 sampledDiffuseColor = texture2D(map, tileUv);
         diffuseColor *= sampledDiffuseColor;
       #endif
     `);
   };
-  material.customProgramCacheKey = () => 'atlas-tile-repeat-v2';
+  material.customProgramCacheKey = () => 'atlas-tile-repeat-v3';
   return material;
 }
 
@@ -345,7 +349,7 @@ function getMaterials() {
     opaque: repeatedTileMaterial(map),
     unlit: new MeshBasicMaterial({ map, vertexColors: true }),
     foliage: new MeshLambertMaterial({ map, vertexColors: true, alphaTest: 0.35 }),
-    water: new MeshLambertMaterial({ map, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false }),
+    water: createWaterMaterial({ color: '#2084b6', vertexColors: true }),
   };
   return materials;
 }
@@ -397,7 +401,7 @@ export function buildChunkGeometry(blocks: Voxel[], blockIndex: Map<string, Voxe
   const appendBlock = (block: Voxel) => {
     if (isGrassPlate(block) || usesSeparateModel(block.kind)) return;
     const groupName = groupFor(block.kind);
-    const concrete = block.kind >= BlockKind.ConcreteWhite && block.kind <= BlockKind.ConcreteBlack;
+    const concrete = (block.kind === BlockKind.ConcreteBeige || block.kind >= BlockKind.ConcreteWhite && block.kind <= BlockKind.ConcreteBlack);
     let color: Color | null = null;
     if (concrete) {
       color = concreteColors.get(block.kind) ?? new Color(EXTRA_BLOCK_META[block.kind as ExtraBlockKind].color);

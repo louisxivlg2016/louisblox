@@ -1,4 +1,5 @@
 import { tickSeasonalRace, collectSeasonalItem } from '../game/seasonalRaceClient';
+import { updateWaterTime } from '../game/waterMaterial';
 import { useFrame } from '@react-three/fiber';
 import { useWorld } from 'koota/react';
 import type { World } from 'koota';
@@ -36,7 +37,7 @@ import { footballControlSystem } from '../game/footballClient';
 import { mazeControlSystem } from '../game/mazeClient';
 import { heistControlSystem } from '../game/heistClient';
 import { deliveryControlSystem } from '../game/deliveryClient';
-import { deliverChristmasGift, useChristmasDeliveryStore } from '../game/christmasDelivery';
+import { deliverChristmasGift, tickChristmasDelivery, useChristmasDeliveryStore } from '../game/christmasDelivery';
 import { skyfallControlSystem } from '../game/skyfallClient';
 import { planetControlSystem } from '../game/planetClient';
 import { deepControlSystem } from '../game/deepClient';
@@ -63,7 +64,8 @@ function tickPassed(ticks: WeakMap<World, number>, world: World, interval: numbe
 export function Systems({ spawn }: { spawn: { x: number; y: number; z: number } }) {
   const world = useWorld();
 
-  useFrame(({ camera, invalidate }, delta) => {
+  useFrame(({ camera, invalidate, clock }, delta) => {
+    updateWaterTime(clock.elapsedTime);
     const dt = Math.min(delta, 0.05);
     const seasonalVillage = ['christmas', 'halloween', 'easter'].includes(useGameStore.getState().gameplayMode);
     recordPlaytime(dt);
@@ -73,6 +75,7 @@ export function Systems({ spawn }: { spawn: { x: number; y: number; z: number } 
       return;
     }
     if (useGameStore.getState().mode === 'play') {
+      if (useGameStore.getState().gameplayMode === 'christmas') tickChristmasDelivery();
       const sleeping = world.queryFirst(Sleep) !== undefined;
       const actions = consumeActions();
       playerSystem(world, dt, spawn);

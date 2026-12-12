@@ -1,6 +1,8 @@
 import { spanishText, useLanguageStore } from './language';
 
 const names: Record<string, string> = {
+  'Tronc de chêne': 'Oak Log',
+  'Cadeau de Noël': 'Christmas gift',
   Main: 'Hand', Bâton: 'Stick', Caoutchouc: 'Rubber', 'Circuit électronique': 'Electronic Circuit', Moteur: 'Engine', Roue: 'Wheel', Batterie: 'Battery', Cisailles: 'Shears', 'Seau vide': 'Empty Bucket', 'Seau plein d’eau': 'Water Bucket', 'Seau toujours vide': 'Always Empty Bucket', 'seau qui eface tous la peinture': 'Paint Cleaning Bucket',
   'Épée en bois': 'Wooden Sword', 'Épée en pierre': 'Stone Sword', 'Épée en fer': 'Iron Sword', 'Épée en or': 'Gold Sword', 'Épée en diamant': 'Diamond Sword', 'Épée en argent': 'Silver Sword',
   'Pioche en bois': 'Wooden Pickaxe', 'Pioche en pierre': 'Stone Pickaxe', 'Pioche en fer': 'Iron Pickaxe', 'Pioche en or': 'Gold Pickaxe', 'Pioche en diamant': 'Diamond Pickaxe', 'Pioche en argent': 'Silver Pickaxe',

@@ -155,6 +155,7 @@ function paintingIcon(kind: BlockKind) {
 
 export function ItemIcon({ kind }: { kind: SelectedKind }) {
   const info = selectionInfo(kind);
+  if (kind === 'christmas_gift') return <span className="christmas-gift-icon" aria-label={info.name}>🎁</span>;
   const storedId = storedAnimalIdFromSelection(kind);
   if (storedId) {
     const animal = storedAnimals(world).find((candidate) => candidate.id === storedId);

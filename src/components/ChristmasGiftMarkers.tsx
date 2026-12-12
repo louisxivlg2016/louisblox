@@ -4,7 +4,8 @@ import { Box3, Vector3 } from 'three';
 import type { Group } from 'three';
 import { useGLTF } from '@react-three/drei';
 import giftUrl from '../../assets/models/christmas-gift.glb';
-import { CHRISTMAS_GIFT_HOUSES, christmasHouseId, useChristmasDeliveryStore } from '../game/christmasDelivery';
+import { CHRISTMAS_GIFT_HOUSES, christmasHouseId, restartChristmasDelivery, useChristmasDeliveryStore } from '../game/christmasDelivery';
+import { world } from '../game/world';
 import { translate } from '../game/language';
 
 function GiftModel() {
@@ -48,5 +49,11 @@ export function ChristmasGiftMarkers() {
 
 export function ChristmasDeliveryCounter() {
   const delivered = useChristmasDeliveryStore((state) => state.delivered.length);
-  return <div className="christmas-delivery-counter" role="status">{translate(`Cadeaux livrés : ${Math.min(delivered, 10)}/10`, `Gifts delivered: ${Math.min(delivered, 10)}/10`, `Regalos entregados: ${Math.min(delivered, 10)}/10`)}</div>;
+  const remaining = useChristmasDeliveryStore(state => state.remainingSeconds);
+  const status = useChristmasDeliveryStore(state => state.status);
+  const time = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+  return <div className="christmas-delivery-counter" role="status">{translate(`Cadeaux livrés : ${Math.min(delivered, 10)}/10`, `Gifts delivered: ${Math.min(delivered, 10)}/10`, `Regalos entregados: ${Math.min(delivered, 10)}/10`)} · <span data-christmas-timer>{time}</span>
+    {status === 'lost' && <strong>{translate('Temps écoulé', 'Time is up', 'Tiempo agotado')}</strong>}
+    {(status === 'lost' || status === 'won') && <button type="button" onClick={() => restartChristmasDelivery(world)}>{translate('Nouvelle tournée', 'New round', 'Nueva ronda')}</button>}
+  </div>;
 }

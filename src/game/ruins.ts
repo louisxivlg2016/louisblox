@@ -1,4 +1,5 @@
-import { BlockKind } from './voxel';
+import { BoundedCache } from './boundedCache';
+import { BlockKind, voxelKey } from './voxel';
 import { constructionTemplate } from './constructionTemplates';
 import { heightAt, isDryAreaAt, SEA_LEVEL } from './levels';
 import type { Voxel } from './voxel';
@@ -144,43 +145,62 @@ function structureTemplate(type: RuinType) {
   return blocks;
 }
 
-function buildStructure(site: RuinSite, put: Put, remove: Remove) {
-  const layout = layouts[site.type];
-  foundation(site, put, remove);
-  const ground = site.baseY + layout.groundOffset;
-  for (const block of structureTemplate(site.type)) {
-    const x = site.x + block.x;
-    const y = ground + block.y;
-    const z = site.z + block.z;
-    // Localised collapses leave readable walls and arches, rather than random pinholes.
-    const bounds = boundsFor(site.type, site.x, site.z);
-    const breachX = site.seed % 2 === 0 ? bounds.minX + 2 : bounds.maxX - 2;
-    const breachZ = site.z + 8;
-    const distance = Math.hypot((x - breachX) / 1.2, z - breachZ);
-    const brokenTop = 5 + Math.floor(hash(x, 0, z, site.seed + 71) * 3);
-    if (distance < 5 && y > ground + brokenTop) continue;
-    const roofGap = Math.hypot(x - site.x + 3, (z - site.z - 14) * 0.8) < 5;
-    if (roofGap && y > ground + 14) continue;
-    if (y > ground + 12 && distance < 7 && hash(x, y, z, site.seed + 71) < 0.12) continue;
-    put(x, y, z, block.kind, true, block.growth, block.facing, block.text);
+const weatheredTemplates = new BoundedCache<string, Voxel[]>(12);
+
+// Damage the natural ruins only; construction-menu buildings keep their complete template.
+export function weatheredRuinTemplate(type: RuinType, seed: number): Voxel[] {
+  const key = `${type}:${seed}`;
+  const cached = weatheredTemplates.get(key);
+  if (cached) return cached;
+  const source = structureTemplate(type);
+  const columns = new Map<string, number>();
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const block of source) {
+    const column = `${block.x},${block.z}`;
+    columns.set(column, Math.max(columns.get(column) ?? 0, block.y));
+    minX = Math.min(minX, block.x); maxX = Math.max(maxX, block.x);
+    minZ = Math.min(minZ, block.z); maxZ = Math.max(maxZ, block.z);
   }
+  const kept = new Map<string, Voxel>();
+  const side = seed % 2 === 0 ? minX : maxX;
+  for (const block of source) {
+    const { x, y, z } = block;
+    const columnTop = columns.get(`${x},${z}`)!;
+    const edgeLoss = Math.floor(hash(Math.floor(x / 3), 0, Math.floor(z / 3), seed + 71) * 4);
+    // Broad, connected collapsed sections extend through their roofs, so no ceiling floats above a breach.
+    const breach = Math.hypot((x - side) / 1.25, z - (minZ + (maxZ - minZ) * .62));
+    const secondBreach = Math.hypot((x - (side === minX ? maxX : minX)) / .9, z - (minZ + (maxZ - minZ) * .25));
+    const brokenHeight = 4 + Math.floor(hash(Math.floor(x / 2), 0, Math.floor(z / 2), seed + 83) * 4);
+    if (breach < 9 && y > brokenHeight || secondBreach < 6 && y > brokenHeight + 5) continue;
+    const roofGap = Math.hypot(x + 3, (z - (minZ + maxZ) / 2) * .8) < 7;
+    if (roofGap && y > 14) continue;
+    if (columnTop > 10 && y > columnTop - edgeLoss) continue;
+    kept.set(voxelKey(x, y, z), { ...block });
+  }
+  const masonry = new Set<BlockKind>([BlockKind.Stone, BlockKind.GrayBrick, BlockKind.BeigeBrick, BlockKind.WhiteBrick, BlockKind.ConcreteGray, BlockKind.ConcreteLightGray]);
+  const vines: Voxel[] = [];
+  for (const block of kept.values()) {
+    if (block.y < 2 || !masonry.has(block.kind)) continue;
+    // The same horizontal seed across a wall column makes hanging strips, not isolated green dots.
+    if (hash(Math.floor(block.x / 2), 0, Math.floor(block.z / 2), seed + 91) < .78) continue;
+    const top = columns.get(`${block.x},${block.z}`)!;
+    if (block.y > top - 1 || block.y < Math.max(2, top - 7 - Math.floor(hash(block.x, 0, block.z, seed + 93) * 12))) continue;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = block.x + dx, z = block.z + dz;
+      if (!kept.has(voxelKey(x, block.y, z))) vines.push({ x, y: block.y, z, kind: BlockKind.JungleVine });
+    }
+  }
+  for (const vine of vines) kept.set(voxelKey(vine.x, vine.y, vine.z), vine);
+  const result = [...kept.values()];
+  weatheredTemplates.set(key, result);
+  return result;
 }
 
-function vines(site: RuinSite, put: Put) {
-  const bounds = boundsFor(site.type, site.x, site.z);
-  for (let y = 1; y <= 3; y += 1) {
-    for (let x = bounds.minX; x <= bounds.maxX; x += 1) {
-      if (hash(x, y, site.z, site.seed + 91) > 0.86) {
-        put(x, site.baseY + y, bounds.minZ - 1, BlockKind.Leaves, false);
-        put(x, site.baseY + y, bounds.maxZ + 1, BlockKind.Leaves, false);
-      }
-    }
-    for (let z = bounds.minZ; z <= bounds.maxZ; z += 1) {
-      if (hash(site.x, y, z, site.seed + 93) > 0.86) {
-        put(bounds.minX - 1, site.baseY + y, z, BlockKind.Leaves, false);
-        put(bounds.maxX + 1, site.baseY + y, z, BlockKind.Leaves, false);
-      }
-    }
+function buildStructure(site: RuinSite, put: Put, remove: Remove) {
+  foundation(site, put, remove);
+  const ground = site.baseY + layouts[site.type].groundOffset;
+  for (const block of weatheredRuinTemplate(site.type, site.seed)) {
+    put(site.x + block.x, ground + block.y, site.z + block.z, block.kind, true, block.growth, block.facing, block.text);
   }
 }
 
@@ -188,7 +208,8 @@ function rubble(site: RuinSite, put: Put) {
   const bounds = boundsFor(site.type, site.x, site.z);
   for (let x = bounds.minX + 1; x < bounds.maxX; x += 1) {
     for (let z = bounds.minZ + 1; z < bounds.maxZ; z += 1) {
-      if (hash(x, site.baseY, z, site.seed + 19) > 0.94) put(x, site.baseY + 1, z, (x + z) % 3 === 0 ? BlockKind.SlabStone : BlockKind.GrayBrick, false);
+      if (Math.abs(x - site.x) <= 2) continue;
+      if (hash(Math.floor(x / 2), site.baseY, Math.floor(z / 2), site.seed + 19) > 0.88 && hash(x, 0, z, site.seed + 21) > 0.35) put(x, site.baseY + 1, z, (x + z) % 3 === 0 ? BlockKind.SlabStone : BlockKind.GrayBrick, false);
     }
   }
 }
@@ -202,7 +223,6 @@ export function generateRuinsForChunk(cx: number, cz: number, seed: number, put:
       const bounds = boundsFor(site.type, site.x, site.z);
       if (bounds.maxX < cx * 16 || bounds.minX >= (cx + 1) * 16 || bounds.maxZ < cz * 16 || bounds.minZ >= (cz + 1) * 16) continue;
       buildStructure(site, put, remove);
-      vines(site, put);
       rubble(site, put);
     }
   }

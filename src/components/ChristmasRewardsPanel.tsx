@@ -2,7 +2,8 @@ import { useEasterStore } from '../game/easterRewards';
 import { useSeasonalRace, restartSeasonalRace } from '../game/seasonalRaceClient';
 import { playerIdentity } from '../game/playerIdentity';
 import { useChristmasStore } from '../game/christmasRewards';
-import { useChristmasDeliveryStore } from '../game/christmasDelivery';
+import { world } from '../game/world';
+import { restartChristmasDelivery, useChristmasDeliveryStore } from '../game/christmasDelivery';
 import { useHalloweenStore } from '../game/halloweenRewards';
 import { useSeasonalCoins, HOLIDAY_OUTFIT_PRICE } from '../game/seasonalCoins';
 import { useCharacterStore } from '../game/characterStore';
@@ -45,7 +46,7 @@ export function ChristmasRewardsPanel() {
   };
   const restart = () => {
     if (racing) restartSeasonalRace();
-    else useChristmasDeliveryStore.getState().restart();
+    else restartChristmasDelivery(world);
     close();
   };
   return <div className="menu-backdrop christmas-rewards-backdrop">

@@ -259,6 +259,7 @@ export const EXTRA_BLOCKS = {
   ThinPlanksBlack: 284,
   ThinPlanksOak: 285,
   ConcreteBeige: 286,
+  OakLog: 287,
 } as const;
 
 export const PARIS_STREET_SIGN_TEXT = '4th arrondissement\nPeace Street';
@@ -364,6 +365,7 @@ function block(name: string, color: string, hardness: number): ExtraBlockMeta {
 }
 
 const BASE_EXTRA_BLOCK_META: Record<number, ExtraBlockMeta> = {
+  [EXTRA_BLOCKS.OakLog]: block('Tronc de chêne', '#81745b', 1.8),
   [EXTRA_BLOCKS.BeigeBrick]: block('Brique beige', '#c8a77a', 2.2),
   [EXTRA_BLOCKS.WhiteBrick]: block('Brique blanche', '#e4e4df', 2.2),
   [EXTRA_BLOCKS.GrayBrick]: block('Brique grise', '#85898c', 2.2),

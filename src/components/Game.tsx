@@ -1,12 +1,12 @@
+import { NaturalSky } from './NaturalSky';
 import { WorldLights } from './WorldLights';
 import { clearSeasonalRace } from '../game/seasonalRaceClient';
 import { beginChristmasIntro, useChristmasDeliveryStore } from '../game/christmasDelivery';
 import { EasterVillage } from './EasterVillage';
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useQueryFirst, useWorld } from 'koota/react';
+import { useWorld } from 'koota/react';
 import { Color, FogExp2 } from 'three';
-import type { Group } from 'three';
 import { getBlockIndex, loadLevel, touchChunk } from '../game/chunks';
 import { refreshSeasonTextures } from '../game/chunkGeometry';
 import { useSeasonStore } from '../game/seasons';
@@ -62,46 +62,6 @@ import { ChristmasIntro } from './ChristmasIntro';
 import { ChristmasGiftMarkers } from './ChristmasGiftMarkers';
 import { HalloweenCandyPeople } from './HalloweenCandyPeople';
 
-const clouds = [
-  [-15, 20, -18, 1.2],
-  [10, 23, -24, 1.5],
-  [22, 19, 4, 1],
-  [-24, 22, 12, 1.4],
-  [2, 25, 20, 1.1],
-] as const;
-
-function Clouds({ daylight, rainy }: { daylight: number; rainy: boolean }) {
-  const entity = useQueryFirst(Environment);
-  const group = useRef<Group>(null);
-  const cloudGroups = useRef<(Group | null)[]>([]);
-  const color = rainy ? '#a9b2b9' : daylight > 0.35 ? '#f4fbff' : '#40516a';
-  useFrame(({ camera }) => {
-    if (!group.current) return;
-    if (!entity) {
-      group.current.visible = false;
-      return;
-    }
-    group.current.visible = entity.get(Environment)!.roofY === 100000;
-    group.current.position.set(camera.position.x, camera.position.y, camera.position.z);
-    cloudGroups.current.forEach((cloud, index) => {
-      if (!cloud) return;
-      const [x, y, z] = clouds[index];
-      cloud.position.set(rainy ? x * 0.22 : x, rainy ? 15 + index % 2 : y, rainy ? z * 0.22 : z);
-    });
-  });
-  return (
-    <group ref={group}>
-      {clouds.map(([x, y, z, scale], index) => (
-        <group key={index} ref={(cloud) => { cloudGroups.current[index] = cloud; }} position={[x, y, z]} scale={scale}>
-          <mesh><boxGeometry args={[5, 1, 2]} /><meshLambertMaterial color={color} transparent opacity={rainy ? 0.82 : 1} depthWrite={!rainy} /></mesh>
-          <mesh position={[-1.5, 0.7, 0]}><boxGeometry args={[2, 1, 2]} /><meshLambertMaterial color={color} transparent opacity={rainy ? 0.82 : 1} depthWrite={!rainy} /></mesh>
-          <mesh position={[1, 0.5, 0]}><boxGeometry args={[2.5, 1, 2]} /><meshLambertMaterial color={color} transparent opacity={rainy ? 0.82 : 1} depthWrite={!rainy} /></mesh>
-        </group>
-      ))}
-    </group>
-  );
-}
-
 function Atmosphere() {
   const environment = useGameStore((state) => state.environment);
   const camera = useThree((state) => state.camera);
@@ -140,9 +100,7 @@ function Atmosphere() {
           ? new Color('#56616a').lerp(new Color('#9aa4ab'), daylight)
           : new Color('#000000').lerp(new Color('#8bc8ed'), skyDaylight);
   const sunPosition: [number, number, number] = [center.x + Math.cos(angle) * 100, center.y + Math.sin(angle) * 100, center.z - 50];
-  const moonPosition: [number, number, number] = [center.x - Math.cos(angle) * 100, center.y - Math.sin(angle) * 100, center.z - 50];
-  const sunVisible = !underwater && !rainy && Math.sin(angle) > -0.05;
-  const moonVisible = !underwater && !rainy && Math.sin(angle) < 0.05;
+  const moonPosition: [number, number, number] = [center.x - Math.cos(angle) * 100, center.y - Math.sin(angle) * 100, center.z + 50];
   useFrame(({ scene }) => {
     if (scene.fog instanceof FogExp2) scene.fog.color.copy(fogColor);
     if (scene.background instanceof Color) scene.background.copy(skyColor);
@@ -153,16 +111,8 @@ function Atmosphere() {
       <color attach="background" args={[skyColor]} />
       <fog attach="fog" args={[fogColor, enclosed ? 0.2 : underwater ? 0.1 : exteriorPlane ? 1200 : rainy ? 26 : brightNight ? 60 : 45, enclosed ? 35 : underwater ? 18 : exteriorPlane ? 3200 : rainy ? 90 : brightNight ? 180 : 130]} />
       <hemisphereLight args={['#d9f0ff', '#617043', brightNight ? 1.85 : 0.25 + daylight * 1.55]} />
-      <directionalLight position={daylight > 0.25 ? sunPosition : moonPosition} intensity={brightNight ? 1.25 : 0.08 + daylight * 2} color={halloween ? '#c4d6ff' : christmas ? '#fff0cf' : daylight > 0.3 ? '#fff5d9' : '#91a9d4'} />
-      <mesh position={sunPosition} visible={sunVisible}>
-        <sphereGeometry args={[5, 24, 16]} />
-        <meshBasicMaterial color="#ffe58a" fog={false} />
-      </mesh>
-      <mesh position={moonPosition} visible={moonVisible}>
-        <sphereGeometry args={[4, 20, 14]} />
-        <meshBasicMaterial color="#e5edff" fog={false} />
-      </mesh>
-      <Clouds daylight={daylight} rainy={rainy} />
+      <directionalLight position={daylight > 0.25 ? sunPosition : moonPosition} intensity={brightNight ? 1.25 : 0.08 + daylight * 2} color={halloween ? '#c4d6ff' : christmas ? '#fff0cf' : daylight > 0.3 ? Math.abs(Math.sin(angle)) < .3 ? '#ffb67c' : '#fff5d9' : '#91a9d4'} />
+      <NaturalSky visible={!underwater && !enclosed} />
     </>
   );
 }

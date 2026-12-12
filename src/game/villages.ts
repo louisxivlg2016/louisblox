@@ -243,7 +243,7 @@ export function spawnVillageResidents(world: World, cx: number, cz: number, seed
   return residents;
 }
 
-const naturalTreeKinds = new Set<BlockKind>([BlockKind.Wood, BlockKind.Leaves, BlockKind.PineLeaves, BlockKind.AutumnLeaves, BlockKind.JungleLeaves, BlockKind.JungleVine, BlockKind.Apple]);
+const naturalTreeKinds = new Set<BlockKind>([BlockKind.OakLog, BlockKind.Wood, BlockKind.Leaves, BlockKind.PineLeaves, BlockKind.AutumnLeaves, BlockKind.JungleLeaves, BlockKind.JungleVine, BlockKind.Apple]);
 
 export function removeVillageTrees(blocks: Voxel[], cx: number, cz: number, seed: number) {
   const site = villageSiteForChunk(cx, cz, seed);

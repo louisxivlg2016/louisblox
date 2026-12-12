@@ -613,6 +613,12 @@ export function ItemModel({ kind, held = false, flipWeapons = false }: ModelProp
   if (isPaintballGun(kind)) model = <WeaponWithFallback kind="paintball" />;
   else if (isGalleryItem(kind)) model = <GalleryModel kind={kind} />;
   else if (kind === 'bucket' || kind === 'water_bucket' || kind === 'empty_bucket' || kind === 'paint_cleaning_bucket') model = <BucketModel filled={kind === 'water_bucket'} cleaner={kind === 'paint_cleaning_bucket'} />;
+  else if (kind === 'christmas_gift') model = <group name="held-christmas-gift">
+    <mesh><boxGeometry args={[.65, .6, .65]} /><meshLambertMaterial color="#cc2941" /></mesh>
+    <mesh position={[0, .32, 0]}><boxGeometry args={[.71, .1, .71]} /><meshLambertMaterial color="#e44052" /></mesh>
+    <mesh><boxGeometry args={[.14, .72, .73]} /><meshLambertMaterial color="#f6d371" /></mesh>
+    <mesh><boxGeometry args={[.73, .72, .14]} /><meshLambertMaterial color="#f6d371" /></mesh>
+  </group>;
   else if (kind === 'extinguisher') model = <WeaponWithFallback kind="extinguisher" />;
   else if (kind === 'parachute') model = <ParachuteModel held />;
   else if (kind === 'handcuffs') model = <HandcuffsModel />;

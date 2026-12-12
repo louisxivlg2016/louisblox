@@ -71,6 +71,7 @@ function christmasTree(blocks: Voxel[]) {
 function christmasWall(blocks: Voxel[]) {
   const sides = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const;
   for (const [sideX, sideZ] of sides) for (let offset = -62; offset <= 62; offset += 1) {
+    if (Math.abs(offset) <= 3) continue; // Walkable gate beneath the existing arch.
     const x = sideX === 0 ? offset : sideX * 62;
     const z = sideZ === 0 ? offset : sideZ * 62;
     for (let y = 8; y <= 10; y += 1) put(blocks, x, y, z, BlockKind.WhiteBrick);
@@ -113,6 +114,23 @@ function christmasIntroMountain(blocks: Voxel[]) {
     if (Math.abs(x) <= 5 && z >= 77 && z <= 85) height = 19;
     for (let y = 8; y <= height; y += 1) put(blocks, x, y, z, y >= height - 2 ? BlockKind.Snow : BlockKind.Stone);
   }
+  // A continuous three-block-wide path leads out of the cabin, around the
+  // hillside and down to the north gate, one step at a time.
+  const path = new Map<string, { x: number; y: number; z: number }>();
+  const step = (x: number, y: number, z: number) => {
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      const key = `${x + dx},${z + dz}`, previous = path.get(key);
+      if (!previous || y < previous.y) path.set(key, { x: x + dx, y, z: z + dz });
+    }
+  };
+  for (let x = 0; x <= 14; x++) step(x, 19, 86);
+  for (let z = 86; z >= 65; z--) step(14, 19 - Math.floor((86 - z) * 12 / 21), z);
+  for (let x = 14; x >= 0; x--) step(x, 7, 65);
+  for (let z = 65; z >= 61; z--) step(0, 7, z);
+  const cleared = blocks.filter(b => { const p = path.get(`${b.x},${b.z}`); return !p || b.y <= p.y || p.z < 65 && b.y > p.y + 5; });
+  blocks.length = 0;
+  for (const block of cleared) blocks.push(block);
+  for (const p of path.values()) for (let y = 7; y <= p.y; y++) put(blocks, p.x, y, p.z, y === p.y ? BlockKind.Snow : BlockKind.Stone);
   // Santa welcomes the player inside this cabin on the snowy hill.
   for (let x = -4; x <= 4; x++) for (let z = 78; z <= 84; z++) {
     put(blocks, x, 19, z, BlockKind.OakPlanks);

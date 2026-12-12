@@ -221,6 +221,7 @@ export function Hud() {
               >
                 <span className="slot-number">{index === 9 ? '0' : index + 1}</span>
                 {kind !== null && <ItemIcon kind={kind} />}
+                {kind === 'christmas_gift' && <span className="slot-count">{itemCounts.christmas_gift ?? 0}</span>}
                 {(gameplayMode === 'survival' || gameplayMode === 'planet') && kind !== null && inventoryCount(kind, { gameplayMode, itemCounts, apples }) > 1 && <span className="slot-count">{inventoryCount(kind, { gameplayMode, itemCounts, apples })}</span>}
               </button>
             ))}

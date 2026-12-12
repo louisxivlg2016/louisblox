@@ -72,7 +72,7 @@ function SaplingInstances({ kind, blocks }: { kind: BlockKind; blocks: Voxel[] }
 
   return (
     <>
-      <instancedMesh ref={trunk} args={[blockGeometry, blockMaterials[BlockKind.Wood], blocks.length]} />
+      <instancedMesh ref={trunk} args={[blockGeometry, blockMaterials[kind === BlockKind.OakSapling ? BlockKind.OakLog : BlockKind.Wood], blocks.length]} />
       <instancedMesh ref={bottom} args={[blockGeometry, blockMaterials[leafKind], blocks.length]} />
       {pine && <instancedMesh ref={middle} args={[blockGeometry, blockMaterials[leafKind], blocks.length]} />}
       {pine && <instancedMesh ref={top} args={[blockGeometry, blockMaterials[leafKind], blocks.length]} />}

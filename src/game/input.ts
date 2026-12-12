@@ -1,3 +1,4 @@
+import { useChristmasDeliveryStore } from './christmasDelivery';
 import { initAudio, startMusic } from './audio';
 import { useGameStore } from './store';
 import { useSignStore } from './signs';
@@ -471,6 +472,10 @@ export function initInput() {
   document.addEventListener('pointerlockchange', () => {
     const state = useGameStore.getState();
     if (document.pointerLockElement !== null) {
+      if (state.gameplayMode === 'christmas' && useChristmasDeliveryStore.getState().introOpen) {
+        releasePointerForGameplayControls();
+        return;
+      }
       if (state.mode === 'menu' && !playRequestPending) {
         document.exitPointerLock();
         return;
@@ -523,6 +528,12 @@ export async function requestPlay() {
   if (!canvas) { playRequestPending = false; return; }
 
   startMusic();
+  if (game.gameplayMode === 'christmas' && useChristmasDeliveryStore.getState().introOpen) {
+    playRequestPending = false;
+    useGameStore.getState().setMode('play');
+    releasePointerForGameplayControls();
+    return;
+  }
   canvas.focus();
   const touchDevice = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
   if (touchDevice || typeof canvas.requestPointerLock !== 'function') {
@@ -546,12 +557,15 @@ export async function requestPlay() {
     if (useGameStore.getState().mode === 'menu' && document.pointerLockElement) document.exitPointerLock();
     return;
   }
-  playRequestPending = false;
   if (!document.pointerLockElement) {
     pointerLockFallback = true;
     clearInput(true);
-    useGameStore.getState().setMode('play');
   }
+  // The lock promise may resolve before pointerlockchange is dispatched. Enter
+  // play here too, so that event does not mistake this valid launch for a late
+  // lock arriving after the player deliberately returned to the menu.
+  useGameStore.getState().setMode('play');
+  playRequestPending = false;
 }
 
 export const isDown = (code: string) => keys.has(code) || touchKeys.has(code);

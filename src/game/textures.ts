@@ -60,9 +60,9 @@ export function texture(kind: BlockKind, face: 'side' | 'top' | 'bottom') {
     [BlockKind.Stone]: ['#7b8187', '#80868c', '#858b91', '#898f95', '#777d83'],
     [BlockKind.Sand]: ['#d6c58c', '#d9c990', '#ddce97', '#e1d39e', '#d1c087'],
     [BlockKind.Wood]: ['#805b35', '#916a3d', '#75502f', '#9d7444', '#68472b'],
-    [BlockKind.Leaves]: ['#397636', '#438541', '#4b9046', '#326a30', '#559a4d'],
+    [BlockKind.Leaves]: ['#245503', '#306509', '#397611', '#214b03', '#448318'],
     [BlockKind.PineLeaves]: ['#244c38', '#2d5b40', '#35684a', '#1f4232', '#3b7250'],
-    [BlockKind.Snow]: ['#e4ebf0', '#eaf0f4', '#eff4f7', '#f4f7fa', '#f8fafc'],
+    [BlockKind.Snow]: ['#e7edf2', '#eaf0f4', '#edf2f5', '#f0f4f7', '#f3f6f9'],
     [BlockKind.Cactus]: ['#397443', '#43844c', '#32683b', '#4c9055', '#2d6037'],
     [BlockKind.Apple]: ['#b92f2b', '#cf3c32', '#dc4a3d', '#a92725', '#e35648'],
     [BlockKind.AutumnLeaves]: ['#bd5729', '#d8752f', '#e68c36', '#a84824', '#ef9f45'],
@@ -79,8 +79,8 @@ export function texture(kind: BlockKind, face: 'side' | 'top' | 'bottom') {
     [BlockKind.Ice]: ['#287fc4', '#3599dc', '#4caceb', '#226db1', '#69c2f2'],
     [BlockKind.Tnt]: ['#b52e29', '#c93d32', '#a92522', '#dc4b3c', '#93201e'],
     [BlockKind.Candle]: ['#e6c877', '#f2d68a', '#d9b965', '#ffe6a0', '#cfa954'],
-    [BlockKind.Water]: ['#2c8bc4', '#3b9bd5', '#55b5e8', '#2578b0', '#6ac6ef'],
-    [BlockKind.CalmWater]: ['#2a78b8', '#3599d0', '#4aade0', '#2467a5', '#69c4ed'],
+    [BlockKind.Water]: ['#2583b0', '#2888b5', '#2c8db9', '#3192bd', '#3596c0'],
+    [BlockKind.CalmWater]: ['#2583b0', '#2888b5', '#2c8db9', '#3192bd', '#3596c0'],
     [BlockKind.Food]: ['#d9a75f', '#e5bd78', '#c68f4d', '#edca8e', '#ba7e43'],
   };
 
@@ -91,10 +91,18 @@ export function texture(kind: BlockKind, face: 'side' | 'top' | 'bottom') {
   const foliage = kind === BlockKind.Leaves || kind === BlockKind.PineLeaves || kind === BlockKind.AutumnLeaves || kind === BlockKind.JungleLeaves || kind === BlockKind.JungleVine;
   const sapling = isSapling(kind);
   let palette = grassy && face === 'top' ? kind === BlockKind.Grass ? palettes[kind] : seasonalGroundPalette(palettes[kind]) : foliage || sapling ? seasonalPalette(palettes[kind]) : palettes[kind];
+  if (kind === BlockKind.PineLeaves && useSeasonStore.getState().season === 'winter') palette = palettes[kind];
   if (grassy && face !== 'top') palette = palettes[BlockKind.Dirt];
 
   const naturalGround = grassy || ore || ([BlockKind.Dirt, BlockKind.Stone, BlockKind.Sand, BlockKind.Snow] as BlockKind[]).includes(kind);
-  if (naturalGround) paintGround(context, palette, kind * 17 + face.length);
+  if (kind === BlockKind.OakLog || kind === BlockKind.Wood) {
+    const bark = ['#635b49', '#726851', '#81765b', '#918369', '#a09273'];
+    for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) {
+      const value = face === 'side' ? groundNoise(x / 2, y / 8, 8, 84) : Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)) / 2 % 1;
+      context.fillStyle = bark[Math.min(4, Math.floor(value * 5))];
+      context.fillRect(x, y, 1, 1);
+    }
+  } else if (naturalGround || kind === BlockKind.Leaves || isWaterBlock(kind)) paintGround(context, palette, kind * 17 + face.length);
   else for (let x = 0; x < 16; x += 1) {
     for (let y = 0; y < 16; y += 1) {
       const value = random(x, y, kind * 17 + face.length);
@@ -385,8 +393,8 @@ const forestGrassSide = material(BlockKind.ForestGrass, 'side');
 const forestGrassTop = material(BlockKind.ForestGrass, 'top');
 const jungleGrassSide = material(BlockKind.JungleGrass, 'side');
 const jungleGrassTop = material(BlockKind.JungleGrass, 'top');
-const woodSide = dirt;
-const woodTop = dirt;
+const woodSide = material(BlockKind.Wood, 'side');
+const woodTop = material(BlockKind.Wood, 'top');
 
 const baseBlockMaterials = {
   [BlockKind.Grass]: [grassSide, grassSide, grassTop, dirt, grassSide, grassSide],
@@ -421,6 +429,7 @@ const baseBlockMaterials = {
 export const blockMaterials = {
   ...baseBlockMaterials,
   ...Object.fromEntries(Object.keys(EXTRA_BLOCK_META).map((kind) => [kind, repeated(material(Number(kind) as BlockKind, 'side'))])),
+  [BlockKind.OakLog]: [material(BlockKind.OakLog, 'side'), material(BlockKind.OakLog, 'side'), material(BlockKind.OakLog, 'top'), material(BlockKind.OakLog, 'bottom'), material(BlockKind.OakLog, 'side'), material(BlockKind.OakLog, 'side')],
 } as unknown as Record<BlockKind, Material[]>;
 
 function refreshSeasonMaterials() {

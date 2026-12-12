@@ -1,5 +1,6 @@
 import { BlockKind, voxelKey } from './voxel';
 import { BoundedCache } from './boundedCache';
+import { oakCrown } from './oakTree';
 
 import { translate } from './language';
 import { generateRuinsForChunk } from './ruins';
@@ -258,7 +259,7 @@ export function generateChunk(cx: number, cz: number, seed = 73421, surfaceOnly 
 
   const put = (x: number, y: number, z: number, kind: BlockKind, overwrite = true, growth?: number, facing?: Voxel['facing'], text?: string) => {
     if (x < minX || x >= maxX || z < minZ || z >= maxZ || y < MIN_WORLD_Y || y > MAX_BUILD_Y) return;
-    const treePart = kind === BlockKind.Wood || kind === BlockKind.Leaves || kind === BlockKind.PineLeaves || kind === BlockKind.AutumnLeaves || kind === BlockKind.JungleLeaves || kind === BlockKind.JungleVine || kind === BlockKind.Apple;
+    const treePart = kind === BlockKind.OakLog || kind === BlockKind.Wood || kind === BlockKind.Leaves || kind === BlockKind.PineLeaves || kind === BlockKind.AutumnLeaves || kind === BlockKind.JungleLeaves || kind === BlockKind.JungleVine || kind === BlockKind.Apple;
     if (treePart && (biomeAt(x, z, seed) === 'winter' && heightAt(x, z, seed) > 14 || riverSurfaceAt(x, z, seed) !== null)) return;
     const key = voxelKey(x, y, z);
     if (overwrite || !blocks.has(key)) blocks.set(key, { x, y, z, kind, ...(growth !== undefined ? { growth } : {}), ...(facing ? { facing } : {}), ...(text ? { text } : {}), ...(kind === BlockKind.Water ? { floodSource: true } : {}) });
@@ -367,6 +368,12 @@ export function generateChunk(cx: number, cz: number, seed = 73421, surfaceOnly 
         continue;
       }
 
+      if (biome === 'prairie') {
+        const trunkHeight = 3 + Math.floor(hash(x, z, seed + 37) * 2);
+        for (let y = 1; y <= trunkHeight; y++) put(x, height + y, z, BlockKind.OakLog);
+        oakCrown(x, height + trunkHeight, z, (lx, ly, lz, kind) => put(lx, ly, lz, kind, false));
+        continue;
+      }
       if (!isPine) {
         const trunkHeight = 5 + Math.floor(hash(x, z, seed + 37) * 2);
         for (let y = 1; y <= trunkHeight; y += 1) put(x, height + y, z, BlockKind.Wood);
@@ -377,17 +384,6 @@ export function generateChunk(cx: number, cz: number, seed = 73421, surfaceOnly 
             for (let oy = -1; oy <= 1; oy += 1) {
               if (Math.abs(ox) + Math.abs(oz) + Math.abs(oy) > 4) continue;
               put(x + ox, crownY + oy, z + oz, leafKind, false);
-              if (biome === 'prairie' && !(ox === 0 && oz === 0 && oy <= 0) && hash(x + ox, z + oz, seed + crownY + oy) > 0.88) {
-                const appleX = x + ox;
-                const appleY = crownY + oy;
-                const appleZ = z + oz;
-                put(appleX, appleY, appleZ, BlockKind.Apple);
-                for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]) {
-                  if (blocks.get(voxelKey(appleX + dx, appleY + dy, appleZ + dz))?.kind !== BlockKind.Apple) put(appleX + dx, appleY + dy, appleZ + dz, leafKind);
-                }
-                const below = blocks.get(voxelKey(appleX, appleY - 1, appleZ));
-                if (below && below.kind !== BlockKind.Apple) put(appleX, appleY - 1, appleZ, leafKind);
-              }
             }
           }
         }

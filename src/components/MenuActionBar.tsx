@@ -11,7 +11,7 @@ export function MenuActionBar({ multiplayer, onMultiplayer, onCreate, onProfile,
   useLanguageStore((state) => state.language);
   return (
     <nav className="menu-action-bar" aria-label={translate('Actions de jeu', 'Game actions')}>
-      <button className={`menu-action-button ${multiplayer ? 'active' : ''}`} aria-label={translate('Jouer en multijoueur', 'Play multiplayer')} aria-pressed={multiplayer} onClick={onMultiplayer}><img src={multiplayerUrl} alt="" /></button>
+      <button className={`menu-action-button ${multiplayer ? 'active' : ''}`} aria-label={translate('Jouer en multijoueur', 'Play multiplayer')} aria-pressed={multiplayer} onClick={onMultiplayer}><img src={multiplayerUrl} alt="" /><span className="menu-action-localized">{translate('MULTIJOUEUR', 'MULTIPLAYER', 'MULTIJUGADOR')}</span></button>
       <button className="menu-action-button" aria-label={translate('Créer un monde', 'Create a world')} onClick={onCreate} disabled={createDisabled}><img src={translate(createWorldFrUrl, createWorldEnUrl, createWorldEsUrl)} alt="" /></button>
       <button className="menu-action-button" aria-label={translate('Voir mon profil', 'View my profile')} onClick={onProfile}><img src={translate(profileFrUrl, profileEnUrl, profileEsUrl)} alt="" /></button>
     </nav>

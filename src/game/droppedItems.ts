@@ -8,7 +8,7 @@ import { sendDroppedItemPickup, sendDroppedItemSpawn } from './droppedItemSync';
 import { getBlockIndex, getWorldSeed } from './chunks';
 import { nearestVillageAt } from './villages';
 import { isCollidable } from './systems/collisionSystem';
-import { BLOCK_INFO } from './voxel';
+import { BLOCK_INFO, BlockKind } from './voxel';
 import { translate } from './language';
 
 export function dropSelectedItem() {
@@ -36,7 +36,7 @@ export function dropSelectedItem() {
 
 export function dropBlock(gameWorld: World, block: { x: number; y: number; z: number; kind: import('./voxel').BlockKind }) {
   gameWorld.spawn(
-    DroppedItem({ kind: block.kind, age: 0, mined: true }),
+    DroppedItem({ kind: block.kind === BlockKind.OakLog ? BlockKind.Wood : block.kind, age: 0, mined: true }),
     DroppedItemPosition(new Vector3(block.x, block.y + 0.45, block.z)),
     DroppedItemVelocity(new Vector3(0, 1.8, 0)),
   );

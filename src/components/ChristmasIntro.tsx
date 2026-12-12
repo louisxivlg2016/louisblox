@@ -77,6 +77,7 @@ export function ChristmasIntroDialog() {
   return <aside className="christmas-intro-dialog" role="dialog" aria-modal="true" aria-label={translate('Mission du Père Noël', 'Santa mission', 'Misión de Papá Noel')}>
     <strong>{translate('PÈRE NOËL', 'SANTA CLAUS', 'PAPÁ NOEL')}</strong>
     <p>{santaMessage()}</p>
+    <p className="christmas-mission-rules">{translate('Tes 10 cadeaux sont déjà dans la première case. Tu as 5 minutes après Continuer pour descendre à pied et les livrer avec E.', 'Your 10 gifts are already in the first slot. After Continue, you have 5 minutes to walk down and deliver them with E.', 'Tus 10 regalos ya están en la primera casilla. Tras Continuar, tienes 5 minutos para bajar a pie y entregarlos con E.')}</p>
     <audio ref={audio} src={voices[language]} preload="auto" data-santa-voice onPlay={() => setSpeaking(true)} onPause={() => setSpeaking(false)} onEnded={() => setSpeaking(false)} />
     <button type="button" className="secondary-button" data-santa-replay onClick={replay}>{speaking ? translate('Réécouter depuis le début', 'Listen again from the start', 'Escuchar desde el principio') : translate('Écouter le Père Noël', 'Listen to Santa', 'Escuchar a Papá Noel')}</button>
     <button type="button" className="secondary-button" data-christmas-exit onClick={() => { audio.current?.pause(); useMultiplayerStore.getState().setEnabled(false); useChristmasDeliveryStore.getState().setIntroOpen(false); useGameStore.getState().setMode('menu'); }}>{translate('Retour aux modes', 'Back to modes', 'Volver a los modos')}</button>

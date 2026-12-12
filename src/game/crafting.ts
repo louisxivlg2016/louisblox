@@ -29,6 +29,7 @@ function materialFor(name: string): BlockKind {
 }
 
 function blockRecipe(kind: BlockKind): Recipe | null {
+  if (kind === BlockKind.OakLog) return recipe(kind, 1, [[BlockKind.Wood, 1]]);
   if (isCarpet(kind)) {
     const concrete = (BlockKind.ConcreteWhite + kind - BlockKind.CarpetWhite) as BlockKind;
     return recipe(kind, 3, [['wool', 2], [concrete, 1]]);
