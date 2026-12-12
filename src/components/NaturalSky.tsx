@@ -55,12 +55,18 @@ void main() {
   float horizon=pow(1.0-elevation,4.0);
   float sunset=exp(-abs(sunHeight)*9.0);
   float facing=pow(max(dot(ray,normalize(vec3(sunDirection.x,.08,sunDirection.z))),0.0),6.0);
-  vec3 zenith=mix(vec3(.002,.004,.014),vec3(.025,.28,.72),daylight);
-  vec3 rim=mix(vec3(.015,.027,.06),vec3(.40,.65,.86),daylight);
+  // A soft, luminous morning blue, fading into the deeper afternoon palette.
+  // Positive sun X distinguishes morning from an equally high afternoon sun.
+  float morning=smoothstep(.1,.5,sunHeight)*smoothstep(-.05,.3,sunDirection.x);
+  vec3 dayZenith=mix(vec3(.025,.28,.72),vec3(.19,.43,.66),morning);
+  vec3 dayRim=mix(vec3(.40,.65,.86),vec3(.48,.70,.85),morning);
+  vec3 zenith=mix(vec3(.002,.004,.014),dayZenith,daylight);
+  vec3 rim=mix(vec3(.015,.027,.06),dayRim,daylight);
   rim=mix(rim,vec3(.95,.22,.065),sunset*facing*.85);
   vec3 sky=mix(zenith,rim,horizon);
   sky+=vec3(.48,.09,.035)*sunset*facing*pow(1.0-elevation,2.0);
-  sky=mix(sky,mix(vec3(.015,.025,.04),vec3(.19,.24,.28),daylight),wetness*.85);
+  vec3 overcastDay=mix(vec3(.19,.24,.28),vec3(.32,.49,.62),morning);
+  sky=mix(sky,mix(vec3(.015,.025,.04),overcastDay,daylight),wetness*mix(.85,.4,morning));
   float sunDot=max(dot(ray,sunDirection),0.0);
   float sunRadius=.018;
   float sunDistance=length(ray-sunDirection);
@@ -99,8 +105,9 @@ void main() {
   float shading=clamp((cloud-texture2D(cloudMap,uv+sunDirection.xz*.016).r)*4.0+.6,0.0,1.0);
   vec3 cloudColor=mix(vec3(.018,.025,.045),mix(vec3(.42,.49,.58),vec3(.95,.97,1.0),shading),daylight);
   cloudColor=mix(cloudColor,vec3(.9,.34,.16),sunset*facing*.65);
-  cloudColor*=1.0-wetness*.55;
-  sky=mix(sky,cloudColor,coverage*.94);
+  cloudColor=mix(cloudColor,mix(vec3(.62,.73,.80),vec3(.96,.98,1.0),shading),morning*.55);
+  cloudColor*=1.0-wetness*mix(.55,.18,morning);
+  sky=mix(sky,cloudColor,coverage*mix(.94,.76,morning));
   gl_FragColor=vec4(sky,1.0);
   #include <colorspace_fragment>
 }`;
