@@ -130,6 +130,7 @@ export function BoutiquePanel() {
   useChristmasStore((state) => state.unlocked);
   const [tab, setTab] = useState<'shop' | 'settings'>('shop');
   const [outfitCategory, setOutfitCategory] = useState<OutfitCategory>('all');
+  const [view, setView] = useState<'all' | 'collections' | 'outfits' | 'custom'>('all');
   if (!open || gameplayMode === 'planet') return null;
   const close = () => {
     setOpen(false);
@@ -143,16 +144,20 @@ export function BoutiquePanel() {
   };
   return (
     <div className="menu-backdrop boutique-backdrop">
-      <section className="menu-panel boutique-panel" role="dialog" aria-modal="true" aria-label={translate('Boutique et réglages', 'Shop and settings')} style={{ backgroundImage: 'linear-gradient(135deg, #397ab5 0%, #6554a6 52%, #a96197 100%)', backgroundSize: '100% 100%', backgroundRepeat: 'no-repeat' }}>
-        <button type="button" className="secondary-button boutique-quit" onClick={quit}>{translate('Sauvegarder et quitter', 'Save and quit', 'Guardar y salir')}</button>
+      <section className="menu-panel boutique-panel royal-boutique" role="dialog" aria-modal="true" aria-label={translate('Boutique et réglages', 'Shop and settings')}>
+        <button type="button" className="boutique-back" onClick={close} aria-label={translate('Retour', 'Back', 'Volver')}>‹</button>
+        {!menu && <button type="button" className="secondary-button boutique-quit" onClick={quit}>{translate('Sauvegarder et quitter', 'Save and quit', 'Guardar y salir')}</button>}
         <div className="boutique-layout">
           <nav className="boutique-tabs" role="tablist" aria-label={translate('Boutique et réglages', 'Shop and settings')}>
             <button className={`boutique-tab ${tab === 'shop' ? 'active' : ''}`} role="tab" aria-selected={tab === 'shop'} onClick={() => setTab('shop')}>{translate('Boutique', 'Shop')}</button>
-            <button className={`boutique-tab image-tab ${tab === 'settings' ? 'active' : ''}`} role="tab" aria-label={translate('Réglages', 'Settings')} aria-selected={tab === 'settings'} onClick={() => setTab('settings')}>{language === 'es' ? <span>AJUSTES</span> : <img src={settingsButtonUrl} alt="" />}</button>
+            <button className={`boutique-tab image-tab ${tab === 'settings' ? 'active' : ''}`} role="tab" aria-label={translate('Réglages', 'Settings')} aria-selected={tab === 'settings'} onClick={() => setTab('settings')}>{translate('Réglages', 'Settings', 'Ajustes')}</button>
           </nav>
           <div className={`boutique-content ${tab === 'shop' ? 'with-preview' : ''}`} role="tabpanel">
             {tab === 'settings' ? <SettingsPanel /> : <>
-        <div className="boutique-heading"><p className="eyebrow">{translate('PERSONNALISATION', 'CUSTOMIZATION')}</p><h2 id="boutique-title">{translate('Boutique', 'Shop')}</h2><p>{translate('Choisis ta tenue à gauche et tes couleurs à droite. Ton aperçu 3D reste au centre.', 'Choose your outfit on the left and your colors on the right. Your 3D preview stays in the center.')}</p></div>
+        <div className="boutique-heading"><h2 id="boutique-title">{translate('Boutique · Personnages', 'Shop · Characters', 'Tienda · Personajes')}</h2></div>
+        <nav className="shop-views" aria-label={translate('Afficher dans la boutique', 'Shop display', 'Mostrar en la tienda')}>
+          {(['all', 'collections', 'outfits', 'custom'] as const).map(value => <button key={value} data-shop-view={value} aria-pressed={view === value} className={view === value ? 'active' : ''} onClick={() => setView(value)}>{value === 'all' ? translate('Tout', 'All', 'Todo') : value === 'collections' ? translate('Collections', 'Collections', 'Colecciones') : value === 'outfits' ? translate('Costumes', 'Outfits', 'Disfraces') : translate('Personnaliser', 'Customize', 'Personalizar')}</button>)}
+        </nav>
         <div className="character-selector">
           <span>{translate('Personnage', 'Character')}</span>
           <div className="character-choice" role="group" aria-label={translate('Choisir le personnage', 'Choose character')}>
@@ -161,12 +166,13 @@ export function BoutiquePanel() {
             <button type="button" className={`original-character-button ${outfit === 'default' ? 'active' : ''}`} aria-pressed={outfit === 'default'} title={translate('Tenue, coiffure et couleurs du personnage original', 'Original character outfit, hairstyle, and colors')} onClick={() => { setOutfit('default'); setWig('auto'); setAppearance(defaultAppearance(character)); }}>{translate('Personnage original', 'Original character')}</button>
           </div>
         </div>
-        <div className="boutique-customization">
+        <div className="boutique-customization" data-shop-section={view}>
           <section className="boutique-outfits-column" aria-label={translate('Costumes', 'Outfits', 'Disfraces')}>
-            <h3 className="boutique-column-title">{translate('Costumes', 'Costumes')}</h3>
-            {!warrior && <div className="outfit-categories" role="tablist" aria-label={translate('Catégories de costumes', 'Costume categories', 'Categorías de disfraces')}>
-              {(Object.keys(OUTFIT_CATEGORY_NAMES()) as OutfitCategory[]).filter((category) => (category !== 'halloween' || isHalloweenAvailable()) && (category !== 'easter' || isEasterAvailable())).map((category) => <button key={category} type="button" role="tab" data-outfit-category={category} className={`outfit-category ${outfitCategory === category ? 'active' : ''}`} aria-selected={outfitCategory === category} onClick={() => setOutfitCategory(category)}>{category === 'all' ? <img src={allCategoryUrl} alt={OUTFIT_CATEGORY_NAMES()[category]} /> : <img src={OUTFIT_CATEGORY_IMAGES[language][category as Exclude<OutfitCategory, 'all'>]} alt={OUTFIT_CATEGORY_NAMES()[category]} />}</button>)}
+            {!warrior && view !== 'outfits' && <h3 className="boutique-column-title">{translate('Collections', 'Collections', 'Colecciones')}</h3>}
+            {!warrior && view !== 'outfits' && <div className="outfit-categories" role="tablist" aria-label={translate('Catégories de costumes', 'Costume categories', 'Categorías de disfraces')}>
+              {(Object.keys(OUTFIT_CATEGORY_NAMES()) as OutfitCategory[]).filter((category) => (category !== 'halloween' || isHalloweenAvailable()) && (category !== 'easter' || isEasterAvailable())).map((category) => <button key={category} type="button" role="tab" data-outfit-category={category} className={`outfit-category ${outfitCategory === category ? 'active' : ''}`} aria-selected={outfitCategory === category} onClick={() => { setOutfitCategory(category); setView('all'); }}>{category === 'all' ? <img src={allCategoryUrl} alt={OUTFIT_CATEGORY_NAMES()[category]} /> : <img src={OUTFIT_CATEGORY_IMAGES[language][category as Exclude<OutfitCategory, 'all'>]} alt={OUTFIT_CATEGORY_NAMES()[category]} />}</button>)}
             </div>}
+            <h3 className="boutique-column-title outfits-heading">{translate('Costumes', 'Outfits', 'Disfraces')}{outfitCategory !== 'all' && <button className="show-all-outfits" onClick={() => setOutfitCategory('all')}>{translate('Tout voir', 'View all', 'Ver todo')}</button>}</h3>
             <div className="outfit-grid">
               {(warrior ? WARRIOR_OUTFITS : OUTFIT_ORDER.filter((kind) => isOutfitAvailable(kind) && (outfitCategory === 'all' || OUTFIT_CATEGORY_ITEMS[outfitCategory].includes(kind)))).map((kind) => {
                 const item = OUTFITS()[kind];
@@ -188,8 +194,12 @@ export function BoutiquePanel() {
 
           </section>
           <aside className="boutique-avatar-preview boutique-dressing-room" aria-label={translate('Aperçu de ton personnage', 'Your character preview')}>
-            <BoutiqueAvatarPreview />
+            <svg className="preview-crown" viewBox="0 0 48 28" aria-hidden="true"><path fill="#ffe5a0" stroke="#b78a39" d="M3 5 13 13 24 2 35 13 45 5 41 23H7Z" /><path stroke="#fff3bd" strokeWidth="2" d="M8 26h32" /></svg>
             <strong>{OUTFITS()[outfit].name}</strong>
+            <span className="preview-collection">{translate('Ton personnage', 'Your character', 'Tu personaje')}</span>
+            <BoutiqueAvatarPreview />
+            <button className="primary-button preview-equip" onClick={close}>{translate('Équiper', 'Equip', 'Equipar')}</button>
+            <button className="preview-customize" onClick={() => setView(view === 'custom' ? 'all' : 'custom')}>{view === 'custom' ? translate('Voir les costumes', 'View outfits', 'Ver disfraces') : translate('Personnaliser', 'Customize', 'Personalizar')}</button>
           </aside>
           <div className="appearance-section">
             <h3 className="boutique-column-title">{translate('Couleurs et coiffure', 'Colors and hairstyle')}</h3>
@@ -231,7 +241,7 @@ export function BoutiquePanel() {
         </div>
         {battle && <p className="backpack-label">{translate('Le costume militaire est obligatoire en Bataille.', 'The military costume is required in Combat mode.')}</p>}
         <p className="boutique-hint">{translate('B ouvre la boutique · M crée une maison en pleine partie · P change de caméra.', 'B opens the shop · M creates a home during gameplay · P changes camera.')}</p>
-        <button className="primary-button" onClick={close}>{translate('Porter et reprendre', 'Wear and resume')}</button>
+        
             </>}
           </div>
         </div>

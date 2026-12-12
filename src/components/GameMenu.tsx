@@ -156,6 +156,7 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
     });
   };
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [friendsOpen, setFriendsOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [createInitialMultiplayer, setCreateInitialMultiplayer] = useState<boolean | undefined>(undefined);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -324,19 +325,20 @@ export function GameMenu({ paused, onPlay, onShop }: { paused: boolean; onPlay: 
     else openJoinMode(card.mode, card);
   };
   return (
-    <div className="menu-screen">
+    <div className="menu-screen royal-menu">
       <div className="menu-layout">
-        <aside className="menu-sidebar">
+        {friendsOpen && <aside className="menu-sidebar"><button className="friends-drawer-close" onClick={() => setFriendsOpen(false)} aria-label={translate('Fermer les amis', 'Close friends', 'Cerrar amigos')}>×</button>
           <div className="menu-brand"><img className="menu-brand-icon" src={gameIconUrl} alt="LouisBlox" /><div><strong>LOUISBLOX</strong><small>{translate('Joue, construis, partage.', 'Play, build, share.')}</small></div></div>
           <FriendsPanel onPlay={onPlay} />
           <button className="sidebar-shop" aria-label={translate('Ouvrir la boutique', 'Open shop')} onClick={onShop}><img src={translate(shopFrUrl, shopEnUrl, shopEsUrl)} alt="" /><span>{translate('Ouvrir la boutique', 'Open shop')}</span></button>
-        </aside>
+        </aside>}
         <main className="world-browser">
           <div className="world-browser-header">
             <div>
-              <h1>{!paused && translate('Choisis ton monde', 'Choose your world')}<span className="creator-label">{translate('JEU DU CRÉATEUR', 'CREATOR GAME')}</span></h1>
+              <p className="royal-brand">LOUISBLOX</p>
+              <h1><span className="creator-label">{translate('JEU DU CRÉATEUR', 'CREATOR GAME', 'JUEGO DEL CREADOR')}</span></h1>
             </div>
-            <div className="world-entry-actions">{!createOpen && <LanguagePanel inline />}</div>
+            <div className="world-entry-actions"><button className="royal-menu-link" aria-expanded={friendsOpen} onClick={() => setFriendsOpen(!friendsOpen)}>{translate('Amis', 'Friends', 'Amigos')}</button><button className="royal-menu-link" onClick={onShop}>{translate('Boutique', 'Shop', 'Tienda')}</button>{!createOpen && <LanguagePanel inline />}</div>
           </div>
           <div className="world-cards">
             <button className="world-card featured" aria-controls="mes-mondes" aria-expanded={libraryOpen} aria-haspopup="dialog" onClick={() => setLibraryOpen(true)}>
