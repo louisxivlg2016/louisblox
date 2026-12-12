@@ -8,6 +8,6 @@ export const inStairwell = (x: number, z: number, rise: number) => x >= -2 && x 
 
 export function writeBuildingStairs(put: Put, x: number, y: number, z: number, rise: number, kind: BlockKind = BlockKind.StairStone) {
   for (let step = 0; step < rise; step++) for (let dx = -2; dx <= -1; dx++) {
-    put(x + dx, y + step + 1, z - 3 + step, kind, 'south');
+    put(x + dx, y + step + 1, z - 3 + step, kind, 'north');
   }
 }

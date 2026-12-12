@@ -136,7 +136,7 @@ export function generateCityChunk(cx: number, cz: number, seed: number, modern: 
         continue;
       }
       if (!modern && bx === 1 && bz === 1) {
-        writeFrenchPalace(put, centerX, GROUND, centerZ);
+        writeFrenchPalace((x, y, z, kind, facing, growth) => put(x, y, z, kind, facing, undefined, growth), centerX, GROUND, centerZ);
         continue;
       }
       if (!modern && capital?.id === 'paris') {

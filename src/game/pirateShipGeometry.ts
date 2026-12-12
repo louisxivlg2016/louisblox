@@ -47,7 +47,7 @@ export function addPirateShip(blocks: Voxel[], center: number, team: PirateTeam)
     }
   }
   for (const x of [-3, 0, 3]) for (let y = 8; y <= 10; y += 1) put(x, y, 18, BlockKind.GlassBlue);
-  for (const x of [-3, 3]) for (let step = 0; step < 6; step += 1) put(x, 7 + step, 7 + step, BlockKind.StairStone, 'south');
+  for (const x of [-3, 3]) for (let step = 0; step < 6; step += 1) put(x, 7 + step, 7 + step, BlockKind.StairStone, 'north');
   put(0, 14, 12, BlockKind.TrapdoorBlack);
   put(0, 14, 11, BlockKind.Wood);
 

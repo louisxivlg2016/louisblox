@@ -41,7 +41,7 @@ const origin = new Vector3();
 
 export function blockBreakSound(kind: BlockKind) {
   const plant = kind === BlockKind.Leaves || kind === BlockKind.PineLeaves || kind === BlockKind.AutumnLeaves || kind === BlockKind.JungleLeaves || kind === BlockKind.JungleVine || kind === BlockKind.Cactus || kind === BlockKind.Apple || kind === BlockKind.Watermelon || isCrop(kind) || isSapling(kind);
-  const dirt = kind === BlockKind.Dirt || kind === BlockKind.Sand || kind === BlockKind.Grass || kind === BlockKind.ForestGrass || kind === BlockKind.AutumnGrass || kind === BlockKind.JungleGrass;
+  const dirt = kind === BlockKind.Dirt || kind === BlockKind.Snow || kind === BlockKind.Sand || kind === BlockKind.Grass || kind === BlockKind.ForestGrass || kind === BlockKind.AutumnGrass || kind === BlockKind.JungleGrass;
   return dirt || plant ? 'breakDirt' : isGlass(kind) ? 'breakGlass' : isWoodBlock(kind) ? 'breakWood' : 'breakBlock';
 }
 

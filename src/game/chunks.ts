@@ -781,6 +781,7 @@ export function explodeVoxels(world: World, x: number, y: number, z: number, rad
           for (let pz = Math.floor(z - radius); pz <= Math.ceil(z + radius); pz++)
             if (Math.hypot(px - x, py - y, pz - z) <= radius) materializeTerrain(state, px, py, pz);
     }
+    const removed: Voxel[] = [];
     for (const entity of world.query(Chunk, ChunkData)) {
       const chunk = entity.get(Chunk)!;
       const data = entity.get(ChunkData)!;
@@ -796,7 +797,7 @@ export function explodeVoxels(world: World, x: number, y: number, z: number, rad
           unindexBlock(state, block);
           if (isFireBlock(block.kind)) extinguishFireAt(world, block.x, block.y, block.z);
           editsFor(state, chunk.x, chunk.z).set(position, null);
-          recordVoxelEdit(state, chunk.x, chunk.z, block.x, block.y, block.z, true);
+          removed.push(block);
           destroyed += 1;
           changed = true;
         } else {
@@ -805,6 +806,9 @@ export function explodeVoxels(world: World, x: number, y: number, z: number, rad
       }
       if (changed) data.blocks = remaining;
     }
+    // Finish every deletion before revealing the crater. Never append new walls to
+    // an array that is still being filtered (including a neighboring chunk).
+    for (const block of removed) recordVoxelEdit(state, chunkCoordinate(block.x), chunkCoordinate(block.z), block.x, block.y, block.z, true);
   });
   return destroyed;
 }

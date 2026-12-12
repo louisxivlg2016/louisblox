@@ -4,7 +4,8 @@ import { useGameStore } from '../store';
 import { dismount } from '../vehicles';
 import { facingYaw } from '../extraBlocks';
 import { Sleep, Environment, Player, PlayerMount } from '../traits';
-import { DAY_DURATION } from './environmentSystem';
+import { environmentAt } from './environmentSystem';
+import { DAY_DURATION, dayProgressAt, isNightProgress } from '../dayNight';
 import { translate } from '../language';
 
 export function startSleep(world: World, x: number, y: number, z: number, facing?: Voxel['facing']) {
@@ -21,15 +22,19 @@ export function sleepSystem(world: World, dt: number) {
     useGameStore.getState().setSleepProgress(1 - sleep.remaining / sleep.total);
     if (sleep.remaining > 0) return;
     const environment = world.queryFirst(Environment)?.get(Environment);
-    const morning = environment !== undefined && environment.dayProgress >= 0.22 && environment.dayProgress < 0.5;
+    const sleepingThroughDay = environment !== undefined && !isNightProgress(dayProgressAt(environment.elapsed));
     if (environment) {
-      const cycle = Math.floor(environment.elapsed / DAY_DURATION);
-      environment.elapsed = morning ? (cycle + 0.5) * DAY_DURATION : (environment.dayProgress >= 0.38 ? cycle + 1 : cycle) * DAY_DURATION;
-      environment.dayProgress = morning ? 0.88 : 0.38;
+      const current = dayProgressAt(environment.elapsed);
+      const target = sleepingThroughDay ? 0.88 : 0.38;
+      // Advance from the actual clock, including nights after midnight. Never
+      // rewind elapsed time or publish a temporary, inconsistent sky/clock pair.
+      environment.elapsed += ((target - current + 1) % 1) * DAY_DURATION;
+      Object.assign(environment, environmentAt(environment.elapsed, environment.biome));
       environment.uiTimer = 0;
+      useGameStore.getState().setEnvironment({ elapsed: environment.elapsed, dayProgress: environment.dayProgress, biome: environment.biome, weather: environment.weather });
     }
     entity.destroy();
     useGameStore.getState().setSleepProgress(null);
-    useGameStore.getState().setNotice(morning ? translate('La nuit tombe.', 'Night is falling.') : translate('Le jour se lève.', 'Day is breaking.'));
+    useGameStore.getState().setNotice(sleepingThroughDay ? translate('La nuit tombe.', 'Night is falling.') : translate('Le jour se lève.', 'Day is breaking.'));
   });
 }

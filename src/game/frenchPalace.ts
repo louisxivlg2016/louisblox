@@ -2,7 +2,7 @@ import { BlockKind } from './voxel';
 import type { Voxel } from './voxel';
 import { inStairwell, writeBuildingStairs } from './buildingStairs';
 
-type Put = (x: number, y: number, z: number, kind: BlockKind, ...args: any[]) => void;
+type Put = (x: number, y: number, z: number, kind: BlockKind, facing?: Voxel['facing'], growth?: number) => void;
 
 const sandstone = BlockKind.BeigeBrick;
 const quartz = BlockKind.ConcreteWhite;
@@ -109,9 +109,9 @@ function gardens(put: Put, centerX: number, ground: number, centerZ: number) {
 export function writeFrenchPalace(put: Put, centerX: number, ground: number, centerZ: number) {
   for (let dx = -32; dx <= 32; dx += 1) for (let dz = -17; dz <= 11; dz += 1) for (let y = ground; y <= ground + 5; y += 1) put(centerX + dx, y, centerZ + dz, y === ground + 5 ? quartzSlab : sandstone);
   for (let step = 0; step < 6; step += 1) {
-    for (let dx = -4; dx <= 4; dx += 1) put(centerX + dx, ground + step, centerZ + 17 - step, quartzStairs, 'north');
+    for (let dx = -4; dx <= 4; dx += 1) put(centerX + dx, ground + step, centerZ + 17 - step, quartzStairs, 'south');
     for (const side of [-1, 1]) {
-      put(centerX + side * 20, ground + step, centerZ + 17 - step, quartzStairs, 'north');
+      put(centerX + side * 20, ground + step, centerZ + 17 - step, quartzStairs, 'south');
       put(centerX + side * 21, ground + step - 1, centerZ + 17 - step, water);
     }
   }

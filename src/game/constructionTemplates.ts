@@ -282,7 +282,7 @@ export function constructionTemplate(kind: 'church' | 'farm' | 'paris' | 'skyscr
   else if (kind === 'paris') writeParisBuilding(put, 0, 0, 0);
   else if (kind === 'skyscraper') writeSkyscraper(put, 0, 0, 0);
   else if (kind === 'fortress') return pirateFortressBlocks(0, 0, 'red').map((block) => ({ ...block, protected: undefined }));
-  else if (kind === 'palace') writeFrenchPalace(put, 0, 0, 0);
+  else if (kind === 'palace') writeFrenchPalace((x, y, z, blockKind, facing, growth) => put(x, y, z, blockKind, { facing, growth }), 0, 0, 0);
   else writeVilla(put, 0, 0, 0);
   return [...blocks.values()];
 }

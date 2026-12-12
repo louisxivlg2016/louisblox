@@ -1,3 +1,5 @@
+import { fortressStairRoutes } from './pirateFortress';
+import { isStair, isUpsideDownStair } from './extraBlocks';
 import { BoundedCache } from './boundedCache';
 import { BlockKind, voxelKey } from './voxel';
 import { constructionTemplate } from './constructionTemplates';
@@ -130,8 +132,8 @@ function foundation(site: RuinSite, put: Put, remove: Remove) {
   for (let x = bounds.minX; x <= bounds.maxX; x += 1) {
     for (let z = bounds.minZ; z <= bounds.maxZ; z += 1) {
       const ground = heightAt(x, z, site.seed);
-      for (let y = site.baseY + layout.groundOffset + 1; y <= Math.max(ground, site.baseY + layout.height + 2); y += 1) remove(x, y, z);
-      for (let y = ground + 1; y < site.baseY; y += 1) put(x, y, z, BlockKind.Dirt);
+      for (let y = site.baseY + 1; y <= Math.max(ground, site.baseY + layout.height + 2); y += 1) remove(x, y, z);
+      for (let y = Math.min(ground + 1, site.baseY - 1); y < site.baseY; y += 1) put(x, y, z, BlockKind.Dirt);
       put(x, site.baseY, z, layout.foundation);
     }
   }
@@ -161,10 +163,16 @@ export function weatheredRuinTemplate(type: RuinType, seed: number): Voxel[] {
     minX = Math.min(minX, block.x); maxX = Math.max(maxX, block.x);
     minZ = Math.min(minZ, block.z); maxZ = Math.max(maxZ, block.z);
   }
+  const paths = type === 'fort' ? fortressStairRoutes().flat() : source.filter(b => isStair(b.kind) && b.facing && !isUpsideDownStair(b));
+  const passage = new Set(paths.flatMap(b => [1, 2, 3].map(dy => voxelKey(b.x, b.y + dy, b.z))));
+  // Keep the landing beside each flight as well: an intact last step must not
+  // lead straight into a collapsed floor. The remaining walls/roofs still erode.
+  const pathBlocks = new Set(paths.flatMap(b => [-1, 0, 1].flatMap(dx => [-1, 0, 1].map(dz => voxelKey(b.x + dx, b.y, b.z + dz)))));
   const kept = new Map<string, Voxel>();
   const side = seed % 2 === 0 ? minX : maxX;
   for (const block of source) {
     const { x, y, z } = block;
+    if (pathBlocks.has(voxelKey(x, y, z))) { kept.set(voxelKey(x, y, z), { ...block }); continue; }
     const columnTop = columns.get(`${x},${z}`)!;
     const edgeLoss = Math.floor(hash(Math.floor(x / 3), 0, Math.floor(z / 3), seed + 71) * 4);
     // Broad, connected collapsed sections extend through their roofs, so no ceiling floats above a breach.
@@ -187,7 +195,7 @@ export function weatheredRuinTemplate(type: RuinType, seed: number): Voxel[] {
     if (block.y > top - 1 || block.y < Math.max(2, top - 7 - Math.floor(hash(block.x, 0, block.z, seed + 93) * 12))) continue;
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const x = block.x + dx, z = block.z + dz;
-      if (!kept.has(voxelKey(x, block.y, z))) vines.push({ x, y: block.y, z, kind: BlockKind.JungleVine });
+      if (!passage.has(voxelKey(x, block.y, z)) && !kept.has(voxelKey(x, block.y, z))) vines.push({ x, y: block.y, z, kind: BlockKind.JungleVine });
     }
   }
   for (const vine of vines) kept.set(voxelKey(vine.x, vine.y, vine.z), vine);
@@ -206,12 +214,30 @@ function buildStructure(site: RuinSite, put: Put, remove: Remove) {
 
 function rubble(site: RuinSite, put: Put) {
   const bounds = boundsFor(site.type, site.x, site.z);
+  const routes = site.type === 'fort' ? fortressStairRoutes().flat() : structureTemplate(site.type).filter(b => isStair(b.kind));
+  const clear = new Set(routes.flatMap(b => [-1, 0, 1].flatMap(dx => [-1, 0, 1].map(dz => `${site.x + b.x + dx},${site.z + b.z + dz}`))));
   for (let x = bounds.minX + 1; x < bounds.maxX; x += 1) {
     for (let z = bounds.minZ + 1; z < bounds.maxZ; z += 1) {
-      if (Math.abs(x - site.x) <= 2) continue;
+      if (Math.abs(x - site.x) <= 2 || clear.has(`${x},${z}`)) continue;
       if (hash(Math.floor(x / 2), site.baseY, Math.floor(z / 2), site.seed + 19) > 0.88 && hash(x, 0, z, site.seed + 21) > 0.35) put(x, site.baseY + 1, z, (x + z) % 3 === 0 ? BlockKind.SlabStone : BlockKind.GrayBrick, false);
     }
   }
+}
+
+// Include a one-column halo: an excavation can expose a cliff in the adjacent chunk.
+export function ruinTerrainCutsForChunk(cx: number, cz: number, seed: number) {
+  const cuts = new Map<string, number>();
+  const minX = cx * 16 - 1, maxX = (cx + 1) * 16;
+  const minZ = cz * 16 - 1, maxZ = (cz + 1) * 16;
+  const cellX = Math.floor(cx * 16 / RUIN_SPACING), cellZ = Math.floor(cz * 16 / RUIN_SPACING);
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+    const site = siteFor('church', cellX + dx, cellZ + dz, seed);
+    const bounds = boundsFor(site.type, site.x, site.z);
+    for (let x = Math.max(minX, bounds.minX); x <= Math.min(maxX, bounds.maxX); x++)
+      for (let z = Math.max(minZ, bounds.minZ); z <= Math.min(maxZ, bounds.maxZ); z++)
+        cuts.set(`${x},${z}`, site.baseY + 1);
+  }
+  return cuts;
 }
 
 export function generateRuinsForChunk(cx: number, cz: number, seed: number, put: Put, remove: Remove) {

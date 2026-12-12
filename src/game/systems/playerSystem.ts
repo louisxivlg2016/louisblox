@@ -156,7 +156,7 @@ export function playerSystem(world: World, dt: number, spawn: { x: number; y: nu
   velocity.x = (-Math.sin(yaw) * normalizedForward + Math.cos(yaw) * normalizedStrafe) * speed;
   velocity.z = (-Math.cos(yaw) * normalizedForward - Math.sin(yaw) * normalizedStrafe) * speed;
   const stair = blocks.get(voxelKey(Math.round(position.x), Math.round(position.y - 0.5), Math.round(position.z)));
-  const descendingStair = state.grounded && stair && isStair(stair.kind) && (stair.facing === 'north' ? velocity.z > 0.5 : stair.facing === 'south' || !stair.facing ? velocity.z < -0.5 : stair.facing === 'east' ? velocity.x < -0.5 : velocity.x > 0.5);
+  const descendingStair = state.grounded && stair && isStair(stair.kind) && (stair.facing === 'north' ? velocity.z < -0.5 : stair.facing === 'south' || !stair.facing ? velocity.z > 0.5 : stair.facing === 'east' ? velocity.x < -0.5 : velocity.x > 0.5);
   if (descendingStair) {
     velocity.x *= 3;
     velocity.z *= 3;

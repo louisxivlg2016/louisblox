@@ -49,7 +49,6 @@ function filledSquare(blocks: Voxel[], cx: number, cz: number, centerX: number, 
 }
 
 function centralKeep(blocks: Voxel[], cx: number, cz: number, centerX: number, team: 'red' | 'blue') {
-  const spiral = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]] as const;
   for (let layer = 1; layer <= 18; layer += 1) {
     const y = 7 + layer;
     for (let dx = -3; dx <= 3; dx += 1) for (let dz = -3; dz <= 3; dz += 1) {
@@ -58,13 +57,8 @@ function centralKeep(blocks: Voxel[], cx: number, cz: number, centerX: number, t
       const window = (layer === 8 || layer === 9 || layer === 14 || layer === 15) && ((Math.abs(dx) === 3 && dz === 0) || (Math.abs(dz) === 3 && dx === 0));
       if (edge && !entrance) put(blocks, cx, cz, centerX + dx, y, dz, window ? BlockKind.Stone : BlockKind.GrayBrick);
       if (entrance) put(blocks, cx, cz, centerX, y, dz, BlockKind.DoorBlack, true, 'south');
-      if ((layer === 6 || layer === 12 || layer === 18) && Math.max(Math.abs(dx), Math.abs(dz)) <= 1 && (dx !== 0 || dz !== 0)) put(blocks, cx, cz, centerX + dx, y, dz, BlockKind.PinePlanks);
     }
     put(blocks, cx, cz, centerX, y, 0, BlockKind.Stone);
-    const [dx, dz] = spiral[(layer - 1) % spiral.length];
-    const [nextDx, nextDz] = spiral[layer % spiral.length];
-    const facing = nextDx > 0 ? 'east' : nextDx < 0 ? 'west' : nextDz > 0 ? 'north' : 'south';
-    put(blocks, cx, cz, centerX + dx, y, dz, BlockKind.StairPine, true, facing);
   }
   ring(blocks, cx, cz, centerX, 0, 28, 3, BlockKind.StairStone);
   filledSquare(blocks, cx, cz, centerX, 0, 28, 2, BlockKind.GrayBrick);
@@ -274,8 +268,37 @@ function well(blocks: Voxel[], cx: number, cz: number, centerX: number) {
   put(blocks, cx, cz, centerX, 8, centerZ, BlockKind.Lantern);
 }
 
-function rampartStairs(blocks: Voxel[], cx: number, cz: number, centerX: number) {
-  for (const side of [-1, 1]) for (let step = 0; step < 10; step += 1) put(blocks, cx, cz, centerX + side * 9, 8 + step, 3 + step, BlockKind.StairStone, true, 'north');
+// Traversable routes, separate from decorative roof stairs. The wider spiral
+// has room for the player's shoulders and enough clearance under the next turn.
+export function fortressStairRoutes(): Voxel[][] {
+  const perimeter = [[0, 2], [-1, 2], [-2, 2], [-2, 1], [-2, 0], [-2, -1], [-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2], [2, -1], [2, 0], [2, 1], [2, 2], [1, 2]];
+  const spiral: Voxel[] = [];
+  for (let step = 0; step <= 21; step++) {
+    const [x, z] = perimeter[step % perimeter.length];
+    const [px, pz] = perimeter[(step + perimeter.length - 1) % perimeter.length];
+    const facing = x > px ? 'east' : x < px ? 'west' : z > pz ? 'north' : 'south';
+    spiral.push({ x, y: 7 + step, z, kind: step === 0 || step === 21 || Math.abs(x) === 2 && Math.abs(z) === 2 ? BlockKind.PinePlanks : BlockKind.StairPine, facing });
+  }
+  const routes = [spiral];
+  for (const side of [-1, 1]) for (const width of [12, 13]) {
+    const flight: Voxel[] = [{ x: side * width, y: 7, z: 6, kind: BlockKind.GrayBrick }];
+    for (let step = 0; step < 10; step++) flight.push({ x: side * width, y: 8 + step, z: 7 + step, kind: BlockKind.StairStone, facing: 'north' });
+    flight.push({ x: side * width, y: 17, z: 17, kind: BlockKind.GrayBrick });
+    routes.push(flight);
+  }
+  return routes;
+}
+
+function finishFortressStairs(blocks: Voxel[], centerX: number) {
+  const index = new Map(blocks.map(block => [voxelKey(block.x, block.y, block.z), block]));
+  const routes = fortressStairRoutes().flat();
+  // Carve first, then place: later decorative passes cannot obstruct the route.
+  for (const step of routes) for (let dy = 1; dy <= 3; dy++) index.delete(voxelKey(centerX + step.x, step.y + dy, step.z));
+  for (const step of routes) {
+    const block = { ...step, x: centerX + step.x, protected: true };
+    index.set(voxelKey(block.x, block.y, block.z), block);
+  }
+  return [...index.values()];
 }
 
 function courtyardDetails(blocks: Voxel[], cx: number, cz: number, centerX: number) {
@@ -315,7 +338,6 @@ function fortress(blocks: Voxel[], cx: number, cz: number, centerX: number, team
   stable(blocks, cx, cz, centerX);
   forge(blocks, cx, cz, centerX);
   well(blocks, cx, cz, centerX);
-  rampartStairs(blocks, cx, cz, centerX);
   courtyardDetails(blocks, cx, cz, centerX);
 }
 
@@ -323,8 +345,8 @@ export function pirateFortressBlocks(centerX: number, centerZ: number, team: 're
   const blocks = new Map<string, Voxel>();
   const minCx = Math.floor((centerX - 23) / CHUNK_SIZE);
   const maxCx = Math.floor((centerX + 23) / CHUNK_SIZE);
-  const minCz = Math.floor((centerZ - 23) / CHUNK_SIZE);
-  const maxCz = Math.floor((centerZ + 23) / CHUNK_SIZE);
+  const minCz = Math.floor(-23 / CHUNK_SIZE);
+  const maxCz = Math.floor(27 / CHUNK_SIZE);
   for (let cx = minCx; cx <= maxCx; cx += 1) for (let cz = minCz; cz <= maxCz; cz += 1) {
     const generated: Voxel[] = [];
     hill(generated, cx, cz, centerX);
@@ -336,17 +358,19 @@ export function pirateFortressBlocks(centerX: number, centerZ: number, team: 're
     stable(generated, cx, cz, centerX);
     forge(generated, cx, cz, centerX);
     well(generated, cx, cz, centerX);
-    rampartStairs(generated, cx, cz, centerX);
     courtyardDetails(generated, cx, cz, centerX);
     for (const block of generated) blocks.set(voxelKey(block.x, block.y, block.z), block);
   }
-  return [...blocks.values()];
+  return finishFortressStairs([...blocks.values()], centerX).map(block => ({ ...block, z: block.z + centerZ }));
 }
 
 export function generatePirateFortressChunk(cx: number, cz: number): GeneratedChunk {
   const blocks: Voxel[] = [];
-  fortress(blocks, cx, cz, -16, 'red');
-  fortress(blocks, cx, cz, 16, 'blue');
+  for (const [centerX, team] of [[-16, 'red'], [16, 'blue']] as const) {
+    const fort: Voxel[] = [];
+    fortress(fort, cx, cz, centerX, team);
+    blocks.push(...finishFortressStairs(fort, centerX).filter(b => Math.floor(b.x / CHUNK_SIZE) === cx && Math.floor(b.z / CHUNK_SIZE) === cz));
+  }
   addPirateLobby(blocks, cx, cz, true);
   return { blocks, water: [] };
 }

@@ -1,3 +1,4 @@
+import { isNightProgress } from '../game/dayNight';
 import { SeasonalRaceCounter } from './SeasonalRaceCounter';
 import { useState } from 'react';
 import { releasePointerForOverlay, requestPlay } from '../game/input';
@@ -248,7 +249,7 @@ export function Hud() {
       {sleepProgress !== null && (
         <div className="sleep-overlay" style={{ backgroundColor: `rgba(0, 0, 0, ${0.05 + sleepProgress * 0.35})` }}>
           <span className="sleep-zzz" aria-hidden="true">Z Z Z</span>
-          <p>{sleepProgress > 0.65 ? dayProgress >= 0.22 && dayProgress < 0.5 ? translate('La nuit tombe…', 'Night is falling…') : translate('Le jour se lève…', 'Day is breaking…') : translate('Tu dors…', 'You are sleeping…')}</p>
+          <p>{sleepProgress > 0.65 ? !isNightProgress(dayProgress) ? translate('La nuit tombe…', 'Night is falling…') : translate('Le jour se lève…', 'Day is breaking…') : translate('Tu dors…', 'You are sleeping…')}</p>
         </div>
       )}
     </div>

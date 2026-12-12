@@ -240,7 +240,8 @@ function faceCoordinates(record: FaceRecord) {
 function addMergedFace(group: GeometryGroup, record: FaceRecord, u: number, v: number, width: number, height: number, coordinates: ReturnType<typeof faceCoordinates>) {
   const { face, block, mirrorU, mirrorV, color } = record;
   const tile = (block.kind === BlockKind.ConcreteBeige || block.kind >= BlockKind.ConcreteWhite && block.kind <= BlockKind.ConcreteBlack) ? tileUV(WHITE_TILE) : tileUV(record.uvKey, mirrorU, mirrorV);
-  const tileOrigin = [Math.min(tile.left, tile.right), Math.min(tile.top, tile.bottom)];
+  const rows = createAtlas().image.height / TILE_SIZE;
+  const tileOrigin = [Math.floor(Math.min(tile.left, tile.right) * ATLAS_COLUMNS) / ATLAS_COLUMNS, Math.floor(Math.min(tile.top, tile.bottom) * rows) / rows];
   const base = group.positions.length / 3;
   const normal = face.direction;
   for (let index = 0; index < 4; index += 1) {
@@ -251,9 +252,13 @@ function addMergedFace(group: GeometryGroup, record: FaceRecord, u: number, v: n
     position[coordinates.fixedAxis] = coordinates.fixed + corner[coordinates.fixedAxis];
     group.positions.push(...position);
     group.normals.push(...normal);
-    const uRatio = (corner[coordinates.uAxis] - face.corners[0][coordinates.uAxis]) * width;
-    const vRatio = (corner[coordinates.vAxis] - face.corners[0][coordinates.vAxis]) * height;
-    group.uvs.push(tile.left + (tile.right - tile.left) * uRatio, tile.top + (tile.bottom - tile.top) * vRatio);
+    // World-up must sample the top of the texture on every vertical face.
+    // Use whole-tile periods, with an inset only at the merged rectangle's edges;
+    // multiplying the padded tile width made long walls drift into the next tile.
+    const inset = 0.0025;
+    const uRatio = corner[coordinates.uAxis] < 0 ? inset : width - inset;
+    const vRatio = corner[coordinates.vAxis] < 0 ? inset : height - inset;
+    group.uvs.push(tileOrigin[0] + (mirrorU ? width - uRatio : uRatio) / ATLAS_COLUMNS, tileOrigin[1] + (mirrorV ? height - vRatio : vRatio) / rows);
     group.tileOrigins.push(...tileOrigin);
     if (color) group.colors.push(color.r, color.g, color.b);
     else group.colors.push(1, 1, 1);

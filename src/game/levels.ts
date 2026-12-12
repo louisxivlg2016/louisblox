@@ -3,7 +3,7 @@ import { BoundedCache } from './boundedCache';
 import { oakCrown } from './oakTree';
 
 import { translate } from './language';
-import { generateRuinsForChunk } from './ruins';
+import { generateRuinsForChunk, ruinTerrainCutsForChunk } from './ruins';
 import { CROP_KINDS } from './extraBlocks';
 import type { Voxel } from './voxel';
 
@@ -256,6 +256,8 @@ export function generateChunk(cx: number, cz: number, seed = 73421, surfaceOnly 
   const minZ = cz * CHUNK_SIZE;
   const maxX = minX + CHUNK_SIZE;
   const maxZ = minZ + CHUNK_SIZE;
+  const terrainCuts = ruinTerrainCutsForChunk(cx, cz, seed);
+  const exposedHeight = (x: number, z: number) => Math.min(heightAt(x, z, seed), (terrainCuts.get(`${x},${z}`) ?? Infinity) - 1);
 
   const put = (x: number, y: number, z: number, kind: BlockKind, overwrite = true, growth?: number, facing?: Voxel['facing'], text?: string) => {
     if (x < minX || x >= maxX || z < minZ || z >= maxZ || y < MIN_WORLD_Y || y > MAX_BUILD_Y) return;
@@ -270,8 +272,8 @@ export function generateChunk(cx: number, cz: number, seed = 73421, surfaceOnly 
       const height = heightAt(x, z, seed);
       const biome = biomeAt(x, z, seed);
       // Cover the exposed slopes, including chunk edges, without filling the massif.
-      const lowestNeighbor = Math.min(height, heightAt(x - 1, z, seed), heightAt(x + 1, z, seed), heightAt(x, z - 1, seed), heightAt(x, z + 1, seed));
-      for (let y = Math.max(MIN_WORLD_Y, surfaceOnly ? lowestNeighbor - 1 : Math.min(height - 12, lowestNeighbor - 1)); y <= height; y += 1) {
+      const lowestNeighbor = Math.min(exposedHeight(x, z), exposedHeight(x - 1, z), exposedHeight(x + 1, z), exposedHeight(x, z - 1), exposedHeight(x, z + 1));
+      for (let y = Math.max(MIN_WORLD_Y, surfaceOnly ? lowestNeighbor - 1 : Math.min(height - 12, lowestNeighbor - 1)); y <= exposedHeight(x, z); y += 1) {
         const block = terrainBlockAt(x, y, z, seed)!;
         put(x, y, z, block.kind);
       }
@@ -415,7 +417,6 @@ export function generateChunk(cx: number, cz: number, seed = 73421, surfaceOnly 
     }
   }
 
-  const terrainCuts = new Map<string, number>();
   generateRuinsForChunk(cx, cz, seed, put, (x, y, z) => {
     if (x < minX || x >= maxX || z < minZ || z >= maxZ) return;
     blocks.delete(voxelKey(x, y, z));
