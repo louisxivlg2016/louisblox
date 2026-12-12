@@ -150,7 +150,7 @@
 
 /* Live text covers the baked English/French captions in the shared artwork. */
 .royal-menu .menu-action-button { position: relative; }
-.royal-menu .menu-action-localized { position: absolute; left: 11%; right: 11%; top: 29%; bottom: 28%; display: grid; place-items: center; padding: 2px; border: 2px solid #123e62; background: linear-gradient(#36ccdf, #087caa); color: #fff7db; font-size: clamp(10px, 1.7vw, 25px); font-weight: 900; line-height: 1; letter-spacing: -.04em; text-shadow: 2px 2px #12344e, -1px -1px #12344e; }
+.royal-menu .menu-action-localized { position: absolute; left: 50%; top: 50%; width: min(78%, 180px); height: clamp(18px, 3vw, 36px); transform: translate(-50%, -50%); display: grid; place-items: center; padding: 2px; border: 2px solid #123e62; background: linear-gradient(#36ccdf, #087caa); color: #fff7db; font-size: clamp(10px, 1.4vw, 20px); font-weight: 900; line-height: 1; letter-spacing: -.04em; text-shadow: 2px 2px #12344e, -1px -1px #12344e; }
 .royal-boutique .outfit-category { position: relative; }
 .royal-boutique .category-localized { position: absolute; left: 2%; right: 2%; bottom: 2%; min-height: 21%; display: grid; place-items: center; padding: 4px; background: linear-gradient(#185e98, #103958); color: #fff4c5; font-size: clamp(10px, 1.1vw, 16px); font-weight: 800; text-transform: uppercase; }
 
