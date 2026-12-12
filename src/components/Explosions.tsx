@@ -1,3 +1,4 @@
+import { WorldPointLight } from './WorldLights';
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useQuery } from 'koota/react';
@@ -142,7 +143,7 @@ function EffectView({ entity }: { entity: Entity }) {
           {explosion.effect === 'firework' && <mesh geometry={effectGeometry} material={accentMaterial} position={[0, -1.8, 0]} scale={[0.42, 3.4, 0.42]} />}
         </group>
       ))}
-      {explosion.effect === 'firework' && <pointLight color={explosion.color ?? '#ffffff'} intensity={12} distance={30} decay={2} />}
+      {explosion.effect === 'firework' && <WorldPointLight color={explosion.color ?? '#ffffff'} intensity={12} distance={30} decay={2} />}
     </group>
   );
 }
@@ -170,7 +171,7 @@ function ExplosionView({ entity }: { entity: Entity }) {
           depthWrite={false}
         />
       </mesh>
-      <pointLight color="#ff9b45" intensity={6} distance={14} decay={2} />
+      <WorldPointLight color="#ff9b45" intensity={6} distance={14} decay={2} />
     </group>
   );
 }

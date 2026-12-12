@@ -1,3 +1,4 @@
+import { WorldPointLight } from './WorldLights';
 import { useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { Box3, DoubleSide, Object3D, Vector3 } from 'three';
@@ -58,7 +59,7 @@ export function HeistGuardBot() {
     <group name="guard-flashlight" position={[0.55, 1.2, 0.28]}>
       <PixelPart position={[0, 0, 0]} size={[0.16, 0.16, 0.38]} color="#26313c" />
       <mesh position={[0, 0, 0.22]}><boxGeometry args={[0.18, 0.18, 0.08]} /><meshBasicMaterial color="#fff2a8" toneMapped={false} /></mesh>
-      <pointLight position={[0, 0, 0.3]} color="#ffe9a3" intensity={18} distance={7} decay={2} />
+      <WorldPointLight position={[0, 0, 0.3]} color="#ffe9a3" intensity={18} distance={7} decay={2} />
       <spotLight position={[0, 0, 0.32]} target={lightTarget} color="#ffe9a3" intensity={95} distance={18} angle={0.55} penumbra={0.45} decay={2} />
       <primitive object={lightTarget} position={[0, 0, 8]} />
       <mesh name="guard-light-beam" position={[0, 0, 4.3]} rotation={[Math.PI / 2, 0, 0]}><coneGeometry args={[2.7, 8, 24, 1, true]} /><meshBasicMaterial color="#ffe9a3" transparent opacity={0.07} depthWrite={false} side={DoubleSide} toneMapped={false} /></mesh>

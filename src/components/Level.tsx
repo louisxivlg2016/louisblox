@@ -238,7 +238,7 @@ const ChunkView = memo(function ChunkView({ entity }: { entity: Entity }) {
   return (
     <group>
       {geometries.map(({ geometry, material }, index) => (
-        <mesh key={index} geometry={geometry} material={material} dispose={null} />
+        <mesh key={index} geometry={geometry} material={material} matrixAutoUpdate={false} dispose={null} />
       ))}
       {[...saplingGroups.entries()].map(([kind, values]) => (
         <SaplingInstances key={kind} kind={kind} blocks={values} />

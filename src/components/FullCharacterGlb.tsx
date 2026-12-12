@@ -7,7 +7,7 @@ import { useGLTF } from '@react-three/drei';
 import { createPortal, useFrame } from '@react-three/fiber';
 import { Box3, Mesh, Vector3 } from 'three';
 import type { Object3D } from 'three';
-import { animateCharacterRig, createCharacterRig, recolorCharacterRig } from '../game/characterRig';
+import { animateCharacterRig, createCharacterRig, disposeCharacterAppearance, recolorCharacterRig } from '../game/characterRig';
 import type { Ref, ReactNode } from 'react';
 import { type OutfitKind, type WigSelection } from '../game/outfits';
 import { world } from '../game/world';
@@ -114,6 +114,7 @@ function FullCharacter({ outfit, moving, airborne, remote = false, seated = fals
   const metadata = useMemo(() => ({ outfit: outfit.startsWith('classic-') ? 'default' : outfit, avatar: profileAvatar, source: character.userData.authoredVoxelRig === 1 ? 'hand-built' : 'Hunyuan', whole: true }), [outfit, profileAvatar, character]);
   const headIdle = useMemo(() => createHeadIdle(character), [character]);
   useEffect(() => () => { headIdle.dispose(); }, [headIdle]);
+  useEffect(() => () => { disposeCharacterAppearance(character); }, [character]);
   const eating = useEatingStore((state) => remote ? null : state.eating);
 
   useEffect(() => {

@@ -63,13 +63,13 @@ export function hasLocalWorldName(name: string) {
   return Boolean(normalized) && listWorlds().some((world) => world.name.trim().toLocaleLowerCase('fr') === normalized);
 }
 
-export function listWorlds(): WorldMeta[] {
+export function listWorlds(includeThumbnails = true): WorldMeta[] {
   let saved: WorldMeta[] = [];
   try {
     const parsed = JSON.parse(localStorage.getItem(WORLDS_KEY) ?? '[]');
     if (Array.isArray(parsed)) saved = parsed.filter((item) => item && typeof item.id === 'string' && typeof item.name === 'string' && typeof item.updatedAt === 'number').map((item) => ({
       ...item,
-      thumbnail: validThumbnail(item.thumbnail) ? item.thumbnail : readWorldSave(item.id)?.thumbnail,
+      thumbnail: includeThumbnails ? validThumbnail(item.thumbnail) ? item.thumbnail : readWorldSave(item.id)?.thumbnail : undefined,
     }));
   } catch {
   }
@@ -162,7 +162,9 @@ export function writeWorldSave(worldId: string, save: WorldSave, name = worldId)
   worldRevisions.set(worldId, revision);
   worldMultiplayers.set(worldId, isMultiplayerWorld(metadata));
   try {
-    const worlds = listWorlds().filter((world) => world.id !== worldId);
+    // Updating the index only needs metadata, not every saved world's JSON and
+    // photo. This used to parse all worlds again on every autosave.
+    const worlds = listWorlds(false).filter((world) => world.id !== worldId);
     worlds.unshift(metadata);
     localStorage.setItem(WORLDS_KEY, JSON.stringify(withoutIndexThumbnails(worlds)));
   } catch {
@@ -255,7 +257,7 @@ export function initPersistence(world: World) {
     saveTimer = window.setTimeout(() => {
       saveTimer = undefined;
       saveWorld(world);
-    }, 0);
+    }, 250);
   };
   useGameStore.subscribe((state, previous) => {
     if (state.generation !== previous.generation) {
@@ -273,9 +275,6 @@ export function initPersistence(world: World) {
   onVoxelEdit(world, schedule);
   useProtectionStore.subscribe(schedule);
   useSeasonStore.subscribe(schedule);
-  window.setInterval(() => {
-    if (useGameStore.getState().mode === 'play') saveWorld(world);
-  }, 5000);
   window.addEventListener('blur', flush);
   window.addEventListener('pagehide', flush);
   window.addEventListener('beforeunload', flush);

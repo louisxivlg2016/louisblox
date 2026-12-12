@@ -7,7 +7,9 @@ export async function build() {
     entrypoints: ['./index.html'],
     outdir,
     minify: true,
+    jsx: { development: false },
     define: {
+      'process.env.NODE_ENV': JSON.stringify('production'),
       'import.meta.env': JSON.stringify({
         VITE_WS_URL: process.env.VITE_WS_URL ?? '',
         NEXT_PUBLIC_WS_URL: process.env.NEXT_PUBLIC_WS_URL ?? '',

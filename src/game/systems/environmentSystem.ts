@@ -1,6 +1,6 @@
 import type { World } from 'koota';
 import type { Camera } from 'three';
-import { getBlockIndex, getWorldSeed } from '../chunks';
+import { getBlockIndex, getBlockRevision, getWorldSeed } from '../chunks';
 import { isWaterBlock, voxelKey } from '../voxel';
 import { useSeasonStore } from '../seasons';
 import { biomeAt } from '../levels';
@@ -13,6 +13,7 @@ export { DAY_DURATION } from '../dayNight';
 export const WEATHER_DURATION = 30 * 60;
 export const PRECIPITATION_DURATION = 5 * 60;
 export const SNOW_DURATION = 15 * 60;
+const roofCache = new WeakMap<World, { blocks: ReturnType<typeof getBlockIndex>; revision: number; x: number; y: number; z: number; roofY: number }>();
 
 export function environmentAt(elapsed: number, biome: Biome) {
   const dayProgress = dayProgressAt(elapsed);
@@ -45,13 +46,20 @@ export function environmentSystem(world: World, delta: number, camera: Camera) {
   let roofY = 100000;
   const roofX = Math.round(camera.position.x);
   const roofZ = Math.round(camera.position.z);
-  roofLoop: for (let y = Math.ceil(camera.position.y); y <= Math.ceil(camera.position.y) + 30; y += 1) {
-    for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) {
-      const block = blocks.get(voxelKey(roofX + dx, y, roofZ + dz));
-      if (!block || isWaterBlock(block.kind)) continue;
-      roofY = y + 0.5;
-      break roofLoop;
+  const roofStart = Math.ceil(camera.position.y);
+  const revision = getBlockRevision(world);
+  const cachedRoof = roofCache.get(world);
+  if (cachedRoof?.blocks === blocks && cachedRoof.revision === revision && cachedRoof.x === roofX && cachedRoof.y === roofStart && cachedRoof.z === roofZ) roofY = cachedRoof.roofY;
+  else {
+    roofLoop: for (let y = roofStart; y <= roofStart + 30; y += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) {
+        const block = blocks.get(voxelKey(roofX + dx, y, roofZ + dz));
+        if (!block || isWaterBlock(block.kind)) continue;
+        roofY = y + 0.5;
+        break roofLoop;
+      }
     }
+    roofCache.set(world, { blocks, revision, x: roofX, y: roofStart, z: roofZ, roofY });
   }
   environment.roofY = roofY;
 

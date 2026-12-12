@@ -1,4 +1,5 @@
 import { BlockKind, voxelKey } from './voxel';
+import { BoundedCache } from './boundedCache';
 
 import { translate } from './language';
 import { generateRuinsForChunk } from './ruins';
@@ -76,7 +77,7 @@ export function biomeAt(x: number, z: number, seed: number): Biome {
   return biome;
 }
 
-const terrainHeights = new Map<string, number>();
+const terrainHeights = new BoundedCache<string, number>(65536);
 // Rotate and warp the sampling coordinates so ridges do not follow the voxel axes.
 function terrainCoordinates(x: number, z: number, seed: number) {
   const warpedX = x + (noise(x / 115, z / 115, seed + 601) - 0.5) * 64;
@@ -151,11 +152,10 @@ export function heightAt(x: number, z: number, seed: number) {
 
   const result = Math.max(1, Math.floor(height));
   terrainHeights.set(key, result);
-  if (terrainHeights.size > 65536) terrainHeights.delete(terrainHeights.keys().next().value!);
   return result;
 }
 
-const dryTerrainCache = new Map<string, boolean>();
+const dryTerrainCache = new BoundedCache<string, boolean>(262144);
 
 function dryTerrainAt(x: number, z: number, seed: number) {
   const key = `${seed}:${x}:${z}`;
@@ -163,7 +163,6 @@ function dryTerrainAt(x: number, z: number, seed: number) {
   if (cached !== undefined) return cached;
   const dry = heightAt(x, z, seed) > SEA_LEVEL + 1 && riverSurfaceAt(x, z, seed) === null && !riverBankAt(x, z, seed);
   dryTerrainCache.set(key, dry);
-  if (dryTerrainCache.size > 262144) dryTerrainCache.delete(dryTerrainCache.keys().next().value!);
   return dry;
 }
 

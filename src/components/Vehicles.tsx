@@ -1,3 +1,4 @@
+import { WorldPointLight } from './WorldLights';
 import { useMemo } from 'react';
 import { Object3D } from 'three';
 import { useQuery, useQueryFirst, useTrait } from 'koota/react';
@@ -22,7 +23,7 @@ function VehicleHeadlights({ kind }: { kind: import('../game/vehicleTypes').Vehi
           <meshBasicMaterial color="#fff5bd" toneMapped={false} />
         </mesh>
         <spotLight position={[x, 0.7, -1.85]} target={target} color="#fff2bd" intensity={180} distance={40} angle={0.45} penumbra={0.55} decay={1} />
-        <pointLight position={[x, 0.75, -2.1]} color="#fff2bd" intensity={8} distance={7} decay={1} />
+        <WorldPointLight position={[x, 0.75, -2.1]} color="#fff2bd" intensity={8} distance={7} decay={1} />
       </group>)}
     </group>
   );

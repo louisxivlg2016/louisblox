@@ -1,6 +1,6 @@
 import type { Entity, World } from 'koota';
 import { Vector3 } from 'three';
-import { chunkCoordinate, getBlockIndex, getWorldSeed, loadChunk } from '../chunks';
+import { chunkCoordinate, getBlockIndex, getBlockRevision, getWorldSeed, loadChunk } from '../chunks';
 import { turnToward } from '../rotation';
 import { BlockKind, raycastVoxel, voxelKey } from '../voxel';
 import { fireProjectile } from './projectileSystem';
@@ -79,17 +79,33 @@ function rescueCamel(world: World, trader: import('three').Vector3, position: im
   return false;
 }
 
+const treeQueries = new WeakMap<ReturnType<typeof getBlockIndex>, { revision: number; results: Map<string, boolean> }>();
+
 function treeNearby(world: World, position: { x: number; y: number; z: number }, radius: number) {
   const blocks = getBlockIndex(world);
+  const revision = getBlockRevision(world);
+  let cache = treeQueries.get(blocks);
+  if (!cache || cache.revision !== revision) {
+    cache = { revision, results: new Map() };
+    treeQueries.set(blocks, cache);
+  }
+  const x = Math.round(position.x), y = Math.round(position.y), z = Math.round(position.z);
+  const key = `${x},${y},${z}:${radius}`;
+  const cached = cache.results.get(key);
+  if (cached !== undefined) return cached;
+  let found = false;
+  search:
   for (let dx = -radius; dx <= radius; dx += 1) {
     for (let dz = -radius; dz <= radius; dz += 1) {
       for (let dy = -2; dy <= 5; dy += 1) {
-        const block = blocks.get(voxelKey(Math.round(position.x + dx), Math.round(position.y + dy), Math.round(position.z + dz)));
-        if (block && foliage.has(block.kind)) return true;
+        const block = blocks.get(voxelKey(x + dx, y + dy, z + dz));
+        if (block && foliage.has(block.kind)) { found = true; break search; }
       }
     }
   }
-  return false;
+  if (cache.results.size >= 2048) cache.results.clear();
+  cache.results.set(key, found);
+  return found;
 }
 
 function treeAhead(world: World, position: import('three').Vector3, yaw: number) {

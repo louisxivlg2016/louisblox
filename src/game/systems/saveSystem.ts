@@ -9,7 +9,7 @@ export function saveSystem(world: World, delta: number) {
   if (!environment) return;
 
   environment.saveTimer += delta;
-  if (environment.saveTimer >= 1) {
+  if (environment.saveTimer >= 5) {
     environment.saveTimer = 0;
     saveWorld(world);
     const game = useGameStore.getState();

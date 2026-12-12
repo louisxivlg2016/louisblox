@@ -1,7 +1,7 @@
-import { Matrix4, Mesh, Quaternion, Vector3 } from 'three';
+import { Matrix4, Mesh, Quaternion, Sphere, Vector3 } from 'three';
 import type { Box3, Object3D } from 'three';
 
-type SkinBinding = { mesh: Mesh; rest: Float32Array; normals: Float32Array | null; weights: Float32Array; toRoot: Matrix4; fromRoot: Matrix4 };
+type SkinBinding = { mesh: Mesh; rest: Float32Array; normals: Float32Array | null; weights: Float32Array; affected: number[]; toRoot: Matrix4; fromRoot: Matrix4 };
 const bindings = new WeakMap<Object3D, { meshes: SkinBinding[]; rotation: Quaternion }>();
 const smooth = (value: number) => { const t = Math.max(0, Math.min(1, value)); return t * t * (3 - 2 * t); };
 
@@ -42,7 +42,7 @@ export function updateHeadSkin(head: Object3D) {
       for (let parent: Object3D | null = object; parent && parent !== root; parent = parent.parent) offset.add(parent.position);
       const toRoot = new Matrix4().makeTranslation(offset.x, offset.y, offset.z), fromRoot = toRoot.clone().invert();
       const weights = new Float32Array(positions.count);
-      let affected = false;
+      const affected: number[] = [];
       for (let i = 0; i < positions.count; i++) {
         point.fromArray(rest, i * 3).applyMatrix4(toRoot);
         const y = (point.y - settings.floor) / settings.height;
@@ -52,14 +52,21 @@ export function updateHeadSkin(head: Object3D) {
         const upper = smooth((y - settings.neck - 0.07) / 0.12);
         const weight = x >= 0.3 && y < settings.neck + 0.12 ? 0 : vertical * (central + (1 - central) * upper);
         weights[i] = weight;
-        affected ||= weight > 0;
+        if (weight > 0) affected.push(i);
       }
-      if (!affected) return;
+      if (affected.length === 0) return;
       // Cached characters share their neutral geometry, never their deformation buffers.
       object.geometry = object.geometry.clone();
       const normals = normal ? new Float32Array(normal.count * 3) : null;
       if (normal && normals) for (let i = 0; i < normal.count; i++) normals.set([normal.getX(i), normal.getY(i), normal.getZ(i)], i * 3);
-      meshes.push({ mesh: object, rest, normals, weights, toRoot, fromRoot });
+      // Rotation and its weighted blend stay inside this sphere about the neck.
+      // This avoids rescanning every vertex for a new bounding sphere each frame.
+      const center = head.position.clone().applyMatrix4(fromRoot);
+      let radiusSquared = 0;
+      for (let i = 0; i < positions.count; i++) radiusSquared = Math.max(radiusSquared, point.fromArray(rest, i * 3).distanceToSquared(center));
+      object.geometry.boundingSphere = new Sphere(center, Math.sqrt(radiusSquared) + 0.0001);
+      object.geometry.boundingBox = null;
+      meshes.push({ mesh: object, rest, normals, weights, affected, toRoot, fromRoot });
     });
     binding = { meshes, rotation: new Quaternion(0, 0, 0, 0) };
     bindings.set(head, binding);
@@ -67,11 +74,10 @@ export function updateHeadSkin(head: Object3D) {
   if (1 - Math.abs(binding.rotation.dot(head.quaternion)) < 1e-8) return;
   binding.rotation.copy(head.quaternion);
   const rotated = new Vector3(), normal = new Vector3();
-  for (const { mesh, rest, normals, weights, toRoot, fromRoot } of binding.meshes) {
+  for (const { mesh, rest, normals, weights, affected, toRoot, fromRoot } of binding.meshes) {
     const positions = mesh.geometry.getAttribute('position'), targetNormals = mesh.geometry.getAttribute('normal');
-    for (let i = 0; i < weights.length; i++) {
+    for (const i of affected) {
       const weight = weights[i];
-      if (weight === 0) continue;
       point.fromArray(rest, i * 3).applyMatrix4(toRoot);
       rotated.copy(point).sub(head.position).applyQuaternion(head.quaternion).add(head.position);
       point.lerp(rotated, weight).applyMatrix4(fromRoot);
@@ -83,7 +89,6 @@ export function updateHeadSkin(head: Object3D) {
     }
     positions.needsUpdate = true;
     if (targetNormals) targetNormals.needsUpdate = true;
-    mesh.geometry.computeBoundingSphere();
   }
 }
 

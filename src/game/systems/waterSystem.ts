@@ -1,5 +1,5 @@
 import type { World } from 'koota';
-import { addVoxel, batchVoxelEdits, getBlockIndex, isChunkLoaded, removeVoxel, setVoxelFloodSource, setVoxelWaterlogged } from '../chunks';
+import { addVoxel, batchVoxelEdits, getBlockIndex, getWaterIndex, isChunkLoaded, removeVoxel, setVoxelFloodSource, setVoxelWaterlogged } from '../chunks';
 import { isCollidable } from './collisionSystem';
 import { hasWaterOpening } from '../extraBlocks';
 import { MAX_BUILD_Y, MIN_WORLD_Y } from '../levels';
@@ -90,7 +90,7 @@ export function waterSystem(world: World, dt: number) {
   }
   floodClocks.set(world, 0);
   const blocks = getBlockIndex(world);
-  const sources = [...blocks.values()].filter((block) => block.kind === BlockKind.Water && block.floodSource === true && (block.floodDepth ?? 0) < MAX_FLOOD_DEPTH);
+  const sources = [...getWaterIndex(world).values()].filter((block) => block.kind === BlockKind.Water && block.floodSource === true && (block.floodDepth ?? 0) < MAX_FLOOD_DEPTH);
   const pending = new Set<string>();
   let added = 0;
   batchVoxelEdits(world, () => {

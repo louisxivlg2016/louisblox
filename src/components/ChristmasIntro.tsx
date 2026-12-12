@@ -1,3 +1,4 @@
+import { WorldPointLight } from './WorldLights';
 import { useEffect, useRef, useState } from 'react';
 import { FullCharacterGlb } from './FullCharacterGlb';
 import { continueChristmasIntro } from '../game/christmasDelivery';
@@ -43,7 +44,7 @@ export function ChristmasIntro() {
   }, [open, loading]);
   return <>
     <group position={[CHRISTMAS_SANTA_POSITION.x, CHRISTMAS_SANTA_POSITION.y, CHRISTMAS_SANTA_POSITION.z]} rotation={[0, Math.PI, 0]} name="christmas-intro-santa"><FullCharacterGlb outfit="santa" remote moving={false} airborne={false} /></group>
-    <pointLight position={[0, 23, 81]} color="#ffe2a6" intensity={12} distance={10} decay={2} />
+    <WorldPointLight position={[0, 23, 81]} color="#ffe2a6" intensity={12} distance={10} decay={2} />
     <CandyCane />
   </>;
 }

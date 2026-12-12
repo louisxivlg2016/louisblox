@@ -1,3 +1,4 @@
+import { WorldPointLight } from './WorldLights';
 import { Suspense, useLayoutEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
@@ -46,7 +47,7 @@ export function CandleModel({ withLight = true }: { withLight?: boolean }) {
     <group>
       {candleParts.map((part, index) => <PixelPart key={index} position={part.position} size={part.size} color={part.color} />)}
       {candleFlames.map((part, index) => <mesh key={index} position={part.position} material={index === 1 ? flameYellow : flameOrange}><boxGeometry args={part.size} /></mesh>)}
-      {withLight && <pointLight position={[0, 1.08, 0]} color="#ffbd62" intensity={1.4} distance={8} decay={2} />}
+      {withLight && <WorldPointLight position={[0, 1.08, 0]} color="#ffbd62" intensity={1.4} distance={8} decay={2} />}
     </group>
   );
 }
@@ -97,7 +98,7 @@ function HeldRedFire({ withLight, url }: { withLight: boolean; url: string }) {
   return (
     <group ref={group} name="red-fire-held" scale={1.2 / height}>
       <primitive object={model} position={[-center.x, -minY, -center.z]} dispose={null} />
-      {withLight && <pointLight position={[0, 0.65, 0]} color="#ff632e" intensity={2.6} distance={13} decay={2} />}
+      {withLight && <WorldPointLight position={[0, 0.65, 0]} color="#ff632e" intensity={2.6} distance={13} decay={2} />}
     </group>
   );
 }
@@ -116,7 +117,7 @@ export function CampfireModel({ destructive = false, withLight = true }: { destr
       <mesh position={[0, 0.35, 0]} material={outerFlame}><boxGeometry args={[0.26, 0.38, 0.26]} /></mesh>
       <mesh position={[0, 0.42, -0.02]} material={innerFlame}><boxGeometry args={[0.13, 0.3, 0.13]} /></mesh>
       <mesh position={[0, 0.62, 0]} material={outerFlame}><boxGeometry args={[0.12, 0.16, 0.12]} /></mesh>
-      {withLight && <pointLight position={[0, 0.65, 0]} color={destructive ? '#ff632e' : '#ff9b45'} intensity={destructive ? 2.6 : 1.8} distance={destructive ? 13 : 9} decay={2} />}
+      {withLight && <WorldPointLight position={[0, 0.65, 0]} color={destructive ? '#ff632e' : '#ff9b45'} intensity={destructive ? 2.6 : 1.8} distance={destructive ? 13 : 9} decay={2} />}
     </group>
   );
   return <Suspense fallback={flames}><HeldRedFire withLight={withLight} url={destructive ? hunyuanFireUrl : redFireUrl} /></Suspense>;

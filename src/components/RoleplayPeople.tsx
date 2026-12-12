@@ -1,3 +1,4 @@
+import { WorldPointLight } from './WorldLights';
 import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Object3D } from 'three';
@@ -42,6 +43,6 @@ export function RoleplayPoliceLight() {
   return <>
     <primitive object={target} />
     <spotLight ref={light} name="roleplay-police-flashlight" position={camera.position.toArray()} target={target} color="#fff0bd" intensity={140} distance={28} angle={0.55} penumbra={0.5} decay={2} />
-    <pointLight position={camera.position.toArray()} color="#ffe8ad" intensity={12} distance={7} decay={2} />
+    <WorldPointLight position={camera.position.toArray()} color="#ffe8ad" intensity={12} distance={7} decay={2} />
   </>;
 }

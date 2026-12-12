@@ -1,3 +1,4 @@
+import { WorldPointLight } from './WorldLights';
 import { Suspense } from 'react';
 import { MeshBasicMaterial } from 'three';
 import { BlockKind, voxelKey } from '../game/voxel';
@@ -101,7 +102,7 @@ export function LanternModel({ withLight = true, floor = false }: { withLight?: 
       )))}
       <PixelPart position={[0, 0.17, 0]} size={[0.54, 0.09, 0.54]} color="#62594b" />
       <PixelPart position={[0, 0.1, 0]} size={[0.38, 0.06, 0.38]} color="#3f3c37" />
-      {withLight && <pointLight name="lantern-light" position={[0, 0.4, 0]} color="#ffc56e" intensity={2.4} distance={12} decay={2} />}
+      {withLight && <WorldPointLight name="lantern-light" position={[0, 0.4, 0]} color="#ffc56e" intensity={2.4} distance={12} decay={2} />}
     </group>
   );
 }
@@ -114,7 +115,7 @@ export function ModernCeilingLightModel({ withLight = true }: { withLight?: bool
       <mesh name="modern-ceiling-light-panel" position={[0, 0.87, 0]} material={modernLightGlow}>
         <boxGeometry args={[0.68, 0.035, 0.68]} />
       </mesh>
-      {withLight && <pointLight name="modern-ceiling-light-source" position={[0, 0.68, 0]} color="#dff5ff" intensity={3} distance={14} decay={2} />}
+      {withLight && <WorldPointLight name="modern-ceiling-light-source" position={[0, 0.68, 0]} color="#dff5ff" intensity={3} distance={14} decay={2} />}
     </group>
   );
 }
@@ -138,7 +139,7 @@ export function RadioModel({ withLight = true }: { withLight?: boolean }) {
       {[-0.07, 0, 0.07].map((x) => <PixelPart key={x} position={[x, 0.13, -0.305]} size={[0.035, 0.045, 0.035]} color={x === 0 ? '#d85a45' : '#d8d2b8'} />)}
       <PixelPart position={[0.34, 0.89, 0.05]} size={[0.045, 0.55, 0.045]} color="#c5ccd0" rotation={[0, 0, -0.28]} />
       <PixelPart position={[0.43, 1.15, 0.05]} size={[0.07, 0.07, 0.07]} color="#e4bd58" />
-      {withLight && <pointLight name="radio-screen-light" position={[0, 0.44, -0.42]} color="#66e6dc" intensity={0.45} distance={2.5} decay={2} />}
+      {withLight && <WorldPointLight name="radio-screen-light" position={[0, 0.44, -0.42]} color="#66e6dc" intensity={0.45} distance={2.5} decay={2} />}
     </group>
   );
 }

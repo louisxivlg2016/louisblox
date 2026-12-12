@@ -1,3 +1,4 @@
+import { WorldLights } from './WorldLights';
 import { clearSeasonalRace } from '../game/seasonalRaceClient';
 import { beginChristmasIntro, useChristmasDeliveryStore } from '../game/christmasDelivery';
 import { EasterVillage } from './EasterVillage';
@@ -217,6 +218,7 @@ export function Game() {
     <>
       {(gameplayMode === 'christmas' || gameplayMode === 'halloween' || gameplayMode === 'easter') && <SeasonalPreloader />}
       <Suspense fallback={null}>
+      <WorldLights>
       <RenderQuality />
       <Atmosphere />
       <Weather key={`weather-${generation}`} />
@@ -252,6 +254,7 @@ export function Game() {
       <RemoteAvatars key={`multiplayer-${generation}`} />
       {gameplayMode === 'football' && <><FootballBall /><FootballReferee /></>}
       {!introOpen && <Hands />}
+      </WorldLights>
       </Suspense>
     </>
   );

@@ -108,6 +108,8 @@ function groupFor(kind: BlockKind) {
 }
 
 export function refreshSeasonTextures() {
+  atlas?.dispose();
+  if (materials) for (const material of Object.values(materials)) material.dispose();
   atlas = null;
   materials = null;
   tileIndices.clear();
@@ -259,51 +261,49 @@ function addMergedFace(group: GeometryGroup, record: FaceRecord, u: number, v: n
 }
 
 function mergeOpaqueFaces(records: FaceRecord[], groups: Map<string, GeometryGroup>) {
-  const cells = new Map<string, FaceRecord>();
-  const coordinates = new Map<FaceRecord, ReturnType<typeof faceCoordinates>>();
-  const keys = new Map<FaceRecord, string>();
+  type Plane = { records: FaceRecord[]; minU: number; maxU: number; minV: number };
+  const planes = new Map<string, Plane>();
   for (const record of records) {
-    const coordinate = faceCoordinates(record);
-    coordinates.set(record, coordinate);
+    const { u, v, fixed } = faceCoordinates(record);
     const color = record.color ? `${record.color.r},${record.color.g},${record.color.b}` : '1';
-    const key = `${record.block.kind}:${record.face.direction.join(',')}:${coordinate.fixed}:${color}:${record.uvKey}:${record.mirrorU}:${record.mirrorV}`;
-    keys.set(record, key);
-    cells.set(`${key}:${coordinate.u},${coordinate.v}`, record);
+    const key = `${record.block.kind}:${faces.indexOf(record.face)}:${fixed}:${color}:${record.uvKey}:${record.mirrorU}:${record.mirrorV}`;
+    let plane = planes.get(key);
+    if (!plane) {
+      plane = { records: [], minU: u, maxU: u, minV: v };
+      planes.set(key, plane);
+    }
+    plane.records.push(record);
+    plane.minU = Math.min(plane.minU, u);
+    plane.maxU = Math.max(plane.maxU, u);
+    plane.minV = Math.min(plane.minV, v);
   }
-  const used = new Set<FaceRecord>();
-  const sorted = [...records].sort((a, b) => {
-    const ca = coordinates.get(a)!;
-    const cb = coordinates.get(b)!;
-    return ca.fixed - cb.fixed || ca.v - cb.v || ca.u - cb.u;
-  });
-  for (const record of sorted) {
-    if (used.has(record)) continue;
-    const coordinate = coordinates.get(record)!;
-    const key = keys.get(record)!;
-    const get = (u: number, v: number) => {
-      const candidate = cells.get(`${key}:${u},${v}`);
-      return candidate && !used.has(candidate) ? candidate : undefined;
-    };
-    let width = 1;
-    while (get(coordinate.u + width, coordinate.v)) width += 1;
-    let height = 1;
-    let expand = true;
-    while (expand) {
-      for (let offset = 0; offset < width; offset += 1) {
-        if (!get(coordinate.u + offset, coordinate.v + height)) {
-          expand = false;
-          break;
+  if (!records.length) return;
+  const group: GeometryGroup = { positions: [], normals: [], uvs: [], colors: [], indices: [], tileOrigins: [] };
+  groups.set('opaque', group);
+  // Each plane uses small integer cell keys instead of rebuilding long strings
+  // for every neighbour. Sparse rows also support very tall player buildings.
+  for (const plane of planes.values()) {
+    const stride = plane.maxU - plane.minU + 1;
+    const cellKey = (u: number, v: number) => (v - plane.minV) * stride + u - plane.minU;
+    const cells = new Map<number, FaceRecord>();
+    const ordered = plane.records.map(record => ({ record, coordinate: faceCoordinates(record) }));
+    for (const { record, coordinate: { u, v } } of ordered) cells.set(cellKey(u, v), record);
+    ordered.sort((a, b) => a.coordinate.v - b.coordinate.v || a.coordinate.u - b.coordinate.u);
+    for (const { record, coordinate } of ordered) {
+      const { u, v } = coordinate;
+      if (!cells.has(cellKey(u, v))) continue;
+      let width = 1;
+      while (u + width <= plane.maxU && cells.has(cellKey(u + width, v))) width++;
+      let height = 1;
+      expand: while (true) {
+        for (let offset = 0; offset < width; offset++) {
+          if (!cells.has(cellKey(u + offset, v + height))) break expand;
         }
+        height++;
       }
-      if (expand) height += 1;
+      for (let dv = 0; dv < height; dv++) for (let du = 0; du < width; du++) cells.delete(cellKey(u + du, v + dv));
+      addMergedFace(group, record, u, v, width, height, coordinate);
     }
-    for (let du = 0; du < width; du += 1) for (let dv = 0; dv < height; dv += 1) used.add(get(coordinate.u + du, coordinate.v + dv)!);
-    let group = groups.get('opaque');
-    if (!group) {
-      group = { positions: [], normals: [], uvs: [], colors: [], indices: [], tileOrigins: [] };
-      groups.set('opaque', group);
-    }
-    addMergedFace(group, record, coordinate.u, coordinate.v, width, height, coordinate);
   }
 }
 

@@ -111,6 +111,7 @@ type WorldChunks = {
   depths: Map<string, number>;
   terrainCuts: Map<string, Map<string, number>>;
   blocks: Map<string, Voxel>;
+  blockRevision: number;
   water: Map<string, Voxel>;
   tops: Map<string, number>;
   edits: Map<string, Map<string, ChunkEdit>>;
@@ -159,6 +160,7 @@ function refreshTop(state: WorldChunks, x: number, z: number, fromY = MAX_BUILD_
 }
 
 function indexBlock(state: WorldChunks, block: Voxel) {
+  state.blockRevision++;
   const position = voxelKey(block.x, block.y, block.z);
   if (block.kind === BlockKind.Water || block.waterlogged === true && hasWaterOpening(block)) state.water.set(position, block);
   else state.water.delete(position);
@@ -171,6 +173,7 @@ function indexBlock(state: WorldChunks, block: Voxel) {
 }
 
 function unindexBlock(state: WorldChunks, block: Voxel, refresh = true) {
+  state.blockRevision++;
   state.water.delete(voxelKey(block.x, block.y, block.z));
   if (refresh && state.tops.get(columnKey(block.x, block.z)) === block.y) refreshTop(state, block.x, block.z, block.y - 1);
 }
@@ -721,6 +724,10 @@ export function getBlockIndex(world: World) {
   return stateFor(world).blocks;
 }
 
+export function getBlockRevision(world: World) {
+  return stateFor(world).blockRevision;
+}
+
 export function getWaterIndex(world: World) {
   return stateFor(world).water;
 }
@@ -1065,6 +1072,7 @@ export function loadLevel(world: World, generation = 0, saved: WorldSave | null 
     depths: new Map(),
     terrainCuts: new Map(),
     blocks: new Map(),
+    blockRevision: 0,
     water: new Map(),
     tops: new Map(),
     edits,

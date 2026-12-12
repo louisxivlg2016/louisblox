@@ -1,4 +1,5 @@
 import { prepareHeadSkin } from './headSkin';
+import { compactGeometry } from './compactGeometry';
 import { Box3, BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, MathUtils, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import type { Material, Object3D } from 'three';
 import { SkeletonUtils } from 'three-stdlib';
@@ -243,8 +244,8 @@ function addSaiyanHairRig(rig: Rig, height: number) {
       const y = (position.getY(a) + position.getY(b) + position.getY(c)) / 3;
       (y > hairLine ? hairIndices : headIndices).push(a, b, c);
     }
-    child.geometry = geometry.clone().setIndex(headIndices);
-    if (hairIndices.length > 0) hair.add(new Mesh(geometry.clone().setIndex(hairIndices), child.material));
+    child.geometry = compactGeometry(geometry, headIndices);
+    if (hairIndices.length > 0) hair.add(new Mesh(compactGeometry(geometry, hairIndices), child.material));
   }
   if (hair.children.length > 0) {
     head.add(hair);
@@ -297,8 +298,7 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
     for (const [pieceIndex, piece] of pieces.entries()) {
       const indices = piece.indices[part];
       if (indices.length === 0) continue;
-      const subset = piece.geometry.clone();
-      subset.setIndex(indices);
+      const subset = compactGeometry(piece.geometry, indices);
       const mesh = new Mesh(subset, piece.material);
       const appearancePiece = appearancePieces[pieceIndex] ??= { geometry: piece.geometry, material: piece.material, bounds, allowGrayHair: outfit === 'louis15', princessHair: outfit === 'princess' || outfit === 'classic-girl', outfit, meshNames: [] };
       mesh.name = `character-appearance-${pieceIndex}-${appearancePiece.meshNames.length}`;
@@ -321,7 +321,7 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
           (parent ?? root).add(pivot);
           rig[part] = pivot;
         }
-        const cap = CAPPED_LEG_OUTFITS.has(outfit) && part.endsWith('Leg') ? createLegCap(subset, indices, side, centerLegHalfWidth(width, outfit)) : null;
+        const cap = CAPPED_LEG_OUTFITS.has(outfit) && part.endsWith('Leg') ? createLegCap(piece.geometry, indices, side, centerLegHalfWidth(width, outfit)) : null;
         subset.translate(-pivotX, -pivotY, 0);
         pivot.add(mesh);
         if (cap) {
@@ -354,10 +354,29 @@ export function createCharacterRig(source: Object3D, outfit: Exclude<OutfitKind,
   return root;
 }
 
+const appearanceResources = new WeakMap<Object3D, { materials: Set<Material>; textures: Set<import('three').Texture> }>();
+
+export function disposeCharacterAppearance(root: Object3D) {
+  const resources = appearanceResources.get(root);
+  if (!resources) return;
+  for (const material of resources.materials) material.dispose();
+  for (const texture of resources.textures) texture.dispose();
+  // Retain ownership while the rig lives: Suspense may reconnect its effects
+  // and upload the same materials again, which must still be released later.
+}
+
 export function recolorCharacterRig(root: Object3D, appearance?: CharacterAppearance) {
+  disposeCharacterAppearance(root);
+  const resources = { materials: new Set<Material>(), textures: new Set<import('three').Texture>() };
+  appearanceResources.set(root, resources);
   const pieces = root.userData.appearancePieces as AppearancePiece[] | undefined;
   for (const piece of pieces ?? []) {
     const material = appearance ? colorCharacterMaterial(piece.material, piece.geometry, piece.bounds, appearance, piece.allowGrayHair, piece.princessHair, piece.outfit) : piece.material;
+    if (material !== piece.material) {
+      resources.materials.add(material);
+      const map = (material as MeshLambertMaterial).map;
+      if (map && map !== (piece.material as MeshLambertMaterial).map) resources.textures.add(map);
+    }
     for (const name of piece.meshNames) {
       const mesh = root.getObjectByName(name) as Mesh | undefined;
       if (mesh) mesh.material = material;
@@ -366,12 +385,14 @@ export function recolorCharacterRig(root: Object3D, appearance?: CharacterAppear
   const cover = root.getObjectByName('head-neck-cover') as Mesh<BoxGeometry, MeshLambertMaterial> | undefined;
   if (cover) {
     cover.material = cover.material.clone();
+    resources.materials.add(cover.material);
     cover.material.color.set(appearance ? appearanceSkinColor(appearance, 'boy') : '#c9926e');
   }
   const princessHair = root.getObjectByName('princess-back-hair');
   princessHair?.traverse((object) => {
     if (!(object instanceof Mesh) || Array.isArray(object.material)) return;
     object.material = object.material.clone();
+    resources.materials.add(object.material);
     (object.material as MeshLambertMaterial).color.set(appearance ? appearanceHairColor(appearance, 'girl') : '#5a321c');
   });
 }

@@ -1,3 +1,4 @@
+import { WorldPointLight } from './WorldLights';
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useQuery } from 'koota/react';
@@ -42,7 +43,7 @@ function GhostView({ entity }: { entity: Entity }) {
     <mesh position={[0.13, 1.67, 0.36]} material={eyeMaterial}>
       <boxGeometry args={[0.09, 0.075, 0.035]} />
     </mesh>
-    <pointLight color="#9bc9ff" intensity={1.4} distance={3.5} position={[0, 1.5, 0.3]} />
+    <WorldPointLight color="#9bc9ff" intensity={1.4} distance={3.5} position={[0, 1.5, 0.3]} />
   </group>;
 }
 

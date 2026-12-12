@@ -1,3 +1,4 @@
+import { WorldPointLight } from './WorldLights';
 import { useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { Box3, NearestFilter, Vector3 } from 'three';
@@ -6,7 +7,7 @@ import parisStreetLampUrl from '../../assets/models/paris-street-lamp.glb';
 
 function StreetLampLight({ lit, position, color, intensity, distance }: { lit: boolean; position: [number, number, number]; color: string; intensity: number; distance: number }) {
   if (!lit) return null;
-  return <pointLight name="street-lamp-light" position={position} args={[color, intensity, distance, 1.4]} />;
+  return <WorldPointLight name="street-lamp-light" position={position} color={color} intensity={intensity} distance={distance} decay={1.4} />;
 }
 
 export function NormalStreetLampModel({ lit = true }: { lit?: boolean }) {

@@ -1,7 +1,7 @@
 import { Suspense, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { Box3, Vector3 } from 'three';
+import { Box3, BoxGeometry, Vector3 } from 'three';
 import type { Group } from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import { useVehicleSteeringStore } from '../game/vehicleSteering';
@@ -28,12 +28,12 @@ import type { VehicleKind } from '../game/vehicleTypes';
 type ModelKind = ItemKind | GalleryItemId | StoredAnimalItem;
 type ModelProps = { kind: ModelKind; held?: boolean; flipWeapons?: boolean };
 type PartProps = { position: [number, number, number]; size: [number, number, number]; color: string; rotation?: [number, number, number] };
+const pixelBox = new BoxGeometry(1, 1, 1);
+const updatePartMatrix = (object: import('three').Mesh) => object.updateMatrix();
 
 export function PixelPart({ position, size, color, rotation }: PartProps) {
   return (
-    <mesh position={position} rotation={rotation} material={animalMaterial(color)} dispose={null}>
-      <boxGeometry args={size} />
-    </mesh>
+    <mesh position={position} rotation={rotation} scale={size} geometry={pixelBox} material={animalMaterial(color)} matrixAutoUpdate={false} onUpdate={updatePartMatrix} dispose={null} />
   );
 }
 

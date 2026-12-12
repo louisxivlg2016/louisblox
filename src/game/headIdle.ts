@@ -8,6 +8,7 @@ export function createHeadIdle(root: Object3D) {
   const mixer = new AnimationMixer(root);
   let nodAction: ReturnType<AnimationMixer['clipAction']> | undefined;
   let nodding = false;
+  let fadeRemaining = 0;
   void nodClip.then((animation) => {
     nodAction = mixer.clipAction(animation);
     nodAction.setLoop(LoopOnce, 1);
@@ -17,10 +18,14 @@ export function createHeadIdle(root: Object3D) {
     update: (delta: number, nodActive: boolean, _swayActive: boolean) => {
       if (nodAction) {
         if (nodActive && !nodding) nodAction.reset().play();
-        if (!nodActive && nodding) nodAction.fadeOut(0.18);
+        if (!nodActive && nodding) { nodAction.fadeOut(0.18); fadeRemaining = 0.18; }
       }
       nodding = nodActive;
-      mixer.update(delta);
+      if (nodActive || fadeRemaining > 0) {
+        mixer.update(delta);
+        fadeRemaining = Math.max(0, fadeRemaining - delta);
+        if (!nodActive && fadeRemaining === 0) nodAction?.stop();
+      }
     },
     dispose: () => mixer.stopAllAction(),
   };

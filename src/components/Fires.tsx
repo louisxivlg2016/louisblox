@@ -1,3 +1,4 @@
+import { WorldPointLight } from './WorldLights';
 import { Suspense, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
@@ -139,7 +140,7 @@ export function Fires() {
       <Suspense fallback={<FlameInstances kind={BlockKind.Wildfire} fires={fires} />}>
         {fires.filter((entity) => entity.get(Fire)?.kind === BlockKind.Wildfire).map((entity) => <RedFlame key={entity} entity={entity} />)}
       </Suspense>
-      {position && <pointLight position={[position.x, position.y, position.z]} color={destructive ? '#ff632e' : '#ff9b45'} intensity={destructive ? 2.2 : 1.4} distance={12} decay={2} />}
+      {position && <WorldPointLight position={[position.x, position.y, position.z]} color={destructive ? '#ff632e' : '#ff9b45'} intensity={destructive ? 2.2 : 1.4} distance={12} decay={2} />}
     </>
   );
 }
